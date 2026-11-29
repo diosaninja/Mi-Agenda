@@ -6,7 +6,8 @@
 <title>Cuaderno de Caligrafía</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600&family=Nunito:wght@400;600;700;800&family=Andika&family=Dancing+Script&family=Caveat&family=Great+Vibes&family=Parisienne&family=Klee+One&family=Zen+Maru+Gothic:wght@400;500&family=Yuji+Syuku&family=Kosugi+Maru&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600&family=Nunito:wght@400;600;700;800&family=Andika&family=Dancing+Script&family=Caveat&family=Great+Vibes&family=Parisienne&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap" rel="stylesheet">
+<!-- Las letras japonesas de Google (Klee One, Zen Maru, Kosugi, Yuji) se cargan solo al usarlas: en el iPad bloqueaban la app varios segundos -->
 <style>
 :root{
   --bg:#ece6da; --panel:#fbf8f2; --ink:#23263a; --muted:#77737f; --line:#e4dccd;
@@ -25,7 +26,7 @@ textarea,input[type=text]{-webkit-user-select:text;user-select:text}
 .bar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:8px 12px;
   background:var(--panel);border-bottom:1px solid var(--line);position:relative;z-index:30}
 .brand{display:flex;align-items:baseline;gap:6px;font-family:"Fraunces",serif;font-weight:600;font-size:19px;margin-right:4px;white-space:nowrap}
-.brand small{font-family:"Klee One",serif;font-size:13px;color:var(--accent);font-weight:400}
+.brand small{font-family:"Hiragino Mincho ProN","Klee One",serif;font-size:13px;color:var(--accent);font-weight:400}
 .streak{font-family:"Nunito";font-size:12.5px;font-weight:700;color:var(--accent);background:var(--accent-soft);
   padding:2px 8px;border-radius:99px;align-self:center}
 .grp{display:flex;align-items:center;gap:3px;padding:3px;background:var(--chip);border-radius:13px}
@@ -53,7 +54,7 @@ textarea,input[type=text]{-webkit-user-select:text;user-select:text}
 .so-stage svg{width:250px;height:250px;background:#fffdf8;border:1.5px solid var(--line);border-radius:14px}
 .so-ctrl{display:flex;gap:6px;justify-content:center;margin-bottom:10px}
 .so-chars{display:flex;flex-wrap:wrap;gap:5px;max-height:150px;overflow:auto;padding:2px}
-.so-chars button{width:38px;height:38px;border:1.5px solid var(--line);background:#fff;border-radius:9px;font-family:'Klee One',serif;font-size:20px;cursor:pointer}
+.so-chars button{width:38px;height:38px;border:1.5px solid var(--line);background:#fff;border-radius:9px;font-family:'Hiragino Maru Gothic ProN','Klee One',serif;font-size:20px;cursor:pointer}
 .so-chars button.on{border-color:var(--accent);background:var(--accent-soft)}
 .so-info{text-align:center;font-weight:700;font-size:13px;color:var(--muted);margin-bottom:6px}
 .save-pill{font-size:11.5px;color:var(--muted);margin-left:auto;display:flex;align-items:center;gap:5px;white-space:nowrap}
@@ -230,7 +231,7 @@ textarea{min-height:90px;resize:vertical}
   </div>
 
   <a class="chipbtn hidden" id="backAgenda" href="./" style="text-decoration:none">← Mi Agenda</a>
-  <button class="chipbtn" id="btnStroke" title="Ver el orden de los trazos (hiragana y katakana)"><span style="font-family:'Klee One',serif">書き順</span> Trazos</button>
+  <button class="chipbtn" id="btnStroke" title="Ver el orden de los trazos (hiragana y katakana)"><span style="font-family:'Hiragino Mincho ProN','Klee One',serif">書き順</span> Trazos</button>
   <button class="chipbtn" id="btnExam" title="Escribe de memoria y luego compara">🎯 Examen</button>
   <button class="chipbtn hidden" id="btnCompare" title="Muestra la forma correcta debajo de tu escritura">👁 Comparar</button>
   <button class="chipbtn" id="btnImport" title="Importar una foto, un PDF o una imagen de internet para repasarla">🖼 Importar</button>
@@ -374,7 +375,15 @@ const isDark=h=>hexLum(h)<0.45;
 function bufToB64(buf){const u=new Uint8Array(buf);let s='';const CH=0x8000;
   for(let i=0;i<u.length;i+=CH)s+=String.fromCharCode.apply(null,u.subarray(i,i+CH));return btoa(s)}
 function b64ToBuf(b){const s=atob(b);const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u.buffer}
-function fontStack(fam){return `"${fam}", "Quicksand", "Klee One", sans-serif`}
+const JP_FAMILIES=['Klee One','Zen Maru Gothic','Kosugi Maru','Yuji Syuku'];
+let jpLoaded=false;
+function ensureJPFonts(){
+  if(jpLoaded)return;jpLoaded=true;
+  const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Klee+One&family=Zen+Maru+Gothic:wght@400;500&family=Yuji+Syuku&family=Kosugi+Maru&display=swap';
+  l.onload=()=>schedulePaper();document.head.appendChild(l);
+}
+// Para letras japonesas dentro de otras tipografías se usa la del iPad (Hiragino), que ya está instalada
+function fontStack(fam){if(JP_FAMILIES.includes(fam))ensureJPFonts();return `"${fam}", "Quicksand", "Hiragino Maru Gothic ProN", "Hiragino Sans", "Klee One", sans-serif`}
 function fontLabel(fam){const u=state.fonts.find(f=>f.family===fam);if(u)return u.name;
   const b=BUILTIN_FONTS.find(f=>f.family===fam);return b?b.label:fam}
 function fmtDate(t){if(!t)return'—';const d=new Date(t);return d.toLocaleDateString('es-ES',{day:'numeric',month:'short'})+' '+d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}
@@ -494,7 +503,7 @@ function touch(kind,id){
     if(kind==='del')d.del.add(id);
   }
   state.updatedAt=Date.now();
-  if(kind==='sheet'){const sh=state.sheets.find(x=>x.id===id);if(sh){sh.updated=Date.now();if(strokes[id])sh.n=countInk(strokes[id])}}
+  if(kind==='sheet'){const sh=state.sheets.find(x=>x.id===id);if(sh){sh.updated=Date.now();if(strokes[id])sh.n=countInk(strokes[id])}if(id===state.currentId)scheduleInkCache()}
   scheduleFlush();
   if(!cloud.ok)setPill(idb?'ok':'err',idb?'Guardado en este dispositivo':'Sin guardado: descarga una copia');
 }
@@ -919,7 +928,7 @@ function preloadFonts(){
   const lat='ABCDEFGHIJKLMNÑOPQRSTUVWXYZabcdefghijklmnñopqrstuvwxyz0123456789áéíóú.,;:¿?¡!';
   const jp=HIRA.join('')+KATA.join('')+'、。ー';
   const JP=['Klee One','Zen Maru Gothic','Kosugi Maru','Yuji Syuku'];
-  const list=BUILTIN_FONTS.map(f=>f.family);let i=0;
+  const list=BUILTIN_FONTS.map(f=>f.family).filter(f=>!JP.includes(f));let i=0; // las japonesas no: bloqueaban el iPad
   const next=()=>{if(i>=list.length)return;const fam=list[i++];
     document.fonts.load(`40px "${fam}"`,JP.includes(fam)?lat+jp:lat).catch(()=>{}).finally(()=>setTimeout(next,150))};
   const go=()=>next();
@@ -984,6 +993,38 @@ function renderStroke(ctx,st){
   ctx.drawImage(tmp,b.x,b.y,b.w,b.h,b.x,b.y,b.w,b.h);ctx.restore();
   tctx.clearRect(b.x,b.y,b.w,b.h);
 }
+/* ---- Foto de la tinta ----
+   Repintar 1000 trazos uno a uno tarda más de un segundo en el iPad.
+   Se guarda una foto de la tinta de cada hoja (solo en este aparato, no se sincroniza)
+   y al abrir la hoja se pinta la foto de golpe. Si no coincide con los trazos, se repinta. */
+let cacheDb=null,inkReady=true,cacheTimer=null;
+function cacheOpen(){return new Promise(res=>{try{const r=indexedDB.open('__cal-cache',1);
+  r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}})}
+function cacheReq(mode,fn){return new Promise(res=>{try{const tx=cacheDb.transaction('kv',mode);const q=fn(tx.objectStore('kv'));
+  tx.oncomplete=()=>res(q&&q.result);tx.onerror=tx.onabort=()=>res(null)}catch(e){res(null)}})}
+const inkSig=arr=>{const l=arr[arr.length-1];return arr.length+':'+(l?l.t+l.p.length+','+(l.p[0]||0)+','+(l.p[1]||0):'')};
+function scheduleInkCache(){if(!cacheDb)return;clearTimeout(cacheTimer);cacheTimer=setTimeout(saveInkCache,3000)}
+function saveInkCache(){
+  if(!cacheDb||!inkReady)return;if(curSt){scheduleInkCache();return}
+  const id=state.currentId,arr=strokes[id];if(!arr)return;const sig=inkSig(arr);
+  if(arr.length<40){cacheReq('readwrite',st=>st.delete('ink-'+id));return}
+  try{inkCanvas.toBlob(b=>{if(b&&state.currentId===id&&strokes[id]===arr&&inkSig(arr)===sig)cacheReq('readwrite',st=>st.put({sig,b},'ink-'+id))},'image/png')}catch(e){}
+}
+async function drawInk(){
+  const id=state.currentId,arr=strokes[id]||[];
+  inkReady=false;
+  try{
+    if(cacheDb&&arr.length>=40){
+      const c=await cacheReq('readonly',st=>st.get('ink-'+id));
+      if(c&&c.sig===inkSig(arr)&&state.currentId===id&&strokes[id]===arr){
+        const bm=await createImageBitmap(c.b);
+        if(state.currentId===id){inkCtx.clearRect(0,0,W,H);inkCtx.drawImage(bm,0,0,W,H);if(bm.close)bm.close();updateUndoBtns();DIAG.add('tinta desde la foto');return}
+      }
+    }
+    if(state.currentId===id){redrawInk();scheduleInkCache()}
+  }catch(e){if(state.currentId===id)redrawInk()}
+  finally{if(state.currentId===id)inkReady=true}
+}
 function redrawInk(){
   inkCtx.clearRect(0,0,W,H);const arr=strokes[state.currentId]||[];
   let start=0;for(let i=arr.length-1;i>=0;i--)if(arr[i].t==='clear'){start=i+1;break}
@@ -1038,7 +1079,7 @@ live.addEventListener('pointerdown',e=>{
   if(state.settings.penOnly&&e.pointerType==='touch'){
     const ws=$('#ws');pan={id:e.pointerId,x:e.clientX,y:e.clientY,sl:ws.scrollLeft,st:ws.scrollTop};return}
   if(curSt)return;
-  if(!strokes[state.currentId]){e.preventDefault();return} // la hoja aún se está abriendo
+  if(!strokes[state.currentId]||!inkReady){e.preventDefault();return} // la hoja aún se está abriendo
   e.preventDefault();
   try{live.setPointerCapture(e.pointerId)}catch(_){}
   const t=state.settings.tool;
@@ -1358,7 +1399,7 @@ async function openSheet(id){
   renderPaper();updatePageLbl();renderTab();touch('state');$('#ws').scrollTop=0;
   await ensureSheet(id);
   if(state.currentId!==id)return;
-  redrawInk();
+  await drawInk();
   if(state.settings.tab==='sheets')renderTab();
 }
 
@@ -1684,7 +1725,7 @@ function openStrokeOrder(){
 /* =========================================================
    Arranque
    ========================================================= */
-function renderAll(){updateToolbar();updateStreak();renderTab();applyZoom();renderPaper();redrawInk()}
+function renderAll(){updateToolbar();updateStreak();renderTab();applyZoom();renderPaper();drawInk()}
 
 function bindToolbar(){
   $('#btnPanel').onclick=()=>{document.body.classList.toggle('panel-open');setTimeout(applyZoom,280)};
@@ -1726,6 +1767,7 @@ async function init(){
   if(window.innerWidth<=900)document.body.classList.remove('panel-open');
   try{idb=await idbOpen()}catch(e){idb=null}
   if(idb){try{idbI=await idbOpenImg()}catch(e){idbI=null}await migrateImages()}
+  cacheDb=await cacheOpen();
   if(idb){
     try{
       const raw=await kvGet('state');
@@ -1788,6 +1830,7 @@ flushLocal=DIAG.wrap('guardar',flushLocal);
 registerAllFonts=DIAG.wrap('cargar tipografías',registerAllFonts);
 registerFont=DIAG.wrap('tipografía',registerFont);
 redrawInk=DIAG.wrap('dibujar trazos',redrawInk);
+drawInk=DIAG.wrap('pintar tinta',drawInk);
 getItems=DIAG.wrap('repartir texto',getItems,false,true);
 init=DIAG.wrap('inicio',init);
 window.addEventListener('load',()=>{if(window.MiAgendaSync&&MiAgendaSync.onChange)MiAgendaSync.onChange(st=>DIAG.add('nube: '+((st&&(st.state+' '+(st.msg||'')))||'cambio')))});
