@@ -151,6 +151,36 @@ textarea{min-height:90px;resize:vertical}
   padding:11px 18px;border-radius:12px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:all .25s;z-index:120;max-width:90vw;text-align:center}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 </style>
+<script>
+/* Sincronización de Mi Agenda (sync.js).
+   Antes esta app no la cargaba: sus cambios no quedaban marcados y, al abrir
+   otra app de la agenda, la nube podía sustituir tu cuaderno por una copia vieja
+   (por eso no se guardaban las plantillas). Antes de cargarla le decimos cuándo
+   cambiaste el cuaderno por última vez, para que gane siempre lo más reciente. */
+(function(){
+  var done=false;function add(){if(done)return;done=true;var s=document.createElement('script');s.src='sync.js';document.head.appendChild(s)}
+  setTimeout(add,2500); // por si el iPad tarda en abrir la base de datos
+  try{
+    var b=function(n){return btoa(n).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+    var paths=['idb/'+b('cuaderno-caligrafia')+'.json','idb/'+b('cuaderno-caligrafia-img')+'.json'];
+    var r=indexedDB.open('cuaderno-caligrafia',1);
+    r.onupgradeneeded=function(){try{r.result.createObjectStore('kv')}catch(e){}};
+    r.onerror=add;
+    r.onsuccess=function(){var db=r.result;
+      try{var g=db.transaction('kv').objectStore('kv').get('state');
+        g.onsuccess=function(){try{
+          var u=g.result?(JSON.parse(g.result).updatedAt||0):0;
+          var l=+(localStorage.getItem('masync:cal-ultimo')||0);if(l>u)u=l;
+          if(u){var d=JSON.parse(localStorage.getItem('masync:dirty')||'{}');var ch=false;
+            paths.forEach(function(p){if(!d[p]||d[p]<u){d[p]=u;ch=true}});
+            if(ch)localStorage.setItem('masync:dirty',JSON.stringify(d))}
+        }catch(e){}db.close();add()};
+        g.onerror=function(){db.close();add()};
+      }catch(e){try{db.close()}catch(_){}add()}
+    };
+  }catch(e){add()}
+})();
+</script>
 <script src="tiempo.js" data-area="caligrafia" data-app="caligrafia"></script>
 </head>
 <body class="panel-open">
@@ -375,11 +405,28 @@ const confirmDlg=(title,html,ok='Sí',danger=true)=>dialog({title,html,buttons:[
 let idb=null;
 function idbOpen(){return new Promise((res,rej)=>{try{const r=indexedDB.open('cuaderno-caligrafia',1);
   r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
-function kv(mode,fn){return new Promise((res,rej)=>{try{const tx=idb.transaction('kv',mode);const st=tx.objectStore('kv');
+/* Las imágenes importadas van en una base aparte («cuaderno-caligrafia-img»):
+   así, cada vez que escribes, la sincronización solo copia tus trazos y no todas las fotos */
+let idbI=null;
+function idbOpenImg(){return new Promise((res,rej)=>{try{const r=indexedDB.open('cuaderno-caligrafia-img',1);
+  r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
+const dbFor=k=>(idbI&&typeof k==='string'&&k.startsWith('img-'))?idbI:idb;
+function kv(mode,fn,key){return new Promise((res,rej)=>{try{const tx=dbFor(key).transaction('kv',mode);const st=tx.objectStore('kv');
   const r=fn(st);tx.oncomplete=()=>res(r&&r.result);tx.onerror=()=>rej(tx.error)}catch(e){rej(e)}})}
-const kvGet=k=>kv('readonly',st=>st.get(k));
-const kvSet=(k,v)=>kv('readwrite',st=>st.put(v,k));
-const kvDel=k=>kv('readwrite',st=>st.delete(k));
+const kvGet=k=>kv('readonly',st=>st.get(k),k);
+const kvSet=(k,v)=>kv('readwrite',st=>st.put(v,k),k);
+const kvDel=k=>kv('readwrite',st=>st.delete(k),k);
+async function migrateImages(){ // una sola vez: pasa las fotos de la base principal a la suya
+  if(!idb||!idbI)return;
+  try{
+    const keys=await new Promise((res,rej)=>{const r=idb.transaction('kv').objectStore('kv').getAllKeys();r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+    for(const k of keys.filter(k=>typeof k==='string'&&k.startsWith('img-'))){
+      const v=await new Promise((res,rej)=>{const r=idb.transaction('kv').objectStore('kv').get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+      if(v!=null){await kvSet(k,v);await new Promise((res,rej)=>{const tx=idb.transaction('kv','readwrite');tx.objectStore('kv').delete(k);tx.oncomplete=res;tx.onerror=()=>rej(tx.error)})}
+      await sleep(0);
+    }
+  }catch(e){console.warn('migración de imágenes',e)}
+}
 
 /* ---- Hojas e imágenes bajo demanda ----
    Antes la app cargaba TODAS las hojas, trazos e imágenes importadas al abrirse,
@@ -476,7 +523,13 @@ async function flushLocal(){
   try{
     for(const [k,v] of w)await kvSet(k,v);
     for(const k of de)await kvDel(k);
-  }catch(e){setPill('err','No se pudo guardar en el dispositivo')}
+    try{localStorage.setItem('masync:cal-ultimo',String(state.updatedAt||Date.now()))}catch(e){}
+    if(!cloud.ok&&$('#savePill').classList.contains('busy'))setPill('ok','Guardado en este dispositivo');
+  }catch(e){
+    sh.forEach(x=>d.sheets.add(x));fo.forEach(x=>d.fonts.add(x));im.forEach(x=>d.imgs.add(x));de.forEach(x=>d.del.add(x));d.state=true;
+    setPill('busy','Esperando para guardar…');
+    clearTimeout(localTimer);localTimer=setTimeout(flushLocalIdle,3000);
+  }
 }
 
 const cloud={ok:false,busy:false,again:false,col:null,stateDoc:null,blobs:{},ver:{}};
@@ -1668,6 +1721,7 @@ async function init(){
   buildTools();bindToolbar();
   if(window.innerWidth<=900)document.body.classList.remove('panel-open');
   try{idb=await idbOpen()}catch(e){idb=null}
+  if(idb){try{idbI=await idbOpenImg()}catch(e){idbI=null}await migrateImages()}
   if(idb){
     try{
       const raw=await kvGet('state');
