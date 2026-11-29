@@ -1325,7 +1325,10 @@ function tabBackup(){
     <input type="file" id="restoreFile" accept=".json,application/json"></label>
   <h4>Exportar</h4>
   <button class="btn block" data-act="png" style="margin-bottom:8px">🖼 Guardar esta hoja como imagen (PNG)</button>
-  <button class="btn block" data-act="pngTpl">📄 Guardar la plantilla vacía (PNG, para imprimir)</button>`;
+  <button class="btn block" data-act="pngTpl">📄 Guardar la plantilla vacía (PNG, para imprimir)</button>
+  <h4>Si la app se cuelga</h4>
+  <button class="btn block" data-act="diag">🩺 Ver el informe para Claude</button>
+  <p class="note">La app apunta lo que va haciendo. Si se queda colgada, vuelve a abrirla, pulsa aquí y envía a Claude una captura o el texto copiado.</p>`;
 }
 
 /* ---- eventos del panel ---- */
@@ -1425,6 +1428,7 @@ $('#tabBody').addEventListener('click',async e=>{
     case 'impLink':importFromLink();break;
     case 'bgRemove':{if(!s.bg)break;delete s.bg;gcImages();renderTab();schedulePaper();touch('state');toast('Imagen quitada');break}
     case 'backup':downloadBackup();break;
+    case 'diag':showDiag();break;
     case 'png':exportPNG(true);break;
     case 'pngTpl':exportPNG(false);break;
   }
@@ -1744,6 +1748,49 @@ async function init(){
   getCap('downloads').then(d=>{downloads=d});
   initCloud();
 }
+/* =========================================================
+   Informe de fallos (para encontrar dónde se cuelga en el iPad)
+   Se guarda al instante en este aparato; no se sincroniza.
+   ========================================================= */
+const DIAG=(()=>{
+  const K='masync:cal-diag';let log=[];
+  try{log=JSON.parse(localStorage.getItem(K)||'[]')}catch(e){}
+  const save=()=>{if(log.length>150)log=log.slice(-150);try{localStorage.setItem(K,JSON.stringify(log))}catch(e){}};
+  const add=e=>{log.push([Date.now(),String(e).slice(0,160)]);save()};
+  add('— se abre la app — '+(navigator.userAgent.match(/(iPad|iPhone|Macintosh)[^;)]*/)||[''])[0]);
+  let last=Date.now();
+  setInterval(()=>{const n=Date.now();if(!document.hidden&&n-last>1500)add('⚠️ BLOQUEO de '+(n-last)+' ms');last=n},500);
+  document.addEventListener('visibilitychange',()=>{last=Date.now();add(document.hidden?'(app en segundo plano)':'(app visible)')});
+  window.addEventListener('error',ev=>add('ERROR: '+ev.message+' línea '+ev.lineno));
+  window.addEventListener('unhandledrejection',ev=>add('ERROR promesa: '+((ev.reason&&(ev.reason.message||ev.reason.name))||ev.reason)));
+  const wrap=(name,fn,args,quiet)=>function(){
+    const a=args?' '+[...arguments].slice(0,2).map(x=>typeof x==='string'?x.slice(0,40):typeof x==='number'||typeof x==='boolean'?x:'').join(' '):'';
+    if(!quiet)add('▶ '+name+a);const t0=performance.now();
+    const done=ok=>{const ms=Math.round(performance.now()-t0);if(!quiet||ms>50||!ok)add((ok?'✓ ':'✗ ')+name+' ('+ms+' ms)')};
+    try{const r=fn.apply(this,arguments);if(r&&typeof r.then==='function')return r.then(v=>{done(true);return v},er=>{done(false);throw er});done(true);return r}
+    catch(er){add('ERROR en '+name+': '+(er&&er.message));throw er}
+  };
+  const text=()=>log.slice(-80).map(([t,e])=>{const d=new Date(t);return d.toLocaleTimeString('es-ES')+'.'+String(d.getMilliseconds()).padStart(3,'0')+'  '+e}).join('\n');
+  return{add,wrap,text};
+})();
+async function showDiag(){
+  const txt=DIAG.text();
+  await dialog({title:'Informe para Claude',html:`<p class="note">Envía a Claude una captura de esto o pulsa <b>Copiar</b> y pégalo en el chat.</p><pre style="max-height:50vh;overflow:auto;font-size:11px;white-space:pre-wrap;background:var(--chip);padding:10px;border-radius:10px">${esc(txt)}</pre>`,
+    buttons:[{label:'Cerrar',value:false},{label:'Copiar',primary:true,onClick:()=>{navigator.clipboard.writeText(txt).then(()=>toast('Informe copiado ✓')).catch(()=>toast('No se pudo copiar'))}}]});
+}
+paintPaper=DIAG.wrap('pintar plantilla',paintPaper);
+renderPaper=DIAG.wrap('preparar hoja',renderPaper);
+renderTab=DIAG.wrap('panel',renderTab);
+setTpl=DIAG.wrap('cambio plantilla',setTpl,true);
+setPaper=DIAG.wrap('cambio papel',setPaper,true);
+openSheet=DIAG.wrap('abrir hoja',openSheet);
+flushLocal=DIAG.wrap('guardar',flushLocal);
+registerAllFonts=DIAG.wrap('cargar tipografías',registerAllFonts);
+registerFont=DIAG.wrap('tipografía',registerFont);
+redrawInk=DIAG.wrap('dibujar trazos',redrawInk);
+getItems=DIAG.wrap('repartir texto',getItems,false,true);
+init=DIAG.wrap('inicio',init);
+window.addEventListener('load',()=>{if(window.MiAgendaSync&&MiAgendaSync.onChange)MiAgendaSync.onChange(st=>DIAG.add('nube: '+((st&&(st.state+' '+(st.msg||'')))||'cambio')))});
 init();
 })();
 </script>
