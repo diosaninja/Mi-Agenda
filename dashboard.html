@@ -628,6 +628,35 @@ function pasaStats(days){
     <div class="stats"><div class="stat"><b>${n}</b><span>terminados</span></div><div class="stat"><b>${fmtMin(min)}</b><span>jugando</span></div><div class="stat"><b>🔥 ${pi.streak}</b><span>días de racha</span></div><div class="stat"><b>${days.filter(ds=>d[ds]&&d[ds].reto).length}</b><span>retos del día</span></div></div>
     ${L.map(([g,x])=>{const k=PASA_N[g]||['🧩',g];return`<div style="margin:8px 0"><div class="row small"><span>${k[0]} ${esc(k[1])}</span><span class="sp"></span><b>${x}</b></div><div class="bar" style="margin-top:4px"><i style="width:${Math.round(x/mx*100)}%"></i></div></div>`;}).join('')}</section>`;
 }
+/* 音楽 Mi Música: canción del día, listas y favoritas */
+function musicaInfo(){
+  const db=readJSON('mimusica.v1')||{};const it=Object.values(db.items||{}).filter(i=>i&&!i.deleted);
+  const lists=(db.lists||[]).filter(l=>!l.deleted);const favs=it.filter(i=>i.fav);
+  const playable=i=>i.platform==='youtube'||i.platform==='apple';
+  let pool=favs.filter(playable);if(!pool.length)pool=it.filter(playable);
+  pool.sort((a,b)=>(a.added||0)-(b.added||0)||String(a.id).localeCompare(String(b.id)));
+  const dia=pool.length?pool[dayIndex(todayStr(),pool.length)]:null;
+  return{items:it,lists,favs,dia};
+}
+function musicaCard(){
+  const m=musicaInfo();
+  if(!m.items.length)return`<section class="card c12"><div class="row wrap" style="gap:12px"><span style="font-size:28px">🎵</span><div style="flex:1;min-width:200px"><h3 style="margin:0">Mi Música <span class="jp">音楽</span></h3>
+    <div class="small muted">Crea tus listas y guarda canciones y playlists de YouTube y Apple Music.</div></div><a class="btn small" href="musica.html" style="text-decoration:none">Abrir ›</a></div></section>`;
+  const d=m.dia;const cv=d&&d.cover?`<img src="${esc(d.cover)}" alt="" style="width:56px;height:56px;border-radius:12px;object-fit:cover;background:var(--sand)" onerror="this.outerHTML='<span style=&quot;font-size:28px&quot;>🎵</span>'">`:'<span style="font-size:28px">🎵</span>';
+  return`<section class="card c12"><div class="row wrap" style="gap:12px">${cv}<div style="flex:1;min-width:200px"><h3 style="margin:0">Mi Música <span class="jp">音楽</span></h3>
+    <div class="small muted">${d?`🎧 Canción del día: <b>${esc(d.title||'')}</b>${d.artist?' · '+esc(d.artist):''}`:'Añade enlaces de YouTube o Apple Music para escucharlos aquí.'}</div></div>
+    <div class="row wrap small" style="gap:6px"><span class="pill">🎵 ${m.items.length}</span><span class="pill">📚 ${m.lists.length} ${m.lists.length===1?'lista':'listas'}</span><span class="pill${m.favs.length?' g':''}">♥ ${m.favs.length}</span></div>
+    ${d?`<a class="btn small" href="musica.html#play=${encodeURIComponent(d.id)}" style="text-decoration:none">▶ Escuchar</a>`:''}<a class="btn small" href="musica.html" style="text-decoration:none">Abrir ›</a></div></section>`;
+}
+function musicaStats(days){
+  const m=musicaInfo();if(!m.items.length)return'';const set=new Set(days);
+  const nuevas=m.items.filter(i=>i.added&&set.has(ymd(new Date(i.added)))).length;
+  const g={};m.items.forEach(i=>{const k=(i.genre||'').trim()||'Sin género';g[k]=(g[k]||0)+1;});
+  const L=Object.entries(g).sort((a,b)=>b[1]-a[1]).slice(0,6),mx=L.length?L[0][1]:1;
+  return`<section class="card c12"><h3>Mi Música <span class="jp">音楽</span><a class="more" href="musica.html">Abrir ›</a></h3>
+    <div class="stats"><div class="stat"><b>${nuevas}</b><span>añadidas en este periodo</span></div><div class="stat"><b>${m.items.length}</b><span>en total</span></div><div class="stat"><b>${m.lists.length}</b><span>listas</span></div><div class="stat"><b>♥ ${m.favs.length}</b><span>favoritas</span></div></div>
+    ${L.map(([k,x])=>`<div style="margin:8px 0"><div class="row small"><span>${esc(k)}</span><span class="sp"></span><b>${x}</b></div><div class="bar" style="margin-top:4px"><i style="width:${Math.round(x/mx*100)}%"></i></div></div>`).join('')}</section>`;
+}
 function minutesOn(ds){
   const r={japones:0,caligrafia:0,lectura:0,medicina:0,otro:0,plan:0};
   for(const s of D.learn.sessions)if(s.date===ds&&r[s.area]!=null)r[s.area]+=+s.min||0;
@@ -729,7 +758,7 @@ const CALI=['Calentamiento: óvalos y bucles, 3 filas','Trazos básicos: vertica
 'Repasa una ficha del Cuaderno de tinta','Escribe la fecha de hoy en japonés: '+'今日'];
 const dayIndex=(ds,n)=>{const d=fromYmd(ds);const s=Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5;return((Math.floor(s)%n)+n)%n;};
 const APPS=[['calendario.html','📅','Calendario'],['kanji.html','漢','Kanji'],['silabarios.html','あ','Silabarios'],['japones.html','日','Plan japonés'],['libreta-japones.html','練','Libreta japonés'],['caligrafia.html','✒️','Caligrafía'],
-['cuaderno.html','📓','Cuaderno de tinta'],['lettering.html','🖌️','Lettering'],['libreta.html','📝','Mi Libreta'],['ocio.html','📚','Estantería'],['lector.html','📖','Mi Lector'],['bujo.html','•','Bullet journal'],['../colorear/?v=13','🎨','Colorear'],['cuentas.html','💶','Cuentas'],['documentos.html','📂','Documentos'],['enlaces.html','🔗','Enlaces'],['viajes.html','✈️','Viajes'],['patologias.html','🩺','Patologías'],['pasatiempos.html','🧩','Pasatiempos'],['index.html?biblioteca','🗂️','Biblioteca']];
+['cuaderno.html','📓','Cuaderno de tinta'],['lettering.html','🖌️','Lettering'],['libreta.html','📝','Mi Libreta'],['ocio.html','📚','Estantería'],['lector.html','📖','Mi Lector'],['bujo.html','•','Bullet journal'],['../colorear/?v=13','🎨','Colorear'],['cuentas.html','💶','Cuentas'],['documentos.html','📂','Documentos'],['enlaces.html','🔗','Enlaces'],['viajes.html','✈️','Viajes'],['patologias.html','🩺','Patologías'],['pasatiempos.html','🧩','Pasatiempos'],['musica.html','🎵','Música'],['index.html?biblioteca','🗂️','Biblioteca']];
 </script>
 <script>
 /* ---------- navegación ---------- */
@@ -855,6 +884,7 @@ VIEWS.hoy=()=>{
     <p class="small muted" style="margin:10px 0 0">${(j.grat||[]).filter(Boolean).length?`🙏 ${(j.grat||[]).filter(Boolean).length} agradecimientos hoy`:'Apunta 3 cosas por las que estás agradecida.'}</p></section>
 
   ${pasaCard()}
+  ${musicaCard()}
   <section class="card c12"><div class="row wrap" style="gap:14px"><span style="font-size:26px">🎋</span><div style="flex:1;min-width:200px"><div class="prov">${pv[0]}</div><div class="small muted" style="font-family:var(--jp)">${pv[1]}</div><div style="margin-top:4px">${esc(pv[2])}</div></div></div></section>
   <section class="card c12"><h3>Mis apps</h3><div class="apps">${APPS.map(([h,e,n])=>`<a class="app" href="${h}"><span class="e">${e}</span>${n}</a>`).join('')}</div></section>
   </div>`;
@@ -1348,6 +1378,7 @@ VIEWS.stats=()=>{
     const L=Object.entries(tot).filter(([,m])=>m>=1).sort((a,b)=>b[1]-a[1]);if(!L.length)return'';const mx=L[0][1];
     return`<section class="card c12"><h3>Tiempo por app <span class="jp">アプリ</span></h3><p class="small muted" style="margin:0 0 10px">Contado solo mientras usas cada app.</p>${L.map(([n,m])=>{const k=n==='__lector'?['📖','読書 Mi Lector']:(N[n]||['✨',n]);return`<div style="margin:8px 0"><div class="row small"><span>${k[0]} ${esc(k[1])}</span><span class="sp"></span><b>${fmtMin(m)}</b></div><div class="bar" style="margin-top:4px"><i style="width:${Math.round(m/mx*100)}%"></i></div></div>`;}).join('')}</section>`;})()}
   ${pasaStats(days)}
+  ${musicaStats(days)}
   ${healthStats(days)}
   <section class="card c6"><h3>Hábitos completados <span class="jp">習慣</span></h3>${C.habits.list.length?`<div class="list">${C.habits.list.map(h=>{const n=days.filter(d=>hDone(h,d)).length;const p=Math.round(n/days.length*100);
     return`<div class="it"><span style="font-size:20px">${esc(h.emoji||'⭐')}</span><div class="tx"><div class="row"><span class="t">${esc(h.name)}</span><span class="sp"></span><span class="small"><b>${n}/${days.length}</b> días</span></div>
