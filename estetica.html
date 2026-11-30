@@ -61,6 +61,10 @@
   .chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;cursor:pointer;font-size:.92rem;user-select:none;-webkit-user-select:none}
   .chip input{display:none}
   .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .chip .x{display:none;margin-left:2px;font-size:.8rem;opacity:.7}
+  #quien.editando .chip .x{display:inline}
+  #quien.editando .chip{border-style:dashed}
+  .tag.persona{background:#f3ece6;color:var(--ink)}
   .tag{display:inline-block;font-size:.78rem;padding:3px 10px;border-radius:999px;background:var(--rose-soft);color:var(--ink)}
   .tag.peluqueria{background:var(--pelu-soft)} .tag.unas{background:var(--unas-soft)} .tag.barberia{background:var(--barb-soft)}
 
@@ -73,7 +77,7 @@
   .muted{color:var(--muted)}
   .hint{font-size:.82rem;color:var(--muted);margin-top:6px}
 
-  .filters{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:10px}
+  .filters{display:grid;grid-template-columns:1fr 1fr 1fr 1.4fr;gap:10px}
   @media (max-width:620px){.filters{grid-template-columns:1fr 1fr}.filters .full{grid-column:1/-1}}
   .month-head{display:flex;justify-content:space-between;align-items:baseline;margin:20px 4px 8px;font-family:Georgia,serif}
   .month-head h3{font-size:1.15rem}
@@ -140,6 +144,15 @@
       </div>
       <h2 id="formTitle">Nuevo registro</h2>
       <form id="form" autocomplete="off">
+        <div class="row" style="justify-content:space-between;margin:0 0 8px">
+          <p class="muted" style="margin:0;font-size:.85rem">¿Quién?</p>
+          <button class="btn sec small" type="button" id="editQuien">Editar nombres</button>
+        </div>
+        <div class="chips" id="quien"></div>
+        <div class="row" style="margin:10px 0 16px">
+          <input id="nuevaPersona" placeholder="Añadir persona de la familia" style="flex:1;min-width:200px">
+          <button class="btn sec small" type="button" id="addPersona">Añadir</button>
+        </div>
         <div class="cats" id="cats">
           <button type="button" class="cat on" data-c="peluqueria"><b>💇‍♀️</b>Peluquería</button>
           <button type="button" class="cat" data-c="unas"><b>💅</b>Uñas</button>
@@ -157,26 +170,13 @@
           <label class="f">Fecha
             <input type="date" id="fecha" required>
           </label>
-          <label class="f">Precio (€)
-            <input type="number" id="precio" inputmode="decimal" step="0.01" min="0" placeholder="0,00" required>
-          </label>
           <label class="f">Próxima cita (opcional)
             <input type="date" id="proxima">
-          </label>
-        </div>
-
-        <div class="grid g2" style="margin-top:12px">
-          <label class="f">Establecimiento
-            <input id="lugar" list="dlLugares" placeholder="Nombre del salón">
           </label>
           <label class="f">Profesional
             <input id="profesional" list="dlProfes" placeholder="Quién te atendió">
           </label>
         </div>
-
-        <label class="f" style="margin-top:12px">Página web / reserva (opcional)
-          <input type="text" inputmode="url" autocapitalize="off" id="enlace" list="dlEnlaces" placeholder="https://">
-        </label>
 
         <label class="f" style="margin-top:12px">Notas (color, referencia del tinte, largo, forma de uñas…)
           <textarea id="notas" placeholder="Ej.: Tinte 7.1 rubio ceniza, mechas balayage, puntas 2 cm"></textarea>
@@ -188,9 +188,7 @@
         </div>
       </form>
     </div>
-    <datalist id="dlLugares"></datalist>
     <datalist id="dlProfes"></datalist>
-    <datalist id="dlEnlaces"></datalist>
   </section>
 
   <!-- ============ HISTORIAL ============ -->
@@ -201,6 +199,9 @@
         <label class="f">Mes
           <input type="month" id="fMes">
         </label>
+        <label class="f">¿Quién?
+          <select id="fQuien"><option value="">Todos</option></select>
+        </label>
         <label class="f">Categoría
           <select id="fCat">
             <option value="">Todas</option>
@@ -210,7 +211,7 @@
           </select>
         </label>
         <label class="f full">Buscar
-          <input type="search" id="fTexto" placeholder="Servicio, salón, notas…">
+          <input type="search" id="fTexto" placeholder="Servicio, profesional, notas…">
         </label>
       </div>
       <div class="row" style="margin-top:10px;justify-content:space-between">
@@ -231,7 +232,7 @@
     </div>
     <div class="stats" id="rStats"></div>
     <div class="card" style="margin-top:16px">
-      <h2>Gasto por mes</h2>
+      <h2>Visitas por mes</h2>
       <div class="bars" id="rBars"></div>
       <div class="legend">
         <span><i style="background:var(--pelu)"></i>Peluquería</span>
@@ -245,6 +246,10 @@
       <table id="rTablaCat"></table>
     </div>
     <div class="card">
+      <h2>Por persona</h2>
+      <table id="rTablaQuien"></table>
+    </div>
+    <div class="card">
       <h2>Servicios más frecuentes</h2>
       <table id="rTablaServ"></table>
     </div>
@@ -252,32 +257,6 @@
       <h2>Última visita y próximas citas</h2>
       <table id="rUltimas"></table>
     </div>
-  </section>
-
-  <!-- ============ ENLACES ============ -->
-  <section class="view" id="v-enlaces">
-    <div class="card">
-      <h2>Mis páginas web</h2>
-      <p class="muted" style="margin-top:-6px;font-size:.9rem">Salones, reservas online, tiendas de productos, inspiración…</p>
-      <form id="linkForm" class="grid" style="grid-template-columns:1fr 1.4fr auto;align-items:end;margin-top:8px" autocomplete="off">
-        <label class="f">Nombre
-          <input id="lNombre" placeholder="Ej.: Salón Aura" required>
-        </label>
-        <label class="f">Dirección web
-          <input type="text" inputmode="url" autocapitalize="off" id="lUrl" placeholder="https://" required>
-        </label>
-        <button class="btn" type="submit">Añadir</button>
-      </form>
-      <label class="f" style="margin-top:10px;max-width:260px">Categoría
-        <select id="lCat">
-          <option value="general">General</option>
-          <option value="peluqueria">Peluquería</option>
-          <option value="unas">Uñas</option>
-          <option value="barberia">Barbería</option>
-        </select>
-      </label>
-    </div>
-    <div class="card" id="linkList"></div>
   </section>
 
   <!-- ============ COPIAS ============ -->
@@ -297,7 +276,7 @@
     </div>
     <div class="card">
       <h2>Zona delicada</h2>
-      <p class="muted" style="margin-top:0">Borra todos los registros y enlaces de este dispositivo. Exporta una copia antes.</p>
+      <p class="muted" style="margin-top:0">Borra todos los registros de este dispositivo. Exporta una copia antes.</p>
       <button class="btn danger" type="button" id="borrarTodo">Borrar todos los datos</button>
     </div>
   </section>
@@ -307,7 +286,6 @@
   <button class="on" data-v="nuevo"><span>＋</span>Nuevo</button>
   <button data-v="historial"><span>☰</span>Historial</button>
   <button data-v="resumen"><span>📊</span>Resumen</button>
-  <button data-v="enlaces"><span>🔗</span>Enlaces</button>
   <button data-v="copias"><span>⛁</span>Copias</button>
 </nav>
 <div class="toast" id="toast"></div>
@@ -377,7 +355,6 @@
     document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on", b.dataset.v===v));
     if(v==="historial") pintarHistorial();
     if(v==="resumen") pintarResumen();
-    if(v==="enlaces") pintarEnlaces();
     if(v==="copias") pintarInfo();
     window.scrollTo(0,0);
   }
@@ -387,6 +364,43 @@
   let catActual = "peluqueria";
   let seleccion = new Set();
   let editandoId = null;
+
+  /* ---------- ¿Quién? ---------- */
+  let quienActual = "";
+  const personas = () => { if(!Array.isArray(db.extras.personas)) db.extras.personas=[]; return db.extras.personas; };
+  function pintarQuien(){
+    const lista=[...personas()];
+    if(quienActual && !lista.includes(quienActual)) lista.push(quienActual);
+    $("#quien").innerHTML = lista.length
+      ? lista.map(n=>`<span class="chip ${n===quienActual?"on":""}" data-n="${esc(n)}">${esc(n)}<span class="x">✕</span></span>`).join("")
+      : `<span class="muted" style="font-size:.85rem">Añade los nombres de la familia aquí debajo.</span>`;
+    const f=$("#fQuien"), v=f.value;
+    const todos=[...new Set([...personas(), ...db.registros.map(r=>r.quien).filter(Boolean)])];
+    f.innerHTML=`<option value="">Todos</option>`+todos.map(n=>`<option ${n===v?"selected":""}>${esc(n)}</option>`).join("");
+  }
+  $("#quien").addEventListener("click", e=>{
+    const c=e.target.closest(".chip"); if(!c) return;
+    const n=c.dataset.n;
+    if($("#quien").classList.contains("editando")){
+      if(!confirm("¿Quitar a «"+n+"» de la lista? Sus visitas guardadas no se borran.")) return;
+      db.extras.personas=personas().filter(x=>x!==n);
+      if(quienActual===n) quienActual="";
+      guardar(); pintarQuien(); return;
+    }
+    quienActual = quienActual===n ? "" : n;
+    pintarQuien();
+  });
+  $("#editQuien").addEventListener("click", ()=>{
+    const on=$("#quien").classList.toggle("editando");
+    $("#editQuien").textContent = on?"Listo":"Editar nombres";
+  });
+  function anadirPersona(){
+    const v=$("#nuevaPersona").value.trim(); if(!v) return;
+    if(!personas().includes(v)) personas().push(v);
+    quienActual=v; $("#nuevaPersona").value=""; guardar(); pintarQuien();
+  }
+  $("#addPersona").addEventListener("click", anadirPersona);
+  $("#nuevaPersona").addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); anadirPersona(); } });
 
   function serviciosDe(cat){
     const extra = db.extras[cat] || [];
@@ -423,9 +437,9 @@
 
   function rellenarSugerencias(){
     const uniq = arr => [...new Set(arr.filter(Boolean))].sort((a,b)=>a.localeCompare(b,"es"));
-    $("#dlLugares").innerHTML = uniq(db.registros.map(r=>r.lugar)).map(v=>`<option value="${esc(v)}">`).join("");
+    if($("#dlLugares")) $("#dlLugares").innerHTML = uniq(db.registros.map(r=>r.lugar)).map(v=>`<option value="${esc(v)}">`).join("");
     $("#dlProfes").innerHTML = uniq(db.registros.map(r=>r.profesional)).map(v=>`<option value="${esc(v)}">`).join("");
-    $("#dlEnlaces").innerHTML = db.enlaces.map(l=>`<option value="${esc(l.url)}">${esc(l.nombre)}</option>`).join("");
+    if($("#dlEnlaces")) $("#dlEnlaces").innerHTML = db.enlaces.map(l=>`<option value="${esc(l.url)}">${esc(l.nombre)}</option>`).join("");
   }
 
   function resetForm(){
@@ -440,30 +454,25 @@
   $("#btnReset").addEventListener("click", resetForm);
   $("#cancelEdit").addEventListener("click", resetForm);
 
-  // Al cambiar el lugar, proponer su web si ya se usó antes
-  $("#lugar").addEventListener("change", ()=>{
-    if($("#enlace").value) return;
-    const prev = db.registros.find(r=>r.lugar===$("#lugar").value && r.enlace);
-    if(prev) $("#enlace").value = prev.enlace;
-  });
 
   $("#form").addEventListener("submit", e=>{
     e.preventDefault();
+    if(!quienActual){ toast("Elige quién fue"); return; }
     if(seleccion.size===0){ toast("Elige al menos un servicio"); return; }
-    const precio = parseFloat(String($("#precio").value).replace(",","."));
-    if(isNaN(precio)||precio<0){ toast("Revisa el precio"); return; }
-    const enlaceRaw = $("#enlace").value.trim();
-    const enlace = normalizarUrl(enlaceRaw);
-    if(enlaceRaw && !enlace){ toast("La dirección web no es válida"); return; }
+    if(!$("#fecha").value){ toast("Pon la fecha"); return; }
+    // Los registros antiguos conservan su precio, salón y web aunque ya no se muestren
+    const viejo = (editandoId && db.registros.find(r=>r.id===editandoId)) || {};
     const reg = {
+      ...viejo,
       id: editandoId || uid(),
       fecha: $("#fecha").value,
       cat: catActual,
       servicios: [...seleccion],
-      precio: Math.round(precio*100)/100,
-      lugar: $("#lugar").value.trim(),
+      precio: viejo.precio||0,
+      lugar: viejo.lugar||"",
+      quien: quienActual,
       profesional: $("#profesional").value.trim(),
-      enlace,
+      enlace: viejo.enlace||"",
       notas: $("#notas").value.trim(),
       proxima: $("#proxima").value || ""
     };
@@ -487,9 +496,9 @@
     catActual = r.cat; seleccion = new Set(r.servicios);
     document.querySelectorAll("#cats .cat").forEach(b=>b.classList.toggle("on", b.dataset.c===r.cat));
     pintarServicios();
-    $("#fecha").value=r.fecha; $("#precio").value=r.precio; $("#proxima").value=r.proxima||"";
-    $("#lugar").value=r.lugar||""; $("#profesional").value=r.profesional||"";
-    $("#enlace").value=r.enlace||""; $("#notas").value=r.notas||"";
+    $("#fecha").value=r.fecha; $("#proxima").value=r.proxima||"";
+    $("#profesional").value=r.profesional||""; $("#notas").value=r.notas||"";
+    quienActual=r.quien||""; pintarQuien();
     editandoId=id;
     $("#editBanner").classList.add("on");
     $("#formTitle").textContent="Editar registro";
@@ -502,7 +511,7 @@
     $("#editBanner").classList.remove("on");
     $("#formTitle").textContent="Repetir servicio";
     $("#btnGuardar").textContent="Guardar registro";
-    toast("Datos copiados: revisa fecha y precio");
+    toast("Datos copiados: revisa la fecha");
   }
   function borrar(id){
     if(!confirm("¿Borrar este registro?")) return;
@@ -516,13 +525,12 @@
     const fin = parseISO(r.proxima); fin.setDate(fin.getDate()+1);
     const d2 = fin.getFullYear()+String(fin.getMonth()+1).padStart(2,"0")+String(fin.getDate()).padStart(2,"0");
     const icsEsc = s => String(s||"").replace(/\\/g,"\\\\").replace(/[,;]/g,m=>"\\"+m).replace(/\n/g,"\\n");
-    const titulo = CATS[r.cat].icono+" "+CATS[r.cat].nombre+(r.lugar?" · "+r.lugar:"");
-    const desc = "Servicios: "+r.servicios.join(", ")+(r.enlace?"\n"+r.enlace:"");
+    const titulo = CATS[r.cat].icono+" "+CATS[r.cat].nombre+(r.quien?" · "+r.quien:"")+(r.profesional?" (con "+r.profesional+")":"");
+    const desc = "Servicios: "+r.servicios.join(", ");
     const stamp = new Date().toISOString().replace(/[-:]/g,"").slice(0,15)+"Z";
     const ics = ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Estetica Personal//ES","CALSCALE:GREGORIAN","BEGIN:VEVENT",
       "UID:"+r.id+"-cita@estetica","DTSTAMP:"+stamp,"DTSTART;VALUE=DATE:"+d,"DTEND;VALUE=DATE:"+d2,
       "SUMMARY:"+icsEsc(titulo),"DESCRIPTION:"+icsEsc(desc),
-      r.enlace?"URL:"+r.enlace:null,
       "BEGIN:VALARM","TRIGGER:-P1D","ACTION:DISPLAY","DESCRIPTION:"+icsEsc(titulo),"END:VALARM",
       "END:VEVENT","END:VCALENDAR"].filter(Boolean).join("\r\n");
     descargar("cita-"+r.proxima+".ics", ics, "text/calendar");
@@ -530,12 +538,13 @@
 
   /* ---------- Historial ---------- */
   function filtrados(){
-    const mes=$("#fMes").value, cat=$("#fCat").value, txt=$("#fTexto").value.trim().toLowerCase();
+    const quien=$("#fQuien").value, mes=$("#fMes").value, cat=$("#fCat").value, txt=$("#fTexto").value.trim().toLowerCase();
     return db.registros.filter(r=>{
       if(mes && !r.fecha.startsWith(mes)) return false;
       if(cat && r.cat!==cat) return false;
+      if(quien && (r.quien||"")!==quien) return false;
       if(txt){
-        const h=[r.lugar,r.profesional,r.notas,r.servicios.join(" "),CATS[r.cat].nombre].join(" ").toLowerCase();
+        const h=[r.quien,r.lugar,r.profesional,r.notas,r.servicios.join(" "),CATS[r.cat].nombre].join(" ").toLowerCase();
         if(!h.includes(txt)) return false;
       }
       return true;
@@ -543,8 +552,7 @@
   }
   function pintarHistorial(){
     const lista = filtrados();
-    const total = lista.reduce((s,r)=>s+r.precio,0);
-    $("#fResumen").textContent = lista.length+" registro"+(lista.length===1?"":"s")+" · "+eur.format(total);
+    $("#fResumen").textContent = lista.length+" visita"+(lista.length===1?"":"s");
     if(!lista.length){
       $("#lista").innerHTML = `<div class="card empty">${db.registros.length?"No hay registros con estos filtros.":"Aún no hay registros. Empieza en «Nuevo»."}</div>`;
       return;
@@ -552,24 +560,21 @@
     const grupos = {};
     lista.forEach(r=>{ const k=r.fecha.slice(0,7); (grupos[k]=grupos[k]||[]).push(r); });
     $("#lista").innerHTML = Object.keys(grupos).sort().reverse().map(k=>{
-      const g=grupos[k], sub=g.reduce((s,r)=>s+r.precio,0);
-      return `<div class="month-head"><h3>${esc(mesLargo(k))}</h3><span class="muted">${eur.format(sub)}</span></div>`+
+      const g=grupos[k];
+      return `<div class="month-head"><h3>${esc(mesLargo(k))}</h3><span class="muted">${g.length} visita${g.length===1?"":"s"}</span></div>`+
         g.map(r=>{
           const d=parseISO(r.fecha);
-          const url=urlSegura(r.enlace);
           return `<div class="entry ${r.cat}">
             <div class="day"><b>${d.getDate()}</b><small>${MESES[d.getMonth()]}</small></div>
             <div class="body">
               <div class="top">
-                <div><span class="tag ${r.cat}">${CATS[r.cat].icono} ${CATS[r.cat].nombre}</span></div>
-                <div class="price">${eur.format(r.precio)}</div>
+                <div><span class="tag ${r.cat}">${CATS[r.cat].icono} ${CATS[r.cat].nombre}</span>${r.quien?` <span class="tag persona">👤 ${esc(r.quien)}</span>`:""}</div>
               </div>
               <div style="margin-top:6px;font-weight:600">${r.servicios.map(esc).join(" · ")}</div>
-              <div class="meta">${esc(fechaLarga(r.fecha))}${r.lugar?" · "+esc(r.lugar):""}${r.profesional?" · con "+esc(r.profesional):""}</div>
+              <div class="meta">${esc(fechaLarga(r.fecha))}${r.profesional?" · con "+esc(r.profesional):""}</div>
               ${r.proxima?`<div class="meta">📅 Próxima cita: ${esc(fechaLarga(r.proxima))}</div>`:""}
               ${r.notas?`<div class="notes">${esc(r.notas)}</div>`:""}
               <div class="acts">
-                ${url?`<a class="btn sec small" href="${esc(url)}" target="_blank" rel="noopener">🔗 ${esc(dominio(url))}</a>`:""}
                 ${r.proxima?`<button class="btn sec small" data-a="ics" data-id="${r.id}">📅 Al calendario</button>`:""}
                 <button class="btn sec small" data-a="dup" data-id="${r.id}">↻ Repetir</button>
                 <button class="btn sec small" data-a="edit" data-id="${r.id}">✏️ Editar</button>
@@ -588,8 +593,8 @@
     else if(b.dataset.a==="dup") duplicar(id);
     else if(b.dataset.a==="ics"){ const r=db.registros.find(x=>x.id===id); if(r) descargarICS(r); }
   });
-  ["#fMes","#fCat","#fTexto"].forEach(s=>$(s).addEventListener("input", pintarHistorial));
-  $("#fLimpiar").addEventListener("click", ()=>{ $("#fMes").value=""; $("#fCat").value=""; $("#fTexto").value=""; pintarHistorial(); });
+  ["#fQuien","#fMes","#fCat","#fTexto"].forEach(s=>$(s).addEventListener("input", pintarHistorial));
+  $("#fLimpiar").addEventListener("click", ()=>{ $("#fQuien").value=""; $("#fMes").value=""; $("#fCat").value=""; $("#fTexto").value=""; pintarHistorial(); });
 
   /* ---------- Resumen ---------- */
   function pintarResumen(){
@@ -602,34 +607,47 @@
     sel.innerHTML=anios.map(a=>`<option ${a===prev?"selected":""}>${a}</option>`).join("");
     const anio=sel.value;
     const regs=db.registros.filter(r=>r.fecha.startsWith(anio));
-    const total=regs.reduce((s,r)=>s+r.precio,0);
-    const esteMes=hoyISO().slice(0,7);
-    const totalMes=db.registros.filter(r=>r.fecha.startsWith(esteMes)).reduce((s,r)=>s+r.precio,0);
+    const total=regs.length;
+    const nCat=c=>regs.filter(r=>r.cat===c).length;
     $("#rStats").innerHTML=[
-      ["Gasto en "+anio, eur.format(total)],
-      ["Visitas en "+anio, regs.length],
-      ["Media por visita", eur.format(regs.length?total/regs.length:0)],
-      ["Este mes", eur.format(totalMes)]
+      ["Visitas en "+anio, total],
+      ["💇‍♀️ Peluquería", nCat("peluqueria")],
+      ["💅 Uñas", nCat("unas")],
+      ["💈 Barbería", nCat("barberia")]
     ].map(([l,v])=>`<div class="stat"><small>${esc(l)}</small><b>${esc(v)}</b></div>`).join("");
 
     // barras
     const porMes=Array.from({length:12},()=>({peluqueria:0,unas:0,barberia:0}));
-    regs.forEach(r=>{ porMes[parseISO(r.fecha).getMonth()][r.cat]+=r.precio; });
+    regs.forEach(r=>{ porMes[parseISO(r.fecha).getMonth()][r.cat]+=1; });
     const max=Math.max(1,...porMes.map(m=>m.peluqueria+m.unas+m.barberia));
     $("#rBars").innerHTML=porMes.map((m,i)=>{
       const t=m.peluqueria+m.unas+m.barberia;
       const seg=["peluqueria","unas","barberia"].map(c=>m[c]?`<i style="height:${(m[c]/max*140).toFixed(1)}px;background:${CATS[c].color}"></i>`:"").join("");
-      return `<div class="bar" data-m="${anio}-${String(i+1).padStart(2,"0")}" title="${MESES[i]}: ${eur.format(t)}">
+      return `<div class="bar" data-m="${anio}-${String(i+1).padStart(2,"0")}" title="${MESES[i]}: ${t} visita${t===1?"":"s"}">
         <div class="stack">${seg}</div><small>${MESES[i]}</small></div>`;
     }).join("");
 
     // por categoría
     const filasCat=Object.keys(CATS).map(c=>{
-      const rs=regs.filter(r=>r.cat===c), t=rs.reduce((s,r)=>s+r.precio,0);
-      return `<tr><td>${CATS[c].icono} ${CATS[c].nombre}</td><td class="n">${rs.length}</td><td class="n">${eur.format(t)}</td><td class="n">${eur.format(rs.length?t/rs.length:0)}</td><td class="n">${total?Math.round(t/total*100):0}%</td></tr>`;
+      const n=regs.filter(r=>r.cat===c).length;
+      return `<tr><td>${CATS[c].icono} ${CATS[c].nombre}</td><td class="n">${n}</td><td class="n">${total?Math.round(n/total*100):0}%</td></tr>`;
     }).join("");
-    $("#rTablaCat").innerHTML=`<tr><th>Categoría</th><th class="n">Visitas</th><th class="n">Total</th><th class="n">Media</th><th class="n">%</th></tr>${filasCat}
-      <tr><td><b>Total</b></td><td class="n"><b>${regs.length}</b></td><td class="n"><b>${eur.format(total)}</b></td><td></td><td></td></tr>`;
+    $("#rTablaCat").innerHTML=`<tr><th>Categoría</th><th class="n">Visitas</th><th class="n">%</th></tr>${filasCat}
+      <tr><td><b>Total</b></td><td class="n"><b>${total}</b></td><td></td></tr>`;
+
+    // por persona
+    const nombres=[...new Set([...personas(), ...regs.map(r=>r.quien||"")])].filter(n=>regs.some(r=>(r.quien||"")===n));
+    const hoyQ=hoyISO();
+    $("#rTablaQuien").innerHTML = nombres.length
+      ? `<tr><th>Persona</th><th class="n">💇‍♀️</th><th class="n">💅</th><th class="n">💈</th><th class="n">Total</th><th>Última visita</th></tr>`+
+        nombres.map(n=>{
+          const rs=regs.filter(r=>(r.quien||"")===n);
+          const c=k=>rs.filter(r=>r.cat===k).length;
+          const ult=db.registros.filter(r=>(r.quien||"")===n && r.fecha<=hoyQ).sort((a,b)=>b.fecha.localeCompare(a.fecha))[0];
+          return `<tr><td>${n?esc(n):'<span class="muted">Sin nombre</span>'}</td><td class="n">${c("peluqueria")}</td><td class="n">${c("unas")}</td><td class="n">${c("barberia")}</td><td class="n"><b>${rs.length}</b></td>
+            <td>${ult?esc(parseISO(ult.fecha).toLocaleDateString("es-ES"))+` <span class="muted">(${haceTxt(diasEntre(ult.fecha,hoyQ))})</span>`:'<span class="muted">—</span>'}</td></tr>`;
+        }).join("")
+      : `<tr><td class="muted">Sin datos en ${esc(anio)}</td></tr>`;
 
     // servicios
     const cuenta={};
@@ -652,53 +670,22 @@
   $("#rAnio").addEventListener("change", pintarResumen);
   $("#rBars").addEventListener("click", e=>{
     const b=e.target.closest(".bar"); if(!b) return;
-    $("#fMes").value=b.dataset.m; $("#fCat").value=""; $("#fTexto").value="";
+    $("#fMes").value=b.dataset.m; $("#fCat").value=""; $("#fQuien").value=""; $("#fTexto").value="";
     ir("historial");
-  });
-
-  /* ---------- Enlaces ---------- */
-  function pintarEnlaces(){
-    const box=$("#linkList");
-    if(!db.enlaces.length){ box.innerHTML=`<div class="empty">Todavía no has guardado páginas web.</div>`; return; }
-    const orden=["peluqueria","unas","barberia","general"];
-    const ord=[...db.enlaces].sort((a,b)=>orden.indexOf(a.cat)-orden.indexOf(b.cat)||a.nombre.localeCompare(b.nombre,"es"));
-    box.innerHTML=ord.map(l=>{
-      const url=urlSegura(l.url), ic=CATS[l.cat]?CATS[l.cat].icono:"🌐";
-      return `<div class="link-item">
-        <div class="ic">${ic}</div>
-        <div class="tx"><b>${esc(l.nombre)}</b><small>${esc(dominio(url))}</small></div>
-        ${url?`<a class="btn small" href="${esc(url)}" target="_blank" rel="noopener">Abrir</a>`:""}
-        <button class="btn danger small" data-del="${l.id}">✕</button>
-      </div>`;
-    }).join("");
-  }
-  $("#linkForm").addEventListener("submit", e=>{
-    e.preventDefault();
-    const url=normalizarUrl($("#lUrl").value);
-    if(!url){ toast("La dirección web no es válida"); return; }
-    db.enlaces.push({id:uid(), nombre:$("#lNombre").value.trim(), url, cat:$("#lCat").value});
-    guardar(); rellenarSugerencias(); pintarEnlaces();
-    $("#lNombre").value=""; $("#lUrl").value=""; toast("Enlace guardado ✓");
-  });
-  $("#linkList").addEventListener("click", e=>{
-    const b=e.target.closest("button[data-del]"); if(!b) return;
-    if(!confirm("¿Quitar este enlace?")) return;
-    db.enlaces=db.enlaces.filter(l=>l.id!==b.dataset.del);
-    guardar(); rellenarSugerencias(); pintarEnlaces();
   });
 
   /* ---------- Copias ---------- */
   function pintarInfo(){
-    $("#infoDatos").textContent=`En este dispositivo: ${db.registros.length} registros y ${db.enlaces.length} enlaces.`;
+    $("#infoDatos").textContent=`En este dispositivo: ${db.registros.length} registros.`;
   }
   $("#exportJson").addEventListener("click", ()=>{
     descargar("estetica-copia-"+hoyISO()+".json", JSON.stringify({app:"estetica",version:1,exportado:new Date().toISOString(),...db},null,2), "application/json");
   });
   $("#exportCsv").addEventListener("click", ()=>{
     const c=v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"';
-    const filas=[["Fecha","Categoría","Servicios","Precio","Establecimiento","Profesional","Web","Próxima cita","Notas"]];
+    const filas=[["Fecha","Quién","Categoría","Servicios","Profesional","Próxima cita","Notas"]];
     [...db.registros].sort((a,b)=>a.fecha.localeCompare(b.fecha)).forEach(r=>filas.push([
-      r.fecha,CATS[r.cat].nombre,r.servicios.join(", "),String(r.precio).replace(".",","),r.lugar,r.profesional,r.enlace,r.proxima,r.notas]));
+      r.fecha,r.quien||"",CATS[r.cat].nombre,r.servicios.join(", "),r.profesional,r.proxima,r.notas]));
     descargar("estetica-"+hoyISO()+".csv", "﻿"+filas.map(f=>f.map(c).join(";")).join("\r\n"), "text/csv");
   });
   $("#importFile").addEventListener("change", e=>{
@@ -713,7 +700,7 @@
         d.registros.forEach(r=>{
           if(r && r.id && !ids.has(r.id) && CATS[r.cat] && /^\d{4}-\d{2}-\d{2}$/.test(r.fecha)){
             db.registros.push({id:r.id,fecha:r.fecha,cat:r.cat,servicios:Array.isArray(r.servicios)?r.servicios.map(String):[],
-              precio:Number(r.precio)||0,lugar:String(r.lugar||""),profesional:String(r.profesional||""),
+              precio:Number(r.precio)||0,lugar:String(r.lugar||""),profesional:String(r.profesional||""),quien:String(r.quien||""),
               enlace:urlSegura(r.enlace||""),notas:String(r.notas||""),proxima:/^\d{4}-\d{2}-\d{2}$/.test(r.proxima||"")?r.proxima:""});
             n++;
           }
@@ -726,6 +713,8 @@
           const a=Array.isArray(d.extras[c])?d.extras[c]:[];
           db.extras[c]=[...new Set([...(db.extras[c]||[]),...a.map(String)])];
         });
+        if(d.extras && Array.isArray(d.extras.personas)) db.extras.personas=[...new Set([...personas(),...d.extras.personas.map(String)])];
+        pintarQuien();
         guardar(); rellenarSugerencias(); pintarInfo(); pintarServicios();
         toast(n+" registro"+(n===1?"":"s")+" importado"+(n===1?"":"s")+" ✓");
       }catch(err){ toast("Ese archivo no es una copia válida"); }
@@ -736,7 +725,7 @@
   $("#borrarTodo").addEventListener("click", ()=>{
     if(!confirm("¿Seguro que quieres borrar TODOS los datos de este dispositivo?")) return;
     if(!confirm("Última confirmación: esta acción no se puede deshacer.")) return;
-    db={registros:[],enlaces:[],extras:{}}; guardar(); rellenarSugerencias(); pintarInfo(); pintarServicios();
+    db={registros:[],enlaces:[],extras:{}}; quienActual=""; guardar(); rellenarSugerencias(); pintarInfo(); pintarServicios(); pintarQuien();
     toast("Datos borrados");
   });
 
