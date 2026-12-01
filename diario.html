@@ -919,6 +919,7 @@ function pintarBarra(){
  h+='<span class="sep"></span>';
  const ws=HERR[herr==='goma'?'goma':herr].w;
  [0,1,2].forEach(i=>{const px=Math.max(4,Math.min(20,ws[i]*(herr==='subrayador'||herr==='goma'?.45:1.6)));h+=`<button class="grosor ${grosor===i?'on':''}" data-g="${i}"><i style="width:${px}px;height:${px}px"></i></button>`});
+ if(herr==='goma'&&modo==='dibujar'){h+=`<span class="sep"></span><button class="chip ${DISP.gomaModo!=='trazo'?'on':''}" data-goma="parcial" style="flex:0 0 auto">✂️ Parcial</button><button class="chip ${DISP.gomaModo==='trazo'?'on':''}" data-goma="trazo" style="flex:0 0 auto">〰️ Trazo entero</button>`}
  h+='<span class="sep"></span><div class="colores">';
  coloresPaleta().forEach(c=>h+=`<button class="color ${c===color?'on':''}" data-c="${c}" style="background:${c}"></button>`);
  h+=`</div><input type="color" class="selector-color" id="colorLibre" value="${color}" title="Otro color">`;
@@ -939,6 +940,7 @@ $('#barra').addEventListener('click',e=>{
  if(t.dataset.m){setModo(t.dataset.m);return}
  if(t.dataset.h){herr=t.dataset.h;setModo('dibujar');return}
  if(t.dataset.g){grosor=Number(t.dataset.g);pintarBarra();return}
+ if(t.dataset.goma){DISP.gomaModo=t.dataset.goma;guardarDisp();pintarBarra();aviso(DISP.gomaModo==='trazo'?'La goma borra el trazo entero que toques':'La goma borra solo la parte que toques');return}
  if(t.dataset.c){color=t.dataset.c;if(herr==='goma')herr='lapiz';setModo('dibujar');return}
  const x=t.dataset.x;
  if(x==='deshacer')deshacer();
@@ -1024,13 +1026,30 @@ let trazo=null, panY=null, rafV=0;
 function vivo(){
  rafV=0;ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);ctx.drawImage(base,0,0);
  if(trazo&&!trazo.goma){const k=escala*dpr;ctx.setTransform(k,0,0,k,0,0);trazar(ctx,trazo)}
+ if(trazo&&trazo.goma&&trazo.x!=null){const k=escala*dpr;ctx.setTransform(k,0,0,k,0,0);ctx.beginPath();ctx.arc(trazo.x,trazo.y,HERR.goma.w[grosor]/2,0,Math.PI*2);ctx.fillStyle='rgba(255,255,255,.45)';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='rgba(90,70,90,.55)';ctx.stroke()}
 }
 const pedirVivo=()=>{if(!rafV)rafV=requestAnimationFrame(vivo)};
 function punto(e){const r=cv.getBoundingClientRect();const s=r.width/PW;return[r1((e.clientX-r.left)/s),r1((e.clientY-r.top)/s),e.pointerType==='pen'?(Math.round((e.pressure||.5)*100)/100):.5]}
+// rellena huecos entre puntos para que la goma parcial corte con precisión
+function densificar(p,max=3){const o=[p[0]];for(let i=1;i<p.length;i++){const a=o[o.length-1],b=p[i];const d=Math.hypot(b[0]-a[0],b[1]-a[1]);if(d>max){const k=Math.ceil(d/max);for(let j=1;j<k;j++){const t=j/k;o.push([r1(a[0]+(b[0]-a[0])*t),r1(a[1]+(b[1]-a[1])*t),Math.round((a[2]+(b[2]-a[2])*t)*100)/100])}}o.push(b)}return o}
 function borrarEn(p){
- const t=pag();const rad=HERR.goma.w[grosor]/2;const antes=t.trazos.length;
- t.trazos=t.trazos.filter(s=>!s.p.some(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<rad+s.w/2));
- if(t.trazos.length!==antes){trazo.cambio=true;reconstruir()}
+ const t=pag();const rad=HERR.goma.w[grosor]/2;
+ // recorrido de la goma desde el punto anterior (sin saltos)
+ const prev=trazo.ult||p;trazo.ult=p;trazo.x=p[0];trazo.y=p[1];
+ const n=Math.max(1,Math.ceil(Math.hypot(p[0]-prev[0],p[1]-prev[1])/(rad*.4)));
+ const ps=[];for(let i=0;i<=n;i++)ps.push([prev[0]+(p[0]-prev[0])*i/n,prev[1]+(p[1]-prev[1])*i/n]);
+ const dentro=(q,w)=>ps.some(e=>Math.hypot(q[0]-e[0],q[1]-e[1])<rad+w*.35);
+ let cambio=false;const nuevos=[];
+ for(const s of t.trazos){
+  if(!s.p.some(q=>dentro(q,s.w))){nuevos.push(s);continue}
+  cambio=true;
+  if(DISP.gomaModo==='trazo')continue;            // goma de trazo entero
+  let tramo=[];                                     // goma parcial: corta el trazo
+  const cerrar=()=>{if(tramo.length>=2||(tramo.length===1&&s.p.length===1))nuevos.push({...s,p:tramo});tramo=[]};
+  for(const q of densificar(s.p)){if(dentro(q,s.w))cerrar();else tramo.push(q)}
+  cerrar();
+ }
+ if(cambio){t.trazos=nuevos;trazo.cambio=true;reconstruir()}else pedirVivo();
 }
 cv.addEventListener('pointerdown',e=>{
  if(modo!=='dibujar')return;
@@ -1053,8 +1072,8 @@ function finTrazo(e){
  if(panY!==null&&e.pointerType==='touch'){panY=null;return}
  if(!trazo)return;
  if(trazo.goma){if(!trazo.cambio)hist.des.pop();else tocar()}
- else{pag().trazos.push(trazo);const k=escala*dpr;bctx.setTransform(k,0,0,k,0,0);trazar(bctx,trazo);tocar()}
- trazo=null;vivo();
+ else{trazo.p=densificar(trazo.p);pag().trazos.push(trazo);const k=escala*dpr;bctx.setTransform(k,0,0,k,0,0);trazar(bctx,trazo);tocar()}
+ trazo=null;pedirVivo();
 }
 cv.addEventListener('pointerup',finTrazo);cv.addEventListener('pointercancel',finTrazo);
 cv.addEventListener('touchstart',e=>{if(modo==='dibujar'&&!(DISP.soloLapiz&&e.touches[0]&&e.touches[0].touchType!=='stylus'))e.preventDefault()},{passive:false});
