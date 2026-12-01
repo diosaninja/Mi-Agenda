@@ -89,7 +89,8 @@ input[type=text],input[type=url],input[type=password],input[type=date],input[typ
 .frase-jp .jp{font-family:'Klee One',serif;font-size:22px}
 .frase-jp .ro{font-size:13px;color:var(--suave)}
 
-.barra{position:sticky;top:var(--alto-top,100px);z-index:30;background:rgba(255,255,255,.97);border:1px solid var(--linea);border-radius:16px;box-shadow:var(--sombra);padding:8px;margin:12px 0;display:flex;gap:6px;align-items:center;overflow-x:auto;scrollbar-width:none}
+.barra{position:sticky;top:var(--alto-top,100px);z-index:30;background:rgba(255,255,255,.97);border:1px solid var(--linea);border-radius:16px;box-shadow:var(--sombra);padding:8px;margin:12px 0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.colores{flex-wrap:wrap}
 .barra::-webkit-scrollbar{display:none}
 .barra .sep{width:1px;height:28px;background:var(--linea);flex:0 0 auto;margin:0 2px}
 .herr{flex:0 0 auto;min-width:40px;height:40px;border-radius:12px;font-size:19px;display:inline-flex;align-items:center;justify-content:center;padding:0 6px;background:#faf6f3}
@@ -210,6 +211,7 @@ mark{background:#fde7ee;border-radius:3px}
   .pimp h2{margin:0;font-size:18px}
 }
 @media(max-width:600px){
+  .barra{position:static}
   main{padding:10px}
   .titulo{font-size:17px}
   .volver{font-size:13px;padding:6px 8px}
@@ -241,7 +243,7 @@ mark{background:#fde7ee;border-radius:3px}
 <header class="top" id="top">
   <div class="top-fila">
     <a class="volver" href="index.html?biblioteca">← Mi Agenda</a>
-    <div class="titulo"><span>日記</span>Mi Diario <small style="font-size:11px;color:var(--suave);font-weight:400">v1.1</small></div>
+    <div class="titulo"><span>日記</span>Mi Diario <small style="font-size:11px;color:var(--suave);font-weight:400">v1.2</small></div>
     <span class="estado-sync" id="estadoSync" title="Sincronización"></span>
     <button class="btn-icono" id="btnBloquear" title="Bloquear">🔒</button>
   </div>
@@ -488,7 +490,7 @@ mark{background:#fde7ee;border-radius:3px}
     </div>
     <div class="card">
       <h3>💾 Copia de seguridad</h3>
-      <p class="sub">Versión 1.1 · goma parcial</p>
+      <p class="sub">Versión 1.2 · goma parcial</p>
       <p class="sub">Un archivo con todo tu diario, fotos incluidas.</p>
       <div class="fila">
         <button class="btn sec" id="bkExportar">⬇️ Exportar copia</button>
