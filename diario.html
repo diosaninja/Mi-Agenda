@@ -1,0 +1,1491 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Mi Diario">
+<meta name="theme-color" content="#fbf7f1">
+<title>日記 Mi Diario</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Klee+One:wght@400;600&family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --papel:#fbf7f1; --hoja:#fffdf9; --tinta:#3b3340; --suave:#8a7f8c; --linea:#eadfd8;
+  --acento:#d9779b; --acento-s:#f8e1e9; --matcha:#7fa98f; --matcha-s:#e4f0e8;
+  --sombra:0 6px 22px rgba(80,50,70,.10); --r:18px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--papel);color:var(--tinta);font-family:'Zen Maru Gothic',system-ui,-apple-system,sans-serif;font-size:16px}
+body{padding-bottom:env(safe-area-inset-bottom)}
+button,input,select,textarea{font-family:inherit;font-size:15px;color:inherit}
+button{cursor:pointer;border:none;background:none}
+a{color:var(--acento)}
+.oculto{display:none!important}
+
+/* ---------- Cabecera ---------- */
+.top{position:sticky;top:0;z-index:40;background:rgba(251,247,241,.94);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--linea);padding:calc(env(safe-area-inset-top) + 8px) 14px 0}
+.top-fila{display:flex;align-items:center;gap:10px}
+.volver{display:inline-flex;align-items:center;gap:4px;text-decoration:none;color:var(--suave);font-size:14px;padding:6px 10px;border-radius:12px;background:#fff;border:1px solid var(--linea);white-space:nowrap}
+.titulo{flex:1;text-align:center;font-weight:700;font-size:20px;letter-spacing:.5px}
+.titulo span{font-family:'Klee One',serif;color:var(--acento);margin-right:6px}
+.estado-sync{width:11px;height:11px;border-radius:50%;background:#d7cfd3;display:inline-block}
+.estado-sync.ok{background:#7fb069}.estado-sync.sync{background:#f1c40f;animation:lat 1s infinite}.estado-sync.error{background:#e25b5b}
+@keyframes lat{50%{opacity:.3}}
+.btn-icono{width:38px;height:38px;border-radius:12px;background:#fff;border:1px solid var(--linea);font-size:18px;display:inline-flex;align-items:center;justify-content:center}
+.tabs{display:flex;gap:4px;overflow-x:auto;padding:10px 0 8px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{padding:8px 14px;border-radius:999px;white-space:nowrap;color:var(--suave);font-weight:500}
+.tab.activa{background:var(--acento);color:#fff}
+
+main{max-width:1100px;margin:0 auto;padding:14px}
+.seccion{display:none}.seccion.activa{display:block}
+.card{background:#fff;border:1px solid var(--linea);border-radius:var(--r);padding:16px;box-shadow:var(--sombra);margin-bottom:14px}
+.card h3{margin:0 0 10px;font-size:17px}
+.sub{color:var(--suave);font-size:13px}
+.fila{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{padding:9px 15px;border-radius:12px;background:var(--acento);color:#fff;font-weight:600}
+.btn.sec{background:var(--acento-s);color:var(--tinta)}
+.btn.verde{background:var(--matcha);color:#fff}
+.btn.peligro{background:#fbe3e3;color:#b03a3a}
+.chip{padding:7px 12px;border-radius:999px;background:#f6f0ec;border:1px solid transparent;font-size:14px}
+.chip.on{background:var(--acento-s);border-color:var(--acento);font-weight:600}
+input[type=text],input[type=url],input[type=password],input[type=date],input[type=number],input[type=search],select{padding:9px 12px;border:1px solid var(--linea);border-radius:12px;background:#fff;min-width:0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+
+/* ---------- Inicio ---------- */
+.hero{background:linear-gradient(135deg,#fde7ee,#eef6f0);border:none}
+.hero h2{margin:0 0 4px;font-size:24px}
+.hero .jp{font-family:'Klee One',serif;color:var(--acento);font-size:18px}
+.racha{font-size:34px;font-weight:700}
+.recuerdos{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.recuerdo{background:var(--hoja);border:1px solid var(--linea);border-radius:16px;overflow:hidden;text-align:left;padding:0;display:flex;flex-direction:column}
+.recuerdo .mini{height:110px;background:#f6efe9 center/cover no-repeat;display:flex;align-items:center;justify-content:center;font-size:40px}
+.recuerdo .info{padding:9px 11px}
+.recuerdo .f{font-size:12px;color:var(--suave)}
+.recuerdo .t{font-size:13px;margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.vacio{color:var(--suave);font-size:14px;padding:6px 0}
+
+/* píxeles del mes */
+.pixeles{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;max-width:420px}
+.px{aspect-ratio:1;border-radius:7px;background:#f3ede8;font-size:11px;display:flex;align-items:center;justify-content:center;color:#6d6270;position:relative}
+.px.hoy{outline:2px solid var(--acento)}
+.px.ancla::after{content:'📌';position:absolute;top:-6px;right:-4px;font-size:10px}
+.dias-sem{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;max-width:420px;font-size:11px;color:var(--suave);text-align:center;margin-bottom:4px}
+.leyenda{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;margin-top:10px}
+.leyenda i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:4px;vertical-align:-2px}
+
+/* ---------- Editor ---------- */
+.dia-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.dia-nav h2{flex:1;margin:0;font-size:20px;min-width:200px}
+.meta-dia{display:grid;gap:10px}
+.meta-dia .etq{font-size:13px;color:var(--suave);margin-right:4px;min-width:70px}
+.animos .chip{font-size:20px;padding:5px 9px}
+.tiempos .chip{font-size:18px;padding:5px 8px}
+.frase-jp{background:var(--matcha-s);border-radius:14px;padding:10px 14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.frase-jp .jp{font-family:'Klee One',serif;font-size:22px}
+.frase-jp .ro{font-size:13px;color:var(--suave)}
+
+.barra{position:sticky;top:var(--alto-top,100px);z-index:30;background:rgba(255,255,255,.97);border:1px solid var(--linea);border-radius:16px;box-shadow:var(--sombra);padding:8px;margin:12px 0;display:flex;gap:6px;align-items:center;overflow-x:auto;scrollbar-width:none}
+.barra::-webkit-scrollbar{display:none}
+.barra .sep{width:1px;height:28px;background:var(--linea);flex:0 0 auto;margin:0 2px}
+.herr{flex:0 0 auto;min-width:40px;height:40px;border-radius:12px;font-size:19px;display:inline-flex;align-items:center;justify-content:center;padding:0 6px;background:#faf6f3}
+.herr.on{background:var(--acento-s);outline:2px solid var(--acento)}
+.herr small{font-size:11px;margin-left:3px}
+.grosor{width:34px;height:40px;display:inline-flex;align-items:center;justify-content:center;border-radius:10px;flex:0 0 auto}
+.grosor i{display:block;border-radius:50%;background:var(--tinta)}
+.grosor.on{background:var(--acento-s)}
+.colores{display:flex;gap:5px;flex:0 0 auto}
+.color{width:28px;height:28px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #d8cfd3;flex:0 0 auto}
+.color.on{box-shadow:0 0 0 2px var(--tinta)}
+.selector-color{width:32px;height:32px;border:none;padding:0;background:none;flex:0 0 auto}
+.barra select{flex:0 0 auto;padding:7px 8px}
+
+.hoja-wrap{position:relative;max-width:820px;margin:0 auto}
+.hoja-ext{position:relative;width:100%;border-radius:10px;box-shadow:0 10px 30px rgba(80,50,70,.16);overflow:hidden;background:var(--hoja)}
+.hoja{position:absolute;left:0;top:0;width:1000px;height:1414px;transform-origin:0 0;background-color:var(--hoja);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.hoja.liso{background-image:none}
+.hoja.rayado{background-image:linear-gradient(to right,transparent 88px,#f2bccb 88px,#f2bccb 91px,transparent 91px),linear-gradient(to bottom,transparent 54px,#d5e0ea 54px);background-size:100% 100%,100% 56px;background-position:0 0,0 2px}
+.hoja.puntos{background-image:radial-gradient(circle,#cfc6cc 2.6px,transparent 3px);background-size:40px 40px;background-position:20px 20px}
+.hoja.cuadricula{background-image:linear-gradient(#e6e0e3 1.5px,transparent 1.5px),linear-gradient(90deg,#e6e0e3 1.5px,transparent 1.5px);background-size:40px 40px}
+.hoja.kraft{background-color:#efe2cf}
+.hoja-cab{position:absolute;left:0;top:0;width:100%;height:120px;background:inherit;background-image:none;background-color:inherit;display:flex;align-items:center;justify-content:space-between;padding:0 50px 0 90px;pointer-events:none;z-index:1}
+.hoja-cab .fecha{font-family:'Caveat',cursive;font-size:56px;font-weight:700;color:#4a3f4d}
+.hoja-cab .emo{font-size:48px}
+.capa-items{position:absolute;inset:0;z-index:2;pointer-events:none}
+.texto{position:absolute;left:105px;right:50px;top:114px;bottom:40px;z-index:3;background:transparent;border:none;outline:none;resize:none;line-height:56px;padding:6px 0 0;pointer-events:none;color:#352c38;overflow:auto;-webkit-user-select:text;user-select:text}
+.texto.mano{font-family:'Caveat',cursive;font-size:46px}
+.texto.normal{font-family:'Zen Maru Gothic',sans-serif;font-size:31px}
+.texto.jp{font-family:'Klee One',serif;font-size:33px}
+canvas.tinta{position:absolute;left:0;top:0;width:1000px;height:1414px;z-index:4;pointer-events:none;touch-action:none}
+.hoja[data-modo=dibujar] canvas.tinta{pointer-events:auto}
+.hoja[data-modo=escribir] .texto{pointer-events:auto}
+.hoja[data-modo=mover] .capa-items{pointer-events:auto}
+.hoja[data-modo=mover] .item{cursor:move}
+
+.item{position:absolute;touch-action:none}
+.item.foto{background:#fff}
+.item.foto img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;border-radius:2px}
+.item.foto.marco{padding:4% 4% 15%;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+.item.foto.marco img{height:100%}
+.item.foto.sinmarco{background:transparent;box-shadow:0 4px 14px rgba(0,0,0,.15)}
+.item .pie{position:absolute;left:0;right:0;bottom:2%;text-align:center;font-family:'Caveat',cursive;font-size:38px;color:#4a3f4d;pointer-events:none;white-space:nowrap;overflow:hidden}
+.item.washi{opacity:.85;box-shadow:0 2px 4px rgba(0,0,0,.08)}
+.item.sticker{display:flex;align-items:center;justify-content:center;line-height:1;pointer-events:none}
+.hoja[data-modo=mover] .item.sticker{pointer-events:auto}
+.item.sello{border:5px solid #c8475b;border-radius:50%;color:#c8475b;font-family:'Klee One',serif;font-weight:600;background:rgba(255,255,255,.35);transform-origin:center}
+.item.fechasello{border:4px solid #3e6aa8;border-radius:12px;color:#3e6aa8;font-weight:700;font-family:'Zen Maru Gothic'}
+.item.sel{outline:3px dashed var(--acento);outline-offset:4px}
+.asa{position:absolute;width:44px;height:44px;border-radius:50%;background:var(--acento);color:#fff;font-size:24px;display:none;align-items:center;justify-content:center;z-index:5}
+.item.sel .asa{display:flex}
+.asa.tam{right:-26px;bottom:-26px}
+.asa.rot{left:50%;top:-66px;margin-left:-22px}
+.barra-item{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:0 0 10px}
+.pag-nav{display:flex;justify-content:center;align-items:center;gap:8px;margin:14px 0;flex-wrap:wrap}
+
+.privada{max-width:820px;margin:0 auto;text-align:center;padding:60px 20px;background:var(--hoja);border-radius:14px;border:1px dashed var(--linea)}
+.privada .big{font-size:56px}
+
+.enlace{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--linea);border-radius:14px;margin-bottom:8px;background:var(--hoja)}
+.enlace img{width:28px;height:28px;border-radius:7px;background:#fff}
+.enlace .txt{flex:1;min-width:0}
+.enlace .txt b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+.enlace .txt span{font-size:12px;color:var(--suave)}
+
+/* ---------- Panel / modal ---------- */
+.modal{position:fixed;inset:0;background:rgba(50,35,45,.35);z-index:80;display:flex;align-items:flex-end;justify-content:center}
+.modal .caja{background:#fff;width:100%;max-width:640px;max-height:80vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
+@media(min-width:700px){.modal{align-items:center}.modal .caja{border-radius:22px}}
+.caja h3{margin:0 0 12px}
+.rejilla-st{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px;margin-bottom:14px}
+.rejilla-st button{font-size:30px;height:52px;border-radius:12px;background:#faf6f3}
+.rejilla-st button.k{font-family:'Klee One',serif;font-size:17px;color:#c8475b}
+.washi-op{height:40px;border-radius:6px;border:1px solid var(--linea)}
+
+/* ---------- Listas ---------- */
+.res{display:flex;gap:12px;align-items:center;padding:10px;border-bottom:1px solid var(--linea);cursor:pointer}
+.res:last-child{border-bottom:none}
+.res .e{font-size:28px;width:40px;text-align:center}
+.res .f{font-weight:600;font-size:14px}
+.res .t{font-size:13px;color:var(--suave);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+mark{background:#fde7ee;border-radius:3px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.cal .d{min-height:62px;border-radius:12px;background:#faf6f3;padding:5px;font-size:12px;text-align:left;position:relative;display:flex;flex-direction:column;justify-content:space-between}
+.cal .d.fuera{opacity:.3}
+.cal .d.hoy{outline:2px solid var(--acento)}
+.cal .d .m{font-size:20px;align-self:flex-end}
+.cal .d .ic{font-size:10px}
+.cancion{display:flex;gap:10px;align-items:center;padding:10px;border-bottom:1px solid var(--linea)}
+.cancion .n{flex:1;min-width:0}
+.cancion .n b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ---------- Candado ---------- */
+.candado{position:fixed;inset:0;z-index:100;background:linear-gradient(160deg,#fde7ee,#fbf7f1 45%,#eef6f0);display:flex;align-items:center;justify-content:center;padding:20px}
+.candado .cj{text-align:center;max-width:340px;width:100%}
+.candado .logo{font-family:'Klee One',serif;font-size:54px;color:var(--acento)}
+.candado h2{margin:4px 0}
+.candado p{color:var(--suave);min-height:22px;margin:6px 0 16px}
+.puntos-pin{display:flex;gap:14px;justify-content:center;margin-bottom:22px}
+.puntos-pin i{width:15px;height:15px;border-radius:50%;border:2px solid var(--acento);display:block}
+.puntos-pin i.ll{background:var(--acento)}
+.puntos-pin.mal{animation:temb .4s}
+@keyframes temb{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.teclado{display:grid;grid-template-columns:repeat(3,76px);gap:14px;justify-content:center}
+.teclado button{height:76px;border-radius:50%;background:rgba(255,255,255,.85);font-size:28px;font-weight:500;box-shadow:0 3px 10px rgba(80,50,70,.08)}
+.teclado button.vac{background:none;box-shadow:none;font-size:24px}
+.candado .extra{margin-top:20px;display:flex;flex-direction:column;gap:8px;align-items:center}
+
+.aviso{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--tinta);color:#fff;padding:10px 18px;border-radius:999px;z-index:120;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}
+.aviso.ver{opacity:1}
+
+#zonaImprimir{display:none}
+@media print{
+  body>*:not(#zonaImprimir){display:none!important}
+  #zonaImprimir{display:block}
+  .pimp{page-break-after:always;font-family:'Zen Maru Gothic',sans-serif}
+  .pimp img{width:100%;display:block;margin-top:8px}
+  .pimp h2{margin:0;font-size:18px}
+}
+@media(max-width:600px){
+  main{padding:10px}
+  .titulo{font-size:17px}
+  .volver{font-size:13px;padding:6px 8px}
+  .teclado{grid-template-columns:repeat(3,70px)}.teclado button{height:70px}
+}
+</style>
+</head>
+<body>
+
+<!-- ================= CANDADO ================= -->
+<div class="candado" id="candado">
+  <div class="cj">
+    <div class="logo">日記</div>
+    <h2>Mi Diario</h2>
+    <p id="candMsg">Introduce tu PIN</p>
+    <div class="puntos-pin" id="puntosPin"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="teclado" id="teclado"></div>
+    <div class="extra">
+      <button class="btn sec oculto" id="btnBio">🔐 Usar Face ID / Touch ID</button>
+      <button class="btn verde oculto" id="btnActivarBio">Activar Face ID / Touch ID</button>
+      <button class="chip oculto" id="btnAhoraNo">Ahora no</button>
+      <button class="chip oculto" id="btnCancelarPin">Cancelar</button>
+      <a class="sub" href="index.html?biblioteca" id="candVolver">← Volver a Mi Agenda</a>
+    </div>
+  </div>
+</div>
+
+<!-- ================= CABECERA ================= -->
+<header class="top" id="top">
+  <div class="top-fila">
+    <a class="volver" href="index.html?biblioteca">← Mi Agenda</a>
+    <div class="titulo"><span>日記</span>Mi Diario</div>
+    <span class="estado-sync" id="estadoSync" title="Sincronización"></span>
+    <button class="btn-icono" id="btnBloquear" title="Bloquear">🔒</button>
+  </div>
+  <nav class="tabs" id="tabs">
+    <button class="tab activa" data-s="inicio">🏠 Inicio</button>
+    <button class="tab" data-s="escribir">✏️ Escribir</button>
+    <button class="tab" data-s="calendario">📅 Calendario</button>
+    <button class="tab" data-s="buscar">🔍 Buscar</button>
+    <button class="tab" data-s="playlist">🎵 Playlist</button>
+    <button class="tab" data-s="ajustes">⚙️ Ajustes</button>
+  </nav>
+</header>
+
+<main>
+<!-- ================= INICIO ================= -->
+<section class="seccion activa" id="s-inicio">
+  <div class="card hero">
+    <div class="jp" id="saludoJp">こんにちは</div>
+    <h2 id="saludoFecha"></h2>
+    <div class="sub" id="saludoEstado"></div>
+    <div class="fila" style="margin-top:12px">
+      <button class="btn" id="btnEscribirHoy">✏️ Escribir hoy</button>
+      <button class="btn sec" id="btnAlAzar">🎲 Un recuerdo al azar</button>
+    </div>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <h3>🔥 Racha</h3>
+      <div class="racha" id="rachaNum">0</div>
+      <div class="sub" id="rachaTxt"></div>
+    </div>
+    <div class="card">
+      <h3>🎵 Canción de hoy</h3>
+      <div id="cancionHoy" class="vacio">Todavía no has elegido canción.</div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>📌 Recuerdos anclados</h3>
+    <div class="recuerdos" id="ancladas"></div>
+  </div>
+  <div class="card">
+    <h3>🕰️ Tal día como hoy</h3>
+    <div class="recuerdos" id="talDia"></div>
+  </div>
+  <div class="card">
+    <h3>🎨 Mi mes en colores</h3>
+    <div class="dias-sem"><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+    <div class="pixeles" id="pixeles"></div>
+    <div class="leyenda" id="leyenda"></div>
+  </div>
+</section>
+
+<!-- ================= ESCRIBIR ================= -->
+<section class="seccion" id="s-escribir">
+  <div class="dia-nav">
+    <button class="btn-icono" id="diaAnt">‹</button>
+    <h2 id="diaTitulo"></h2>
+    <button class="btn-icono" id="diaSig">›</button>
+    <input type="date" id="diaFecha">
+    <button class="btn sec" id="diaHoy">Hoy</button>
+  </div>
+
+  <div id="editorPrivado" class="privada oculto">
+    <div class="big">🔒</div>
+    <h3>Página privada</h3>
+    <p class="sub">Desbloquéala con tu PIN o Face ID / Touch ID.</p>
+    <button class="btn" id="btnAbrirPrivada">Desbloquear</button>
+  </div>
+
+  <div id="editor">
+    <div class="card meta-dia">
+      <div class="fila animos" id="animos"><span class="etq">Me siento</span></div>
+      <div class="fila tiempos" id="tiempos"><span class="etq">El tiempo</span></div>
+      <div class="fila">
+        <span class="etq">Temperatura</span>
+        <input type="number" id="temp" style="width:90px" placeholder="°C">
+        <button class="chip" id="tiempoAuto">📍 Automático</button>
+        <span class="sep" style="flex:1"></span>
+        <button class="chip" id="btnAnclar">📌 Anclar</button>
+        <button class="chip" id="btnPrivada">🔒 Privada</button>
+      </div>
+      <div class="frase-jp" id="fraseJp"></div>
+      <div class="fila" id="plantillas"><span class="etq">Plantillas</span></div>
+    </div>
+
+    <div class="barra" id="barra"></div>
+    <div class="barra-item oculto" id="barraItem">
+      <button class="chip" data-a="marco">🖼️ Marco polaroid</button>
+      <button class="chip" data-a="pie">✍️ Pie de foto</button>
+      <button class="chip" data-a="delante">⬆️ Delante</button>
+      <button class="chip" data-a="atras">⬇️ Atrás</button>
+      <button class="chip" data-a="borrar" style="color:#b03a3a">🗑️ Quitar</button>
+    </div>
+
+    <div class="hoja-wrap">
+      <div class="hoja-ext" id="hojaExt">
+        <div class="hoja rayado" id="hoja" data-modo="dibujar">
+          <div class="hoja-cab"><span class="fecha" id="cabFecha"></span><span class="emo" id="cabEmo"></span></div>
+          <div class="capa-items" id="capaItems"></div>
+          <textarea class="texto mano" id="texto" placeholder="Querido diario…" spellcheck="false"></textarea>
+          <canvas class="tinta" id="tinta"></canvas>
+        </div>
+      </div>
+    </div>
+    <div class="pag-nav">
+      <button class="btn-icono" id="pagAnt">‹</button>
+      <span id="pagTxt">Página 1 de 1</span>
+      <button class="btn-icono" id="pagSig">›</button>
+      <button class="chip" id="pagNueva">➕ Añadir página</button>
+      <button class="chip" id="pagBorrar">🗑️ Borrar página</button>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h3>🎵 Canción del día</h3>
+        <div class="fila" style="margin-bottom:8px">
+          <input type="text" id="canTitulo" placeholder="Título y artista" style="flex:1">
+        </div>
+        <div class="fila">
+          <input type="url" id="canUrl" placeholder="Enlace de YouTube o Apple Music" style="flex:1">
+        </div>
+        <div class="fila" style="margin-top:10px">
+          <button class="btn sec" id="canAbrir">▶️ Escuchar</button>
+          <button class="btn sec" id="canMiMusica">🎶 Desde Mi Música</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>🔗 Enlaces del día</h3>
+        <div id="listaEnlaces"></div>
+        <div class="fila">
+          <input type="url" id="enlUrl" placeholder="Pega un enlace" style="flex:1">
+        </div>
+        <div class="fila" style="margin-top:8px">
+          <input type="text" id="enlTit" placeholder="Nombre (opcional)" style="flex:1">
+          <button class="btn" id="enlAdd">Añadir</button>
+        </div>
+      </div>
+    </div>
+    <div style="text-align:center;margin:6px 0 30px">
+      <button class="chip" id="borrarDia" style="color:#b03a3a">🗑️ Borrar todo este día</button>
+    </div>
+  </div>
+</section>
+
+<!-- ================= CALENDARIO ================= -->
+<section class="seccion" id="s-calendario">
+  <div class="card">
+    <div class="dia-nav">
+      <button class="btn-icono" id="calAnt">‹</button>
+      <h2 id="calTitulo"></h2>
+      <button class="btn-icono" id="calSig">›</button>
+    </div>
+    <div class="dias-sem" style="max-width:none"><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+    <div class="cal" id="cal"></div>
+    <div class="leyenda" id="leyenda2"></div>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <h3>📊 Este mes</h3>
+      <div id="calStats"></div>
+    </div>
+    <div class="card">
+      <h3>📄 Exportar</h3>
+      <p class="sub">Crea un PDF con todas las páginas del mes (en el iPad o iPhone: Compartir → Guardar en Archivos).</p>
+      <button class="btn" id="btnPdf">Exportar mes a PDF</button>
+    </div>
+  </div>
+</section>
+
+<!-- ================= BUSCAR ================= -->
+<section class="seccion" id="s-buscar">
+  <div class="card">
+    <input type="search" id="busTxt" placeholder="Buscar palabras en tu diario…" style="width:100%;margin-bottom:10px">
+    <div class="fila" id="busAnimos" style="margin-bottom:10px"></div>
+    <div class="fila">
+      <span class="sub">Desde</span><input type="date" id="busDesde">
+      <span class="sub">hasta</span><input type="date" id="busHasta">
+      <button class="chip" id="busAncladas">📌 Solo ancladas</button>
+      <button class="chip" id="busFotos">📷 Con fotos</button>
+      <button class="chip" id="busLimpiar">Limpiar</button>
+    </div>
+  </div>
+  <div class="card"><div id="busRes"></div></div>
+</section>
+
+<!-- ================= PLAYLIST ================= -->
+<section class="seccion" id="s-playlist">
+  <div class="card">
+    <div class="dia-nav">
+      <button class="btn-icono" id="plAnt">‹</button>
+      <h2 id="plTitulo"></h2>
+      <button class="btn-icono" id="plSig">›</button>
+      <button class="btn sec" id="plCopiar">📋 Copiar lista</button>
+    </div>
+    <div id="plLista"></div>
+  </div>
+</section>
+
+<!-- ================= AJUSTES ================= -->
+<section class="seccion" id="s-ajustes">
+  <div class="grid2">
+    <div class="card">
+      <h3>🔐 Seguridad</h3>
+      <div class="fila" style="margin-bottom:10px">
+        <button class="btn sec" id="ajCambiarPin">Cambiar PIN</button>
+        <button class="btn sec" id="ajBio">Activar Face ID / Touch ID</button>
+      </div>
+      <div class="fila">
+        <span class="sub">Bloquear al salir después de</span>
+        <select id="ajAuto">
+          <option value="0">Al momento</option>
+          <option value="1">1 minuto</option>
+          <option value="5">5 minutos</option>
+          <option value="15">15 minutos</option>
+        </select>
+      </div>
+      <p class="sub" id="ajBioTxt"></p>
+    </div>
+    <div class="card">
+      <h3>✍️ Escritura</h3>
+      <div class="fila" style="margin-bottom:8px"><span class="sub" style="min-width:110px">Papel</span><select id="ajPapel"></select></div>
+      <div class="fila" style="margin-bottom:8px"><span class="sub" style="min-width:110px">Letra</span><select id="ajFuente"></select></div>
+      <div class="fila"><span class="sub" style="min-width:110px">En este aparato</span><button class="chip" id="ajLapiz">✏️ Solo Apple Pencil dibuja</button></div>
+      <p class="sub">Con «Solo Apple Pencil», el dedo sirve para desplazar la página y no pinta por error.</p>
+    </div>
+    <div class="card">
+      <h3>🎨 Mis paletas</h3>
+      <div id="ajPaletas"></div>
+      <div class="fila" style="margin-top:8px">
+        <input type="text" id="ajPalNombre" placeholder="Nombre de la paleta" style="flex:1">
+        <button class="btn" id="ajPalNueva">Crear</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>🔄 Sincronizar (iPad, iPhone y Mac)</h3>
+      <div class="fila" style="margin-bottom:8px"><span class="sub" style="min-width:90px">Usuario</span><input type="text" id="syUsuario" placeholder="diosaninja" style="flex:1"></div>
+      <div class="fila" style="margin-bottom:8px"><span class="sub" style="min-width:90px">Almacén</span><input type="text" id="syRepo" placeholder="mi-agenda-datos" style="flex:1"></div>
+      <div class="fila" style="margin-bottom:8px"><span class="sub" style="min-width:90px">Clave</span><input type="password" id="syToken" placeholder="ghp_… o github_pat_…" style="flex:1"></div>
+      <div class="fila">
+        <button class="btn" id="syGuardar">Guardar y sincronizar</button>
+        <button class="chip" id="syQuitar">Desconectar</button>
+      </div>
+      <p class="sub" id="syEstado"></p>
+    </div>
+    <div class="card">
+      <h3>💾 Copia de seguridad</h3>
+      <p class="sub">Un archivo con todo tu diario, fotos incluidas.</p>
+      <div class="fila">
+        <button class="btn sec" id="bkExportar">⬇️ Exportar copia</button>
+        <label class="btn sec">⬆️ Importar copia<input type="file" id="bkImportar" accept=".json,application/json" class="oculto"></label>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<input type="file" id="inFotos" accept="image/*" multiple class="oculto">
+<div class="aviso" id="aviso"></div>
+<div id="zonaImprimir"></div>
+
+<script>
+'use strict';
+/* =========================================================
+   日記 Mi Diario — app de Mi Agenda
+   Datos: IndexedDB (entradas, fotos) + sincronización GitHub
+   ========================================================= */
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const PW=1000, PH=1414, LINEA=56, TOP=170, CAB=120;
+const pad=n=>String(n).padStart(2,'0');
+const claveDe=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const deClave=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
+const hoyK=()=>claveDe(new Date());
+const cap=s=>s?s[0].toUpperCase()+s.slice(1):s;
+const fechaLarga=k=>cap(deClave(k).toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long',year:'numeric'}));
+const fechaCorta=k=>deClave(k).toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric'});
+const fechaPagina=k=>{const d=deClave(k);return d.getDate()+' de '+d.toLocaleDateString('es-ES',{month:'long'})+' '+d.getFullYear()};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const r1=n=>Math.round(n*10)/10;
+function aviso(t,ms=2200){const a=$('#aviso');a.textContent=t;a.classList.add('ver');clearTimeout(a._t);a._t=setTimeout(()=>a.classList.remove('ver'),ms)}
+
+/* ---------- base64 ---------- */
+function bytesB64(b){let s='';for(let i=0;i<b.length;i+=0x8000)s+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(s)}
+function b64Bytes(s){const bin=atob(s.replace(/\s/g,''));const b=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);return b}
+const utf8B64=t=>bytesB64(new TextEncoder().encode(t));
+const b64Utf8=s=>new TextDecoder().decode(b64Bytes(s));
+
+/* ---------- Datos fijos ---------- */
+const ANIMOS=[
+ {id:'genial',e:'😄',n:'Genial',c:'#f7d154'},{id:'bien',e:'🙂',n:'Bien',c:'#9fd39a'},
+ {id:'tranquila',e:'😌',n:'Tranquila',c:'#9ccfe0'},{id:'normal',e:'😐',n:'Normal',c:'#d4ccd0'},
+ {id:'cansada',e:'😴',n:'Cansada',c:'#c7b3e3'},{id:'triste',e:'😔',n:'Triste',c:'#7d9bd1'},
+ {id:'agobiada',e:'😣',n:'Agobiada',c:'#ee9a86'}];
+const animo=id=>ANIMOS.find(a=>a.id===id);
+const TIEMPOS=['☀️','🌤️','⛅','☁️','🌦️','🌧️','⛈️','❄️','🌫️','💨'];
+const PLANTILLAS=[
+ {n:'Hoy me siento…',t:'Hoy me siento… '},
+ {n:'3 cosas buenas',t:'3 cosas buenas de hoy:\n1. \n2. \n3. '},
+ {n:'Gratitud',t:'Hoy doy gracias por… '},
+ {n:'Pequeños logros',t:'Mis pequeños logros de hoy:\n• \n• '},
+ {n:'Lo que aprendí',t:'Hoy he aprendido… '},
+ {n:'Mañana quiero…',t:'Mañana quiero… '}];
+const PAPELES=[{id:'rayado',n:'📒 Rayado'},{id:'liso',n:'📄 Liso'},{id:'puntos',n:'⚫ Puntos'},{id:'cuadricula',n:'🔲 Cuadrícula'},{id:'kraft',n:'🟫 Kraft'}];
+const FUENTES=[{id:'mano',n:'Letra a mano'},{id:'normal',n:'Letra normal'},{id:'jp',n:'Letra japonesa'}];
+const COLORES_BASE=['#2f2a33','#6b5f6e','#d9779b','#f2a7bd','#c0392b','#e67e22','#f1c40f','#7fb069','#2e8b57','#5dade2','#2c5aa0','#8e6cc0','#a0785a','#ffffff'];
+const HERR={
+ lapiz:{n:'Lápiz',i:'✏️',w:[2,3.5,6],a:1,pres:true},
+ boli:{n:'Boli',i:'🖊️',w:[3,4.5,7],a:1,pres:true},
+ rotulador:{n:'Rotulador',i:'🖍️',w:[8,14,22],a:1,pres:false},
+ subrayador:{n:'Subrayador',i:'🖌️',w:[20,30,42],a:.35,pres:false,mult:true},
+ goma:{n:'Goma',i:'🩹',w:[16,30,55]}};
+const STICKERS=['🌸','🌷','🌻','🌼','🍀','🍁','🌙','⭐','✨','☀️','🌈','☁️','💖','💕','💌','🎀','🎉','🎁','📚','✏️','☕','🍵','🍰','🍓','🍣','🍙','🍜','🐱','🐶','🐰','🦋','🐝','🌊','🗻','🎌','🏮','🎐','⛩️','📷','🎵','🎧','✈️','🏠','💪','🧘‍♀️','😊','🥰','😂','😴','🤒','👍','❤️‍🩹'];
+const SELLOS=['今日','幸せ','夢','愛','元気','感謝','大好き','頑張って','ありがとう','楽しい','最高','日記'];
+const WASHIS=[
+ {id:'w1',tipo:'rayas',c1:'#f6c1d0',c2:'#fde6ed'},{id:'w2',tipo:'rayas',c1:'#bfe0cc',c2:'#eaf6ee'},
+ {id:'w3',tipo:'puntos',c1:'#fde6ed',c2:'#d9779b'},{id:'w4',tipo:'puntos',c1:'#e6f0fb',c2:'#5d8fd1'},
+ {id:'w5',tipo:'cuadros',c1:'#fff3c9',c2:'#f1c40f'},{id:'w6',tipo:'liso',c1:'#d8c8ef',c2:'#d8c8ef'},
+ {id:'w7',tipo:'liso',c1:'#f9d7b8',c2:'#f9d7b8'},{id:'w8',tipo:'rayas',c1:'#cfe5f5',c2:'#ffffff'}];
+const washiCss=w=>w.tipo==='rayas'?`repeating-linear-gradient(45deg,${w.c1} 0 14px,${w.c2} 14px 28px)`
+ :w.tipo==='puntos'?`radial-gradient(circle,${w.c2} 4px,transparent 5px) 0 0/22px 22px,${w.c1}`
+ :w.tipo==='cuadros'?`repeating-linear-gradient(0deg,${w.c2}55 0 10px,transparent 10px 20px),repeating-linear-gradient(90deg,${w.c2}55 0 10px,${w.c1} 10px 20px)`
+ :w.c1;
+const FRASES=[
+ {jp:'今日はいい天気ですね。',ro:'Kyō wa ii tenki desu ne.',es:'Hoy hace buen tiempo, ¿verdad?'},
+ {jp:'ありがとうございます。',ro:'Arigatō gozaimasu.',es:'Muchas gracias.'},
+ {jp:'今日はとても楽しかったです。',ro:'Kyō wa totemo tanoshikatta desu.',es:'Hoy ha sido muy divertido.'},
+ {jp:'少し疲れました。',ro:'Sukoshi tsukaremashita.',es:'Estoy un poco cansada.'},
+ {jp:'朝ごはんを食べました。',ro:'Asagohan o tabemashita.',es:'He desayunado.'},
+ {jp:'日本語を勉強しています。',ro:'Nihongo o benkyō shite imasu.',es:'Estoy estudiando japonés.'},
+ {jp:'友だちと話しました。',ro:'Tomodachi to hanashimashita.',es:'He hablado con una amiga.'},
+ {jp:'本を読みました。',ro:'Hon o yomimashita.',es:'He leído un libro.'},
+ {jp:'音楽を聞きました。',ro:'Ongaku o kikimashita.',es:'He escuchado música.'},
+ {jp:'明日もがんばります。',ro:'Ashita mo ganbarimasu.',es:'Mañana también me esforzaré.'},
+ {jp:'今日は雨です。',ro:'Kyō wa ame desu.',es:'Hoy llueve.'},
+ {jp:'とても寒いです。',ro:'Totemo samui desu.',es:'Hace mucho frío.'},
+ {jp:'散歩しました。',ro:'Sanpo shimashita.',es:'He dado un paseo.'},
+ {jp:'家族と晩ごはんを食べました。',ro:'Kazoku to bangohan o tabemashita.',es:'He cenado con la familia.'},
+ {jp:'今日は休みです。',ro:'Kyō wa yasumi desu.',es:'Hoy es mi día libre.'},
+ {jp:'コーヒーを飲みました。',ro:'Kōhī o nomimashita.',es:'He tomado un café.'},
+ {jp:'映画を見ました。',ro:'Eiga o mimashita.',es:'He visto una película.'},
+ {jp:'買い物に行きました。',ro:'Kaimono ni ikimashita.',es:'He ido de compras.'},
+ {jp:'早く寝ます。',ro:'Hayaku nemasu.',es:'Me acostaré pronto.'},
+ {jp:'今日は忙しかったです。',ro:'Kyō wa isogashikatta desu.',es:'Hoy he estado ocupada.'},
+ {jp:'うれしいです。',ro:'Ureshii desu.',es:'Estoy contenta.'},
+ {jp:'漢字を練習しました。',ro:'Kanji o renshū shimashita.',es:'He practicado kanji.'},
+ {jp:'お茶を飲みながら書きます。',ro:'Ocha o nominagara kakimasu.',es:'Escribo mientras tomo té.'},
+ {jp:'いい一日でした。',ro:'Ii ichinichi deshita.',es:'Ha sido un buen día.'},
+ {jp:'写真をとりました。',ro:'Shashin o torimashita.',es:'He hecho fotos.'},
+ {jp:'料理を作りました。',ro:'Ryōri o tsukurimashita.',es:'He cocinado.'},
+ {jp:'今日は暑いです。',ro:'Kyō wa atsui desu.',es:'Hoy hace calor.'},
+ {jp:'電車に乗りました。',ro:'Densha ni norimashita.',es:'He cogido el tren.'},
+ {jp:'ゆっくり休みました。',ro:'Yukkuri yasumimashita.',es:'He descansado tranquilamente.'},
+ {jp:'新しいことを学びました。',ro:'Atarashii koto o manabimashita.',es:'He aprendido algo nuevo.'},
+ {jp:'また明日。',ro:'Mata ashita.',es:'Hasta mañana.'}];
+function fraseDelDia(k){const d=deClave(k);const n=Math.floor(d.getTime()/864e5);return FRASES[((n%FRASES.length)+FRASES.length)%FRASES.length]}
+
+/* ---------- IndexedDB ---------- */
+const BD={db:null,
+ abrir(){return new Promise((ok,mal)=>{const q=indexedDB.open('mi-diario',1);
+  q.onupgradeneeded=()=>{const d=q.result;d.createObjectStore('entradas',{keyPath:'fecha'});d.createObjectStore('fotos',{keyPath:'id'});d.createObjectStore('meta',{keyPath:'k'})};
+  q.onsuccess=()=>{this.db=q.result;ok()};q.onerror=()=>mal(q.error)})},
+ al(st,m='readonly'){return this.db.transaction(st,m).objectStore(st)},
+ todo(st){return new Promise(ok=>{const q=this.al(st).getAll();q.onsuccess=()=>ok(q.result||[]);q.onerror=()=>ok([])})},
+ leer(st,k){return new Promise(ok=>{const q=this.al(st).get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(undefined)})},
+ poner(st,v){return new Promise((ok,mal)=>{const q=this.al(st,'readwrite').put(v);q.onsuccess=()=>ok();q.onerror=()=>mal(q.error)})}};
+
+const entradas=new Map();           // fecha -> entrada
+const fotosCache=new Map();         // id -> dataURL
+let ajustes={paletas:[],papel:'rayado',fuente:'mano',updatedAt:0};
+const DISP=JSON.parse(localStorage.getItem('diario_dispositivo')||'null')||{soloLapiz:(navigator.maxTouchPoints>0&&Math.min(screen.width,screen.height)>=700)};
+const guardarDisp=()=>localStorage.setItem('diario_dispositivo',JSON.stringify(DISP));
+
+async function cargarFoto(id){
+ if(fotosCache.has(id))return fotosCache.get(id);
+ const f=await BD.leer('fotos',id);
+ if(f){fotosCache.set(id,f.data);return f.data}
+ return null;
+}
+const pendientesFotos=()=>JSON.parse(localStorage.getItem('diario_fotos_pendientes')||'[]');
+const setPendientes=a=>localStorage.setItem('diario_fotos_pendientes',JSON.stringify([...new Set(a)]));
+
+function nuevaPagina(){return{papel:ajustes.papel||'rayado',fuente:ajustes.fuente||'mano',texto:'',trazos:[],items:[]}}
+function nuevaEntrada(f){return{fecha:f,updatedAt:0,animo:null,tiempo:{icono:null,temp:null},cancion:{titulo:'',url:''},enlaces:[],anclado:false,privada:false,paginas:[nuevaPagina()]}}
+function viva(e){return e&&!e.deleted}
+function tieneContenido(e){
+ if(!viva(e))return false;
+ return !!(e.animo||(e.cancion&&e.cancion.url)||(e.enlaces&&e.enlaces.length)||e.paginas.some(p=>p.texto.trim()||p.trazos.length||p.items.length));
+}
+function textoDe(e){return e.paginas.map(p=>p.texto).join('\n').trim()}
+function primeraFoto(e){for(const p of e.paginas)for(const it of p.items)if(it.tipo==='foto')return it.foto;return null}
+
+async function guardarEntrada(e){entradas.set(e.fecha,e);await BD.poner('entradas',e)}
+async function guardarAjustes(){ajustes.updatedAt=Date.now();await BD.poner('meta',{k:'ajustes',v:ajustes});Sync.programar()}
+
+/* =========================================================
+   CANDADO (PIN de 6 cifras + Face ID / Touch ID)
+   ========================================================= */
+const Cand={
+ seg:JSON.parse(localStorage.getItem('diario_seguridad')||'null'),
+ buf:'',modo:'',primero:'',fallos:0,hasta:0,resolver:null,abierto:false,ocultoDesde:0,
+ guardar(){localStorage.setItem('diario_seguridad',JSON.stringify(this.seg))},
+ async hash(pin,sal){
+  const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveBits']);
+  const b=await crypto.subtle.deriveBits({name:'PBKDF2',salt:b64Bytes(sal),iterations:150000,hash:'SHA-256'},k,256);
+  return bytesB64(new Uint8Array(b));
+ },
+ pintar(){$$('#puntosPin i').forEach((i,n)=>i.classList.toggle('ll',n<this.buf.length))},
+ msg(t){$('#candMsg').textContent=t},
+ mostrar(modo){
+  this.modo=modo;this.buf='';this.pintar();
+  $('#candado').classList.remove('oculto');
+  const bio=!!(this.seg&&this.seg.credId);
+  $('#btnBio').classList.toggle('oculto',!(bio&&(modo==='abrir'||modo==='verificar')));
+  $('#btnActivarBio').classList.add('oculto');$('#btnAhoraNo').classList.add('oculto');
+  $('#btnCancelarPin').classList.toggle('oculto',!(modo==='verificar'||modo==='cambiar1'||modo==='cambiar2'||modo==='cambiar0'));
+  $('#candVolver').classList.toggle('oculto',modo==='verificar');
+  $('#teclado').classList.remove('oculto');$('#puntosPin').classList.remove('oculto');
+  this.msg({abrir:'Introduce tu PIN',crear1:'Crea un PIN de 6 cifras para tu diario',crear2:'Repite el PIN',verificar:'Confirma que eres tú',cambiar0:'Introduce tu PIN actual',cambiar1:'Nuevo PIN de 6 cifras',cambiar2:'Repite el nuevo PIN'}[modo]);
+ },
+ cerrar(){$('#candado').classList.add('oculto')},
+ async tecla(d){
+  if(Date.now()<this.hasta){this.msg('Espera unos segundos…');return}
+  if(d==='⌫'){this.buf=this.buf.slice(0,-1);this.pintar();return}
+  if(this.buf.length>=6)return;
+  this.buf+=d;this.pintar();
+  if(this.buf.length===6)setTimeout(()=>this.completo(),120);
+ },
+ mal(t){const p=$('#puntosPin');p.classList.remove('mal');void p.offsetWidth;p.classList.add('mal');this.buf='';this.pintar();this.msg(t)},
+ async comprobar(pin){return this.seg&&(await this.hash(pin,this.seg.sal))===this.seg.hash},
+ async completo(){
+  const pin=this.buf;
+  if(this.modo==='crear1'||this.modo==='cambiar1'){this.primero=pin;this.mostrar(this.modo==='crear1'?'crear2':'cambiar2');return}
+  if(this.modo==='crear2'||this.modo==='cambiar2'){
+   if(pin!==this.primero){this.mal('No coincide. Vuelve a empezar.');setTimeout(()=>this.mostrar(this.modo==='crear2'?'crear1':'cambiar1'),900);return}
+   const sal=bytesB64(crypto.getRandomValues(new Uint8Array(16)));
+   const credId=this.seg&&this.seg.credId;
+   this.seg={sal,hash:await this.hash(pin,sal),credId:credId||null,auto:(this.seg&&this.seg.auto)??1};this.guardar();
+   if(this.modo==='cambiar2'){aviso('PIN cambiado ✔️');this.cerrar();return}
+   if(window.PublicKeyCredential&&!credId){
+    this.msg('¿Quieres abrir el diario también con Face ID / Touch ID?');
+    $('#teclado').classList.add('oculto');$('#puntosPin').classList.add('oculto');
+    $('#btnActivarBio').classList.remove('oculto');$('#btnAhoraNo').classList.remove('oculto');
+    return;
+   }
+   this.desbloqueado();return;
+  }
+  if(await this.comprobar(pin)){this.fallos=0;
+   if(this.modo==='cambiar0'){this.mostrar('cambiar1');return}
+   if(this.modo==='verificar'){this.cerrar();const r=this.resolver;this.resolver=null;r&&r(true);return}
+   this.desbloqueado();
+  }else{
+   this.fallos++;
+   if(this.fallos>=5){this.hasta=Date.now()+30000;this.fallos=0;this.mal('Demasiados intentos. Espera 30 segundos.')}
+   else this.mal('PIN incorrecto');
+  }
+ },
+ desbloqueado(){this.abierto=true;this.cerrar();arrancarApp()},
+ bloquear(){this.abierto=false;privadasAbiertas.clear();this.mostrar('abrir');setTimeout(()=>this.bio(true),350)},
+ async registrarBio(){
+  try{
+   const cred=await navigator.credentials.create({publicKey:{
+    challenge:crypto.getRandomValues(new Uint8Array(32)),
+    rp:{name:'Mi Diario',id:location.hostname},
+    user:{id:crypto.getRandomValues(new Uint8Array(16)),name:'mi-diario',displayName:'Mi Diario'},
+    pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],
+    authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'preferred'},
+    timeout:60000,attestation:'none'}});
+   this.seg.credId=bytesB64(new Uint8Array(cred.rawId));this.guardar();
+   aviso('Face ID / Touch ID activado ✔️');return true;
+  }catch(e){aviso('No se pudo activar: '+(e.name==='NotAllowedError'?'cancelado':e.message),3500);return false}
+ },
+ async bio(silencioso){
+  if(!(this.seg&&this.seg.credId)||!window.PublicKeyCredential)return;
+  try{
+   await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rpId:location.hostname,
+    allowCredentials:[{type:'public-key',id:b64Bytes(this.seg.credId)}],userVerification:'required',timeout:60000}});
+   if(this.modo==='verificar'){this.cerrar();const r=this.resolver;this.resolver=null;r&&r(true)}
+   else this.desbloqueado();
+  }catch(e){if(!silencioso)aviso('No se pudo usar Face ID / Touch ID. Usa tu PIN.',3000)}
+ },
+ verificar(){return new Promise(ok=>{this.resolver=ok;this.mostrar('verificar');setTimeout(()=>this.bio(true),300)})}
+};
+(function montarTeclado(){
+ const t=$('#teclado');
+ ['1','2','3','4','5','6','7','8','9','','0','⌫'].forEach(d=>{const b=document.createElement('button');b.textContent=d;if(!d||d==='⌫')b.className='vac';if(!d)b.disabled=true;b.onclick=()=>Cand.tecla(d);t.appendChild(b)});
+ document.addEventListener('keydown',e=>{if($('#candado').classList.contains('oculto'))return;if(/^\d$/.test(e.key))Cand.tecla(e.key);else if(e.key==='Backspace')Cand.tecla('⌫')});
+ $('#btnBio').onclick=()=>Cand.bio(false);
+ $('#btnActivarBio').onclick=async()=>{await Cand.registrarBio();Cand.desbloqueado()};
+ $('#btnAhoraNo').onclick=()=>Cand.desbloqueado();
+ $('#btnCancelarPin').onclick=()=>{const r=Cand.resolver;Cand.resolver=null;Cand.cerrar();r&&r(false)};
+})();
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){Cand.ocultoDesde=Date.now();guardarYa()}
+ else if(Cand.abierto&&Cand.seg){const min=Number(Cand.seg.auto??1);if(Date.now()-Cand.ocultoDesde>=min*60000)Cand.bloquear();else Sync.programar(500)}
+});
+
+/* =========================================================
+   NAVEGACIÓN
+   ========================================================= */
+let seccion='inicio';
+function irA(s){
+ seccion=s;
+ $$('.tab').forEach(t=>t.classList.toggle('activa',t.dataset.s===s));
+ $$('.seccion').forEach(x=>x.classList.toggle('activa',x.id==='s-'+s));
+ window.scrollTo(0,0);
+ if(s==='inicio')pintarInicio();
+ if(s==='escribir')abrirDia(diaActual);
+ if(s==='calendario')pintarCal();
+ if(s==='buscar')buscar();
+ if(s==='playlist')pintarPlaylist();
+ if(s==='ajustes')pintarAjustes();
+}
+$$('.tab').forEach(t=>t.onclick=()=>irA(t.dataset.s));
+$('#btnBloquear').onclick=()=>{guardarYa();Cand.bloquear()};
+function ajustarTop(){document.documentElement.style.setProperty('--alto-top',($('#top').offsetHeight+6)+'px')}
+addEventListener('resize',ajustarTop);
+
+/* =========================================================
+   INICIO
+   ========================================================= */
+function racha(){
+ let d=new Date();
+ if(!tieneContenido(entradas.get(claveDe(d))))d.setDate(d.getDate()-1);
+ let n=0;while(tieneContenido(entradas.get(claveDe(d)))){n++;d.setDate(d.getDate()-1)}
+ return n;
+}
+function tarjetaRecuerdo(e,etiqueta){
+ const b=document.createElement('button');b.className='recuerdo';
+ const a=animo(e.animo);
+ let txt=e.privada?'🔒 Página privada':(textoDe(e).slice(0,120)||(e.cancion&&e.cancion.titulo?'🎵 '+e.cancion.titulo:'Sin texto'));
+ b.innerHTML=`<div class="mini">${a&&!e.privada?a.e:(e.privada?'🔒':'📖')}</div><div class="info"><div class="f">${esc(etiqueta||fechaCorta(e.fecha))}</div><div class="t">${esc(txt)}</div></div>`;
+ const fid=!e.privada&&primeraFoto(e);
+ if(fid)cargarFoto(fid).then(u=>{if(u){const m=$('.mini',b);m.style.backgroundImage=`url("${u}")`;m.textContent=''}});
+ b.onclick=()=>{diaActual=e.fecha;paginaActual=0;irA('escribir')};
+ return b;
+}
+function pintarInicio(){
+ const hk=hoyK(), h=new Date().getHours();
+ $('#saludoJp').textContent=h<11?'おはよう ☀️':h<19?'こんにちは 🌸':'こんばんは 🌙';
+ $('#saludoFecha').textContent=fechaLarga(hk);
+ $('#saludoEstado').textContent=tieneContenido(entradas.get(hk))?'Ya has escrito hoy ✔️ ¿Añades algo más?':'Todavía no has escrito hoy.';
+ const n=racha(), total=[...entradas.values()].filter(tieneContenido).length;
+ $('#rachaNum').textContent=n+(n===1?' día':' días');
+ $('#rachaTxt').textContent=`${total} ${total===1?'día escrito':'días escritos'} en total`;
+ const eh=entradas.get(hk);
+ $('#cancionHoy').innerHTML=eh&&viva(eh)&&eh.cancion&&eh.cancion.url?`<b>${esc(eh.cancion.titulo||'Mi canción')}</b><br><a href="${esc(eh.cancion.url)}" target="_blank" rel="noopener">▶️ Escuchar</a>`:'Todavía no has elegido canción.';
+ // ancladas
+ const an=[...entradas.values()].filter(e=>viva(e)&&e.anclado).sort((a,b)=>b.fecha.localeCompare(a.fecha));
+ const ca=$('#ancladas');ca.innerHTML='';
+ if(!an.length)ca.innerHTML='<div class="vacio">Ancla tus días favoritos con 📌 y aparecerán aquí.</div>';
+ an.forEach(e=>ca.appendChild(tarjetaRecuerdo(e)));
+ // tal día como hoy
+ const td=$('#talDia');td.innerHTML='';
+ const d=new Date(), lista=[];
+ const m1=new Date(d);m1.setMonth(m1.getMonth()-1);
+ const e1=entradas.get(claveDe(m1));if(tieneContenido(e1))lista.push([e1,'Hace un mes']);
+ for(let y=1;y<=10;y++){const dy=new Date(d);dy.setFullYear(d.getFullYear()-y);const ey=entradas.get(claveDe(dy));if(tieneContenido(ey))lista.push([ey,y===1?'Hace un año':`Hace ${y} años`])}
+ const s1=new Date(d);s1.setDate(s1.getDate()-7);const es=entradas.get(claveDe(s1));if(tieneContenido(es))lista.push([es,'Hace una semana']);
+ if(!lista.length)td.innerHTML='<div class="vacio">Aquí verás lo que escribiste hace una semana, un mes o un año.</div>';
+ lista.forEach(([e,t])=>td.appendChild(tarjetaRecuerdo(e,t)));
+ pintarPixeles($('#pixeles'),d.getFullYear(),d.getMonth());
+ pintarLeyenda($('#leyenda'));
+}
+function pintarLeyenda(el){el.innerHTML=ANIMOS.map(a=>`<span><i style="background:${a.c}"></i>${a.n}</span>`).join('')}
+function pintarPixeles(el,y,m){
+ el.innerHTML='';const pr=new Date(y,m,1);const vacios=(pr.getDay()+6)%7;
+ for(let i=0;i<vacios;i++)el.appendChild(Object.assign(document.createElement('div'),{style:'visibility:hidden'}));
+ const dias=new Date(y,m+1,0).getDate(),hk=hoyK();
+ for(let i=1;i<=dias;i++){const k=claveDe(new Date(y,m,i));const e=entradas.get(k);const b=document.createElement('button');b.className='px';b.textContent=i;
+  if(viva(e)){const a=animo(e.animo);if(a)b.style.background=a.c;else if(tieneContenido(e))b.style.background='#efe4ee';if(e.anclado)b.classList.add('ancla')}
+  if(k===hk)b.classList.add('hoy');
+  b.onclick=()=>{diaActual=k;paginaActual=0;irA('escribir')};el.appendChild(b)}
+}
+$('#btnEscribirHoy').onclick=()=>{diaActual=hoyK();paginaActual=0;irA('escribir')};
+$('#btnAlAzar').onclick=()=>{const l=[...entradas.values()].filter(tieneContenido);if(!l.length){aviso('Todavía no hay recuerdos');return}const e=l[Math.floor(Math.random()*l.length)];diaActual=e.fecha;paginaActual=0;irA('escribir')};
+
+/* =========================================================
+   EDITOR
+   ========================================================= */
+let diaActual=hoyK(), paginaActual=0, act=null;
+let modo='dibujar', herr='lapiz', grosor=1, color='#2f2a33', paletaSel='base', seleccion=null;
+const privadasAbiertas=new Set();
+const hoja=$('#hoja'), cv=$('#tinta'), ctx=cv.getContext('2d'), base=document.createElement('canvas'), bctx=base.getContext('2d');
+const texto=$('#texto'), capa=$('#capaItems');
+let escala=1, dpr=1;
+const pag=()=>act.paginas[paginaActual];
+
+// --- historial deshacer / rehacer ---
+const hist={des:[],re:[]};
+function foto_(){const p=pag();return JSON.stringify({trazos:p.trazos,items:p.items})}
+function apilar(){hist.des.push(foto_());if(hist.des.length>60)hist.des.shift();hist.re=[]}
+function aplicar(s){const o=JSON.parse(s);const p=pag();p.trazos=o.trazos;p.items=o.items;reconstruir();pintarItems();tocar()}
+function deshacer(){if(!hist.des.length)return;hist.re.push(foto_());aplicar(hist.des.pop())}
+function rehacer(){if(!hist.re.length)return;hist.des.push(foto_());aplicar(hist.re.pop())}
+
+// --- guardado ---
+let tGuardar=null;
+function tocar(){if(!act)return;act.updatedAt=Date.now();delete act.deleted;clearTimeout(tGuardar);tGuardar=setTimeout(guardarYa,500)}
+async function guardarYa(){clearTimeout(tGuardar);tGuardar=null;if(act&&act.updatedAt){await guardarEntrada(act);Sync.programar()}}
+
+async function abrirDia(f){
+ await guardarYa();
+ if(act&&act.fecha!==f)paginaActual=0;
+ diaActual=f;
+ const e=entradas.get(f);
+ act=viva(e)?e:nuevaEntrada(f);
+ if(paginaActual>=act.paginas.length)paginaActual=0;
+ hist.des=[];hist.re=[];seleccion=null;
+ $('#diaTitulo').textContent=fechaLarga(f);
+ $('#diaFecha').value=f;
+ const bloqueada=act.privada&&!privadasAbiertas.has(f);
+ $('#editor').classList.toggle('oculto',bloqueada);
+ $('#editorPrivado').classList.toggle('oculto',!bloqueada);
+ if(bloqueada)return;
+ pintarMeta();pintarBarra();cargarPagina();pintarCancion();pintarEnlaces();
+}
+$('#diaAnt').onclick=()=>{const d=deClave(diaActual);d.setDate(d.getDate()-1);abrirDia(claveDe(d))};
+$('#diaSig').onclick=()=>{const d=deClave(diaActual);d.setDate(d.getDate()+1);abrirDia(claveDe(d))};
+$('#diaHoy').onclick=()=>abrirDia(hoyK());
+$('#diaFecha').onchange=e=>{if(e.target.value)abrirDia(e.target.value)};
+$('#btnAbrirPrivada').onclick=async()=>{if(await Cand.verificar()){privadasAbiertas.add(diaActual);abrirDia(diaActual)}};
+
+function pintarMeta(){
+ const an=$('#animos');$$('.chip',an).forEach(x=>x.remove());
+ ANIMOS.forEach(a=>{const b=document.createElement('button');b.className='chip'+(act.animo===a.id?' on':'');b.textContent=a.e;b.title=a.n;
+  b.onclick=()=>{act.animo=act.animo===a.id?null:a.id;tocar();pintarMeta();pintarCabecera()};an.appendChild(b)});
+ const ti=$('#tiempos');$$('.chip',ti).forEach(x=>x.remove());
+ TIEMPOS.forEach(t=>{const b=document.createElement('button');b.className='chip'+(act.tiempo.icono===t?' on':'');b.textContent=t;
+  b.onclick=()=>{act.tiempo.icono=act.tiempo.icono===t?null:t;tocar();pintarMeta();pintarCabecera()};ti.appendChild(b)});
+ $('#temp').value=act.tiempo.temp??'';
+ $('#btnAnclar').classList.toggle('on',!!act.anclado);
+ $('#btnPrivada').classList.toggle('on',!!act.privada);
+ const fr=fraseDelDia(act.fecha);
+ $('#fraseJp').innerHTML=`<span>🇯🇵</span><div><div class="jp">${fr.jp}</div><div class="ro">${fr.ro} · ${fr.es}</div></div><button class="chip" id="usarFrase">Copiar en la página</button>`;
+ $('#usarFrase').onclick=()=>insertarTexto(fr.jp+'\n');
+ const pl=$('#plantillas');$$('.chip',pl).forEach(x=>x.remove());
+ PLANTILLAS.forEach(p=>{const b=document.createElement('button');b.className='chip';b.textContent=p.n;b.onclick=()=>insertarTexto(p.t);pl.appendChild(b)});
+}
+$('#temp').oninput=e=>{act.tiempo.temp=e.target.value===''?null:Number(e.target.value);tocar();pintarCabecera()};
+$('#btnAnclar').onclick=()=>{act.anclado=!act.anclado;tocar();pintarMeta();aviso(act.anclado?'📌 Recuerdo anclado':'Desanclado')};
+$('#btnPrivada').onclick=async()=>{
+ if(act.privada){if(!(await Cand.verificar()))return;act.privada=false}
+ else{act.privada=true;privadasAbiertas.add(act.fecha);aviso('🔒 Esta página pedirá tu PIN para abrirse')}
+ tocar();pintarMeta();
+};
+$('#tiempoAuto').onclick=()=>{
+ if(!navigator.geolocation){aviso('Este aparato no permite ubicación');return}
+ aviso('Buscando el tiempo…');
+ navigator.geolocation.getCurrentPosition(async p=>{
+  try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.coords.latitude.toFixed(2)}&longitude=${p.coords.longitude.toFixed(2)}&current=temperature_2m,weather_code`);
+   const j=await r.json();const c=j.current.weather_code;
+   const ic=c===0?'☀️':c<=2?'🌤️':c===3?'☁️':c<=48?'🌫️':c<=67?'🌧️':c<=77?'❄️':c<=82?'🌦️':c<=86?'❄️':'⛈️';
+   act.tiempo={icono:ic,temp:Math.round(j.current.temperature_2m)};tocar();pintarMeta();pintarCabecera();aviso('Tiempo añadido '+ic);
+  }catch(e){aviso('No se pudo obtener el tiempo')}
+ },()=>aviso('Permiso de ubicación denegado'),{timeout:10000});
+};
+function insertarTexto(t){
+ const p=pag();
+ const s=texto.selectionStart??p.texto.length;
+ const usar=document.activeElement===texto?s:p.texto.length;
+ const pre=p.texto.slice(0,usar), sep=pre&&!pre.endsWith('\n')?'\n':'';
+ p.texto=pre+sep+t+p.texto.slice(usar);texto.value=p.texto;tocar();
+ setModo('escribir');texto.focus();const pos=(pre+sep+t).length;texto.setSelectionRange(pos,pos);
+}
+
+/* --- barra de herramientas --- */
+function coloresPaleta(){if(paletaSel==='base')return COLORES_BASE;const p=ajustes.paletas.find(x=>x.id===paletaSel);return p?p.colores:COLORES_BASE}
+function pintarBarra(){
+ const b=$('#barra');
+ let h='';
+ h+=`<button class="herr ${modo==='dibujar'?'on':''}" data-m="dibujar" title="Dibujar">✍️</button>`;
+ h+=`<button class="herr ${modo==='escribir'?'on':''}" data-m="escribir" title="Escribir con teclado">⌨️</button>`;
+ h+=`<button class="herr ${modo==='mover'?'on':''}" data-m="mover" title="Mover fotos y stickers">✋</button><span class="sep"></span>`;
+ for(const[k,t]of Object.entries(HERR))h+=`<button class="herr ${modo==='dibujar'&&herr===k?'on':''}" data-h="${k}" title="${t.n}">${t.i}</button>`;
+ h+='<span class="sep"></span>';
+ const ws=HERR[herr==='goma'?'goma':herr].w;
+ [0,1,2].forEach(i=>{const px=Math.max(4,Math.min(20,ws[i]*(herr==='subrayador'||herr==='goma'?.45:1.6)));h+=`<button class="grosor ${grosor===i?'on':''}" data-g="${i}"><i style="width:${px}px;height:${px}px"></i></button>`});
+ h+='<span class="sep"></span><div class="colores">';
+ coloresPaleta().forEach(c=>h+=`<button class="color ${c===color?'on':''}" data-c="${c}" style="background:${c}"></button>`);
+ h+=`</div><input type="color" class="selector-color" id="colorLibre" value="${color}" title="Otro color">`;
+ h+=`<select id="selPaleta"><option value="base">Paleta básica</option>${ajustes.paletas.map(p=>`<option value="${p.id}" ${p.id===paletaSel?'selected':''}>${esc(p.nombre)}</option>`).join('')}</select>`;
+ h+='<span class="sep"></span>';
+ h+=`<button class="herr" data-x="deshacer" title="Deshacer">↶</button><button class="herr" data-x="rehacer" title="Rehacer">↷</button>`;
+ h+='<span class="sep"></span>';
+ h+=`<button class="herr" data-x="fotos" title="Fotos de la Fototeca">📷</button><button class="herr" data-x="stickers" title="Stickers, sellos y washi">🎀</button>`;
+ h+='<span class="sep"></span>';
+ h+=`<select id="selPapel" title="Papel">${PAPELES.map(p=>`<option value="${p.id}" ${pag().papel===p.id?'selected':''}>${p.n}</option>`).join('')}</select>`;
+ h+=`<select id="selFuente" title="Letra">${FUENTES.map(f=>`<option value="${f.id}" ${pag().fuente===f.id?'selected':''}>${f.n}</option>`).join('')}</select>`;
+ h+=`<button class="herr ${DISP.soloLapiz?'on':''}" data-x="lapizsolo" title="Solo Apple Pencil dibuja">✏️<small>solo</small></button>`;
+ h+=`<button class="herr" data-x="limpiar" title="Borrar todos los trazos">🗑️</button>`;
+ b.innerHTML=h;
+}
+$('#barra').addEventListener('click',e=>{
+ const t=e.target.closest('button');if(!t)return;
+ if(t.dataset.m){setModo(t.dataset.m);return}
+ if(t.dataset.h){herr=t.dataset.h;setModo('dibujar');return}
+ if(t.dataset.g){grosor=Number(t.dataset.g);pintarBarra();return}
+ if(t.dataset.c){color=t.dataset.c;if(herr==='goma')herr='lapiz';setModo('dibujar');return}
+ const x=t.dataset.x;
+ if(x==='deshacer')deshacer();
+ if(x==='rehacer')rehacer();
+ if(x==='fotos')$('#inFotos').click();
+ if(x==='stickers')abrirStickers();
+ if(x==='lapizsolo'){DISP.soloLapiz=!DISP.soloLapiz;guardarDisp();pintarBarra();aviso(DISP.soloLapiz?'Solo el Apple Pencil dibuja; el dedo desplaza':'El dedo también dibuja')}
+ if(x==='limpiar'){if(pag().trazos.length&&confirm('¿Borrar todos los trazos de esta página? (Puedes deshacerlo con ↶)')){apilar();pag().trazos=[];reconstruir();tocar()}}
+});
+$('#barra').addEventListener('change',e=>{
+ if(e.target.id==='colorLibre'){color=e.target.value;if(herr==='goma')herr='lapiz';setModo('dibujar')}
+ if(e.target.id==='selPaleta'){paletaSel=e.target.value;pintarBarra()}
+ if(e.target.id==='selPapel'){pag().papel=e.target.value;aplicarPapel();tocar()}
+ if(e.target.id==='selFuente'){pag().fuente=e.target.value;texto.className='texto '+pag().fuente;tocar()}
+});
+function setModo(m){modo=m;hoja.dataset.modo=m;if(m!=='mover')seleccionar(null);$('#barraItem').classList.toggle('oculto',m!=='mover');if(m!=='escribir')texto.blur();pintarBarra()}
+
+/* --- página --- */
+function aplicarPapel(){PAPELES.forEach(p=>hoja.classList.remove(p.id));hoja.classList.add(pag().papel)}
+function pintarCabecera(){
+ $('#cabFecha').textContent=fechaPagina(act.fecha)+(act.paginas.length>1?`  ·  ${paginaActual+1}`:'');
+ const a=animo(act.animo);
+ $('#cabEmo').textContent=[a?a.e:'',act.tiempo.icono||'',act.tiempo.temp!=null?act.tiempo.temp+'°':''].filter(Boolean).join(' ');
+}
+function cargarPagina(){
+ const p=pag();
+ aplicarPapel();
+ texto.className='texto '+(p.fuente||'mano');texto.value=p.texto;
+ $('#pagTxt').textContent=`Página ${paginaActual+1} de ${act.paginas.length}`;
+ pintarCabecera();
+ maquetar();pintarItems();
+}
+function maquetar(){
+ const ext=$('#hojaExt');const w=ext.clientWidth;if(!w)return;
+ escala=w/PW;dpr=Math.min(window.devicePixelRatio||1,2);
+ hoja.style.transform=`scale(${escala})`;ext.style.height=PH*escala+'px';
+ const W=Math.round(PW*escala*dpr),H=Math.round(PH*escala*dpr);
+ if(cv.width!==W||cv.height!==H){cv.width=base.width=W;cv.height=base.height=H}
+ reconstruir();
+}
+new ResizeObserver(()=>{if(act&&seccion==='escribir')maquetar()}).observe($('#hojaExt'));
+texto.addEventListener('input',()=>{pag().texto=texto.value;tocar()});
+$('#pagAnt').onclick=async()=>{if(paginaActual>0){await guardarYa();paginaActual--;hist.des=[];hist.re=[];cargarPagina();pintarBarra()}};
+$('#pagSig').onclick=async()=>{if(paginaActual<act.paginas.length-1){await guardarYa();paginaActual++;hist.des=[];hist.re=[];cargarPagina();pintarBarra()}};
+$('#pagNueva').onclick=()=>{act.paginas.push(nuevaPagina());paginaActual=act.paginas.length-1;hist.des=[];hist.re=[];tocar();cargarPagina();pintarBarra()};
+$('#pagBorrar').onclick=()=>{
+ if(act.paginas.length===1){if(!confirm('¿Vaciar esta página?'))return;act.paginas[0]=nuevaPagina()}
+ else{if(!confirm('¿Borrar esta página?'))return;act.paginas.splice(paginaActual,1);paginaActual=Math.max(0,paginaActual-1)}
+ hist.des=[];hist.re=[];tocar();cargarPagina();pintarBarra();
+};
+$('#borrarDia').onclick=async()=>{
+ if(!confirm('¿Borrar todo lo de este día? No se puede deshacer.'))return;
+ const f=act.fecha;const t={fecha:f,deleted:true,updatedAt:Date.now(),paginas:[]};
+ await guardarEntrada(t);Sync.programar();act=null;aviso('Día borrado');abrirDia(f);
+};
+
+/* --- dibujo --- */
+function trazar(c,s){
+ const p=s.p;if(!p.length)return;const t=HERR[s.t]||HERR.boli;
+ c.save();c.globalAlpha=t.a;if(t.mult)c.globalCompositeOperation='multiply';
+ c.strokeStyle=c.fillStyle=s.c;c.lineCap='round';c.lineJoin='round';
+ if(p.length===1){c.beginPath();c.arc(p[0][0],p[0][1],s.w*(t.pres?.5*(.4+p[0][2]):.5),0,Math.PI*2);c.fill();c.restore();return}
+ if(!t.pres){
+  c.lineWidth=s.w;c.beginPath();c.moveTo(p[0][0],p[0][1]);
+  for(let i=1;i<p.length-1;i++){const mx=(p[i][0]+p[i+1][0])/2,my=(p[i][1]+p[i+1][1])/2;c.quadraticCurveTo(p[i][0],p[i][1],mx,my)}
+  const u=p[p.length-1];c.lineTo(u[0],u[1]);c.stroke();
+ }else{
+  for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i];c.lineWidth=s.w*(.4+(a[2]+b[2])*.6);c.beginPath();
+   if(i>1){const z=p[i-2];c.moveTo((z[0]+a[0])/2,(z[1]+a[1])/2);c.quadraticCurveTo(a[0],a[1],(a[0]+b[0])/2,(a[1]+b[1])/2)}
+   else{c.moveTo(a[0],a[1]);c.lineTo((a[0]+b[0])/2,(a[1]+b[1])/2)}
+   c.stroke()}
+  const u=p[p.length-1],v=p[p.length-2];c.lineWidth=s.w*(.4+(u[2]+v[2])*.6);c.beginPath();c.moveTo((u[0]+v[0])/2,(u[1]+v[1])/2);c.lineTo(u[0],u[1]);c.stroke();
+ }
+ c.restore();
+}
+function reconstruir(){
+ const k=escala*dpr;
+ bctx.setTransform(1,0,0,1,0,0);bctx.clearRect(0,0,base.width,base.height);bctx.setTransform(k,0,0,k,0,0);
+ if(act)for(const s of pag().trazos)trazar(bctx,s);
+ vivo();
+}
+let trazo=null, panY=null, rafV=0;
+function vivo(){
+ rafV=0;ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);ctx.drawImage(base,0,0);
+ if(trazo&&!trazo.goma){const k=escala*dpr;ctx.setTransform(k,0,0,k,0,0);trazar(ctx,trazo)}
+}
+const pedirVivo=()=>{if(!rafV)rafV=requestAnimationFrame(vivo)};
+function punto(e){const r=cv.getBoundingClientRect();const s=r.width/PW;return[r1((e.clientX-r.left)/s),r1((e.clientY-r.top)/s),e.pointerType==='pen'?(Math.round((e.pressure||.5)*100)/100):.5]}
+function borrarEn(p){
+ const t=pag();const rad=HERR.goma.w[grosor]/2;const antes=t.trazos.length;
+ t.trazos=t.trazos.filter(s=>!s.p.some(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<rad+s.w/2));
+ if(t.trazos.length!==antes){trazo.cambio=true;reconstruir()}
+}
+cv.addEventListener('pointerdown',e=>{
+ if(modo!=='dibujar')return;
+ if(DISP.soloLapiz&&e.pointerType==='touch'){panY=e.clientY;return}
+ e.preventDefault();cv.setPointerCapture(e.pointerId);
+ const p=punto(e);apilar();
+ if(herr==='goma'){trazo={goma:true,cambio:false};borrarEn(p);return}
+ trazo={t:herr,c:color,w:HERR[herr].w[grosor],p:[p]};pedirVivo();
+});
+cv.addEventListener('pointermove',e=>{
+ if(panY!==null&&e.pointerType==='touch'){window.scrollBy(0,panY-e.clientY);panY=e.clientY;return}
+ if(!trazo)return;e.preventDefault();
+ const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];
+ for(const ev of (evs.length?evs:[e])){const p=punto(ev);
+  if(trazo.goma)borrarEn(p);
+  else{const u=trazo.p[trazo.p.length-1];if(Math.hypot(p[0]-u[0],p[1]-u[1])>=1.5)trazo.p.push(p)}}
+ if(!trazo.goma)pedirVivo();
+});
+function finTrazo(e){
+ if(panY!==null&&e.pointerType==='touch'){panY=null;return}
+ if(!trazo)return;
+ if(trazo.goma){if(!trazo.cambio)hist.des.pop();else tocar()}
+ else{pag().trazos.push(trazo);const k=escala*dpr;bctx.setTransform(k,0,0,k,0,0);trazar(bctx,trazo);tocar()}
+ trazo=null;vivo();
+}
+cv.addEventListener('pointerup',finTrazo);cv.addEventListener('pointercancel',finTrazo);
+cv.addEventListener('touchstart',e=>{if(modo==='dibujar'&&!(DISP.soloLapiz&&e.touches[0]&&e.touches[0].touchType!=='stylus'))e.preventDefault()},{passive:false});
+document.addEventListener('keydown',e=>{if(seccion!=='escribir'||document.activeElement===texto||e.target.tagName==='INPUT')return;if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?rehacer():deshacer()}});
+
+/* --- fotos, stickers, washi --- */
+function estiloItem(el,it){el.style.left=it.x+'px';el.style.top=it.y+'px';el.style.width=it.w+'px';el.style.height=it.h+'px';el.style.transform=`rotate(${it.rot||0}deg)`;el.style.zIndex=it.z||1;if(it.tipo==='sticker')el.style.fontSize=(it.estilo==='emoji'?it.h*.85:it.h*(it.txt.length>3?.2:it.txt.length>2?.26:it.txt.length>1?.34:.55))+'px'}
+function pintarItems(){
+ capa.innerHTML='';
+ const its=[...pag().items].sort((a,b)=>(a.z||1)-(b.z||1));
+ for(const it of its){
+  const el=document.createElement('div');el.className='item '+it.tipo;el.dataset.id=it.id;
+  if(it.tipo==='foto'){el.classList.add(it.marco?'marco':'sinmarco');const im=document.createElement('img');im.alt='';el.appendChild(im);
+   cargarFoto(it.foto).then(u=>{if(u)im.src=u;else im.alt='📷 cargando…'});
+   if(it.marco&&it.pie){const pe=document.createElement('div');pe.className='pie';pe.textContent=it.pie;el.appendChild(pe)}}
+  if(it.tipo==='washi'){const w=WASHIS.find(x=>x.id===it.washi)||WASHIS[0];el.style.background=washiCss(w)}
+  if(it.tipo==='sticker'){el.textContent=it.txt;if(it.estilo==='sello')el.classList.add('sello');if(it.estilo==='fecha')el.classList.add('fechasello')}
+  el.insertAdjacentHTML('beforeend','<span class="asa tam" data-asa="tam">⤡</span><span class="asa rot" data-asa="rot">⟳</span>');
+  if(seleccion===it.id)el.classList.add('sel');
+  estiloItem(el,it);capa.appendChild(el);
+ }
+}
+function seleccionar(id){seleccion=id;$$('.item',capa).forEach(e=>e.classList.toggle('sel',e.dataset.id===id));
+ const it=id&&pag().items.find(i=>i.id===id);
+ $$('#barraItem [data-a=marco],#barraItem [data-a=pie]').forEach(b=>b.classList.toggle('oculto',!(it&&it.tipo==='foto')));
+}
+let arr=null;
+capa.addEventListener('pointerdown',e=>{
+ if(modo!=='mover')return;
+ const el=e.target.closest('.item');if(!el){seleccionar(null);return}
+ e.preventDefault();const it=pag().items.find(i=>i.id===el.dataset.id);if(!it)return;
+ seleccionar(it.id);apilar();
+ const r=el.getBoundingClientRect();
+ arr={tipo:e.target.dataset.asa||'mover',x0:e.clientX,y0:e.clientY,o:{...it},it,el,cx:r.left+r.width/2,cy:r.top+r.height/2,movido:false};
+ capa.setPointerCapture(e.pointerId);
+});
+capa.addEventListener('pointermove',e=>{
+ if(!arr)return;e.preventDefault();
+ const dx=(e.clientX-arr.x0)/escala,dy=(e.clientY-arr.y0)/escala,o=arr.o,it=arr.it;arr.movido=true;
+ if(arr.tipo==='mover'){it.x=Math.round(o.x+dx);it.y=Math.round(o.y+dy)}
+ else if(arr.tipo==='tam'){const a=-(o.rot||0)*Math.PI/180;const rx=dx*Math.cos(a)-dy*Math.sin(a),ry=dx*Math.sin(a)+dy*Math.cos(a);
+  it.w=Math.round(Math.max(50,o.w+rx));
+  it.h=it.tipo==='washi'?Math.round(Math.max(24,o.h+ry)):Math.round(it.w*o.h/o.w)}
+ else{it.rot=Math.round(Math.atan2(e.clientY-arr.cy,e.clientX-arr.cx)*180/Math.PI+90)}
+ estiloItem(arr.el,it);
+});
+const finArr=()=>{if(!arr)return;if(arr.movido)tocar();else hist.des.pop();arr=null};
+capa.addEventListener('pointerup',finArr);capa.addEventListener('pointercancel',finArr);
+$('#barraItem').addEventListener('click',e=>{
+ const a=e.target.closest('button')?.dataset.a;if(!a)return;
+ const it=seleccion&&pag().items.find(i=>i.id===seleccion);if(!it){aviso('Toca primero una foto o sticker');return}
+ apilar();
+ const zs=pag().items.map(i=>i.z||1);
+ if(a==='marco'){it.marco=!it.marco;it.h=it.marco?Math.round(it.h*1.12):Math.round(it.h/1.12)}
+ if(a==='pie'){const t=prompt('Pie de foto',it.pie||'');if(t===null){hist.des.pop();return}it.pie=t.trim();it.marco=true}
+ if(a==='delante')it.z=Math.max(...zs)+1;
+ if(a==='atras')it.z=Math.min(...zs)-1;
+ if(a==='borrar'){pag().items=pag().items.filter(i=>i!==it);seleccion=null}
+ tocar();pintarItems();seleccionar(seleccion);
+});
+function fotoAJpeg(f,max=1400){return new Promise((ok,mal)=>{const u=URL.createObjectURL(f);const im=new Image();
+ im.onload=()=>{let w=im.naturalWidth,h=im.naturalHeight;const k=Math.min(1,max/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);
+  const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);URL.revokeObjectURL(u);ok({data:c.toDataURL('image/jpeg',.82),w,h})};
+ im.onerror=()=>{URL.revokeObjectURL(u);mal(new Error('foto'))};im.src=u})}
+$('#inFotos').onchange=async e=>{
+ const fs=[...e.target.files];e.target.value='';if(!fs.length)return;
+ aviso('Añadiendo '+fs.length+(fs.length===1?' foto…':' fotos…'));apilar();
+ const n=fs.length,cols=n===1?1:n<=4?2:3,ancho=n===1?520:Math.round(820/cols);
+ const pend=pendientesFotos();let i=0;
+ for(const f of fs){
+  try{const r=await fotoAJpeg(f);const id='f'+uid();
+   await BD.poner('fotos',{id,data:r.data});fotosCache.set(id,r.data);pend.push(id);
+   const w=ancho-(n>1?30:0),h=Math.round(w*r.h/r.w*1.12);
+   const col=i%cols,fila=Math.floor(i/cols);
+   pag().items.push({id:uid(),tipo:'foto',foto:id,x:n===1?240:90+col*ancho+Math.round(Math.random()*20),y:n===1?260:200+fila*Math.round(ancho*1.05),w,h,rot:n===1?-2:Math.round(Math.random()*10-5),marco:true,pie:'',z:Math.max(1,...pag().items.map(x=>x.z||1))+1});
+   i++;
+  }catch(err){aviso('No se pudo leer una foto')}
+ }
+ setPendientes(pend);tocar();pintarItems();setModo('mover');aviso('Mueve las fotos con el dedo ✋');
+};
+function abrirStickers(){
+ const m=document.createElement('div');m.className='modal';
+ const dHoy=deClave(act.fecha);const fs=dHoy.getDate()+' '+dHoy.toLocaleDateString('es-ES',{month:'short'}).replace('.','').toUpperCase();
+ m.innerHTML=`<div class="caja"><h3>🎀 Stickers</h3><div class="rejilla-st">${STICKERS.map(s=>`<button data-e="${s}">${s}</button>`).join('')}</div>
+ <h3>🈷️ Sellos japoneses</h3><div class="rejilla-st">${SELLOS.map(s=>`<button class="k" data-s="${s}">${s}</button>`).join('')}<button class="k" data-f="${fs}" style="color:#3e6aa8">${fs}</button></div>
+ <h3>🩹 Washi tape</h3><div class="rejilla-st">${WASHIS.map(w=>`<button class="washi-op" data-w="${w.id}" style="background:${washiCss(w)}"></button>`).join('')}</div>
+ <button class="btn sec" data-cerrar style="width:100%">Cerrar</button></div>`;
+ document.body.appendChild(m);
+ m.onclick=e=>{
+  if(e.target===m||e.target.dataset.cerrar!==undefined){m.remove();return}
+  const b=e.target.closest('button');if(!b)return;
+  const z=Math.max(1,...pag().items.map(x=>x.z||1))+1;const y=Math.round((window.scrollY+innerHeight/3-$('#hojaExt').getBoundingClientRect().top-window.scrollY)/escala);
+  const yy=Math.min(PH-250,Math.max(150,y));
+  apilar();
+  if(b.dataset.e)pag().items.push({id:uid(),tipo:'sticker',estilo:'emoji',txt:b.dataset.e,x:420,y:yy,w:140,h:140,rot:0,z});
+  if(b.dataset.s)pag().items.push({id:uid(),tipo:'sticker',estilo:'sello',txt:b.dataset.s,x:400,y:yy,w:170,h:170,rot:-8,z});
+  if(b.dataset.f)pag().items.push({id:uid(),tipo:'sticker',estilo:'fecha',txt:b.dataset.f,x:380,y:yy,w:220,h:90,rot:-4,z});
+  if(b.dataset.w)pag().items.push({id:uid(),tipo:'washi',washi:b.dataset.w,x:330,y:yy,w:340,h:60,rot:-6,z});
+  tocar();pintarItems();m.remove();setModo('mover');
+ };
+}
+
+/* --- canción y enlaces --- */
+function pintarCancion(){$('#canTitulo').value=act.cancion.titulo||'';$('#canUrl').value=act.cancion.url||''}
+$('#canTitulo').oninput=e=>{act.cancion.titulo=e.target.value;tocar()};
+$('#canUrl').oninput=e=>{act.cancion.url=e.target.value.trim();tocar()};
+$('#canAbrir').onclick=()=>{const u=act.cancion.url;if(/^https?:\/\//.test(u))window.open(u,'_blank','noopener');else aviso('Pega primero un enlace')};
+function cancionesMiMusica(){
+ const out=[],vistos=new Set();
+ const recorrer=o=>{if(Array.isArray(o)){o.forEach(recorrer);return}if(!o||typeof o!=='object')return;
+  const u=o.url||o.enlace||o.link||o.href,t=o.titulo||o.title||o.nombre||o.cancion||o.name;
+  if(typeof u==='string'&&/^https?:/.test(u)&&t&&!vistos.has(u)){vistos.add(u);out.push({titulo:String(t)+(o.artista||o.artist?' — '+(o.artista||o.artist):''),url:u,genero:o.genero||o.lista||''})}
+  Object.values(o).forEach(v=>{if(v&&typeof v==='object')recorrer(v)})};
+ for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!/m[uú]sica|music|canci|playlist|ongaku|音楽/i.test(k)||/diario/i.test(k))continue;try{recorrer(JSON.parse(localStorage.getItem(k)))}catch(e){}}
+ return out;
+}
+$('#canMiMusica').onclick=()=>{
+ const l=cancionesMiMusica();
+ if(!l.length){aviso('No encuentro canciones de Mi Música en este aparato. Pega el enlace aquí.',3500);return}
+ const m=document.createElement('div');m.className='modal';
+ m.innerHTML=`<div class="caja"><h3>🎶 Elige de Mi Música</h3><input type="search" placeholder="Buscar…" style="width:100%;margin-bottom:10px" id="mmBus"><div id="mmLista"></div><button class="btn sec" data-cerrar style="width:100%;margin-top:10px">Cerrar</button></div>`;
+ document.body.appendChild(m);
+ const pintar=q=>{$('#mmLista',m).innerHTML=l.filter(c=>!q||c.titulo.toLowerCase().includes(q)).map((c,i)=>`<div class="cancion" data-i="${l.indexOf(c)}" style="cursor:pointer"><span>🎵</span><div class="n"><b>${esc(c.titulo)}</b><span class="sub">${esc(c.genero)}</span></div></div>`).join('')};
+ pintar('');$('#mmBus',m).oninput=e=>pintar(e.target.value.toLowerCase());
+ m.onclick=e=>{if(e.target===m||e.target.dataset.cerrar!==undefined){m.remove();return}const r=e.target.closest('.cancion');if(!r)return;const c=l[r.dataset.i];act.cancion={titulo:c.titulo,url:c.url};tocar();pintarCancion();m.remove();aviso('🎵 Canción del día elegida')};
+};
+function dominio(u){try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return u}}
+function pintarEnlaces(){
+ const l=$('#listaEnlaces');
+ l.innerHTML=act.enlaces.length?act.enlaces.map((x,i)=>`<div class="enlace"><img src="https://www.google.com/s2/favicons?sz=64&domain=${encodeURIComponent(dominio(x.url))}" alt="" onerror="this.style.visibility='hidden'"><div class="txt"><b>${esc(x.titulo||dominio(x.url))}</b><span>${esc(dominio(x.url))}</span></div><a class="chip" href="${esc(x.url)}" target="_blank" rel="noopener">Abrir</a><button class="chip" data-q="${i}">✕</button></div>`).join(''):'<div class="vacio">Sin enlaces todavía.</div>';
+}
+$('#listaEnlaces').onclick=e=>{const q=e.target.dataset.q;if(q===undefined)return;act.enlaces.splice(Number(q),1);tocar();pintarEnlaces()};
+$('#enlAdd').onclick=()=>{
+ let u=$('#enlUrl').value.trim();if(!u)return;if(!/^https?:\/\//i.test(u))u='https://'+u;
+ act.enlaces.push({url:u,titulo:$('#enlTit').value.trim()});$('#enlUrl').value='';$('#enlTit').value='';tocar();pintarEnlaces();
+};
+
+/* =========================================================
+   CALENDARIO, BUSCAR, PLAYLIST
+   ========================================================= */
+let calMes=new Date();calMes.setDate(1);
+function pintarCal(){
+ const y=calMes.getFullYear(),m=calMes.getMonth();
+ $('#calTitulo').textContent=cap(calMes.toLocaleDateString('es-ES',{month:'long',year:'numeric'}));
+ const c=$('#cal');c.innerHTML='';
+ const pr=new Date(y,m,1);const ini=new Date(pr);ini.setDate(1-((pr.getDay()+6)%7));
+ const hk=hoyK();const cuenta={};let escritos=0,fotos=0;
+ for(let i=0;i<42;i++){const d=new Date(ini);d.setDate(ini.getDate()+i);const k=claveDe(d);const e=entradas.get(k);
+  const b=document.createElement('button');b.className='d'+(d.getMonth()!==m?' fuera':'')+(k===hk?' hoy':'');
+  let ic='';if(viva(e)){const a=animo(e.animo);if(a)b.style.background=a.c+'88';
+   if(d.getMonth()===m&&tieneContenido(e)){escritos++;if(a)cuenta[a.id]=(cuenta[a.id]||0)+1;if(primeraFoto(e))fotos++}
+   ic=(e.anclado?'📌':'')+(e.privada?'🔒':'')+(primeraFoto(e)?'📷':'')+(e.cancion&&e.cancion.url?'🎵':'');
+   b.innerHTML=`<span>${d.getDate()}</span><span class="ic">${ic}</span><span class="m">${a&&!e.privada?a.e:''}</span>`}
+  else b.innerHTML=`<span>${d.getDate()}</span>`;
+  b.onclick=()=>{diaActual=k;paginaActual=0;irA('escribir')};c.appendChild(b);
+  if(i>=34&&d.getMonth()!==m&&d.getDay()===0)break;
+ }
+ pintarLeyenda($('#leyenda2'));
+ const dias=new Date(y,m+1,0).getDate();
+ const top=Object.entries(cuenta).sort((a,b)=>b[1]-a[1]);
+ $('#calStats').innerHTML=`<p>✍️ <b>${escritos}</b> de ${dias} días escritos</p><p>📷 <b>${fotos}</b> días con fotos</p>`+
+  (top.length?'<p>'+top.map(([id,n])=>`${animo(id).e} ${animo(id).n}: <b>${n}</b>`).join('<br>')+'</p>':'<p class="sub">Elige cómo te sientes cada día para ver aquí tu resumen.</p>');
+}
+$('#calAnt').onclick=()=>{calMes.setMonth(calMes.getMonth()-1);pintarCal()};
+$('#calSig').onclick=()=>{calMes.setMonth(calMes.getMonth()+1);pintarCal()};
+
+const busFiltro={animos:new Set(),ancladas:false,fotos:false};
+(function(){const c=$('#busAnimos');ANIMOS.forEach(a=>{const b=document.createElement('button');b.className='chip';b.textContent=a.e+' '+a.n;b.onclick=()=>{busFiltro.animos.has(a.id)?busFiltro.animos.delete(a.id):busFiltro.animos.add(a.id);b.classList.toggle('on');buscar()};c.appendChild(b)})})();
+$('#busTxt').oninput=buscar;$('#busDesde').onchange=buscar;$('#busHasta').onchange=buscar;
+$('#busAncladas').onclick=e=>{busFiltro.ancladas=!busFiltro.ancladas;e.target.classList.toggle('on');buscar()};
+$('#busFotos').onclick=e=>{busFiltro.fotos=!busFiltro.fotos;e.target.classList.toggle('on');buscar()};
+$('#busLimpiar').onclick=()=>{$('#busTxt').value='';$('#busDesde').value='';$('#busHasta').value='';busFiltro.animos.clear();busFiltro.ancladas=busFiltro.fotos=false;$$('#s-buscar .chip.on').forEach(c=>c.classList.remove('on'));buscar()};
+function buscar(){
+ const q=$('#busTxt').value.trim().toLowerCase(),de=$('#busDesde').value,ha=$('#busHasta').value;
+ const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+ const qn=norm(q);
+ const l=[...entradas.values()].filter(tieneContenido).filter(e=>{
+  if(de&&e.fecha<de)return false;if(ha&&e.fecha>ha)return false;
+  if(busFiltro.animos.size&&!busFiltro.animos.has(e.animo))return false;
+  if(busFiltro.ancladas&&!e.anclado)return false;
+  if(busFiltro.fotos&&!primeraFoto(e))return false;
+  if(qn){if(e.privada)return false;const todo=norm(textoDe(e)+' '+(e.cancion.titulo||'')+' '+e.enlaces.map(x=>x.titulo+' '+x.url).join(' '));if(!todo.includes(qn))return false}
+  return true}).sort((a,b)=>b.fecha.localeCompare(a.fecha));
+ const r=$('#busRes');
+ if(!l.length){r.innerHTML='<div class="vacio">No hay resultados.</div>';return}
+ r.innerHTML=l.slice(0,200).map(e=>{const a=animo(e.animo);let t=e.privada?'🔒 Página privada':textoDe(e);
+  if(!e.privada&&q){const i=norm(t).indexOf(qn);if(i>40)t='…'+t.slice(i-30);t=esc(t.slice(0,200));const re=new RegExp('('+q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi');t=t.replace(re,'<mark>$1</mark>')}else t=esc(t.slice(0,200));
+  return `<div class="res" data-f="${e.fecha}"><div class="e">${a&&!e.privada?a.e:'📖'}</div><div><div class="f">${fechaLarga(e.fecha)} ${e.anclado?'📌':''}</div><div class="t">${t||'<i>Sin texto</i>'}</div></div></div>`}).join('');
+}
+$('#busRes').onclick=e=>{const r=e.target.closest('.res');if(r){diaActual=r.dataset.f;paginaActual=0;irA('escribir')}};
+
+let plMes=new Date();plMes.setDate(1);
+function cancionesMes(){const y=plMes.getFullYear(),m=plMes.getMonth();return[...entradas.values()].filter(e=>viva(e)&&e.cancion&&e.cancion.url&&deClave(e.fecha).getFullYear()===y&&deClave(e.fecha).getMonth()===m).sort((a,b)=>a.fecha.localeCompare(b.fecha))}
+function pintarPlaylist(){
+ $('#plTitulo').textContent='🎵 '+cap(plMes.toLocaleDateString('es-ES',{month:'long',year:'numeric'}));
+ const l=cancionesMes();
+ $('#plLista').innerHTML=l.length?l.map(e=>`<div class="cancion"><span style="font-size:22px">${e.privada?'🔒':(animo(e.animo)?.e||'🎵')}</span><div class="n"><b>${esc(e.cancion.titulo||dominio(e.cancion.url))}</b><span class="sub">${fechaCorta(e.fecha)}</span></div><a class="chip" href="${esc(e.cancion.url)}" target="_blank" rel="noopener">▶️</a></div>`).join(''):'<div class="vacio">Este mes todavía no hay canciones. Añade la «canción del día» al escribir.</div>';
+}
+$('#plAnt').onclick=()=>{plMes.setMonth(plMes.getMonth()-1);pintarPlaylist()};
+$('#plSig').onclick=()=>{plMes.setMonth(plMes.getMonth()+1);pintarPlaylist()};
+$('#plCopiar').onclick=async()=>{const l=cancionesMes();if(!l.length)return;const t=l.map(e=>`${fechaCorta(e.fecha)} — ${e.cancion.titulo||''} ${e.cancion.url}`).join('\n');try{await navigator.clipboard.writeText(t);aviso('Lista copiada 📋')}catch(e){prompt('Copia la lista:',t)}};
+
+/* =========================================================
+   EXPORTAR PDF (imprimir)
+   ========================================================= */
+const cargarImg=src=>new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src=src});
+function papelCanvas(c,papel){
+ c.fillStyle=papel==='kraft'?'#efe2cf':'#fffdf9';c.fillRect(0,0,PW,PH);
+ if(papel==='rayado'){c.fillStyle='#d5e0ea';for(let y=TOP-2;y<PH;y+=LINEA)c.fillRect(0,y,PW,2);c.fillStyle='#f2bccb';c.fillRect(88,0,3,PH)}
+ if(papel==='puntos'){c.fillStyle='#cfc6cc';for(let y=20;y<PH;y+=40)for(let x=20;x<PW;x+=40){c.beginPath();c.arc(x,y,2.8,0,7);c.fill()}}
+ if(papel==='cuadricula'){c.fillStyle='#e6e0e3';for(let y=0;y<PH;y+=40)c.fillRect(0,y,PW,1.5);for(let x=0;x<PW;x+=40)c.fillRect(x,0,1.5,PH)}
+}
+async function dibujarItem(c,it){
+ c.save();c.translate(it.x+it.w/2,it.y+it.h/2);c.rotate((it.rot||0)*Math.PI/180);const x=-it.w/2,y=-it.h/2;
+ if(it.tipo==='foto'){const u=await cargarFoto(it.foto);const im=u&&await cargarImg(u);
+  let ix=x,iy=y,iw=it.w,ih=it.h;
+  if(it.marco){c.shadowColor='rgba(0,0,0,.18)';c.shadowBlur=16;c.shadowOffsetY=5;c.fillStyle='#fff';c.fillRect(x,y,it.w,it.h);c.shadowColor='transparent';ix=x+it.w*.04;iy=y+it.w*.04;iw=it.w*.92;ih=it.h-it.w*.04-it.h*.15}
+  if(im){const k=Math.max(iw/im.width,ih/im.height),sw=iw/k,sh=ih/k;c.drawImage(im,(im.width-sw)/2,(im.height-sh)/2,sw,sh,ix,iy,iw,ih)}
+  if(it.marco&&it.pie){c.fillStyle='#4a3f4d';c.font='38px Caveat';c.textAlign='center';c.fillText(it.pie,0,y+it.h-it.h*.04)}}
+ if(it.tipo==='washi'){const w=WASHIS.find(z=>z.id===it.washi)||WASHIS[0];c.globalAlpha=.85;c.fillStyle=w.c1;c.fillRect(x,y,it.w,it.h);c.fillStyle=w.c2;
+  c.beginPath();c.rect(x,y,it.w,it.h);c.clip();
+  if(w.tipo==='rayas'){for(let s=-it.h;s<it.w+it.h;s+=28){c.beginPath();c.moveTo(x+s,y+it.h);c.lineTo(x+s+it.h,y);c.lineTo(x+s+it.h+14,y);c.lineTo(x+s+14,y+it.h);c.fill()}}
+  if(w.tipo==='puntos'){for(let a=x+11;a<x+it.w;a+=22)for(let b=y+11;b<y+it.h;b+=22){c.beginPath();c.arc(a,b,4,0,7);c.fill()}}
+  if(w.tipo==='cuadros'){c.globalAlpha=.35;for(let a=x;a<x+it.w;a+=20)c.fillRect(a,y,10,it.h);for(let b=y;b<y+it.h;b+=20)c.fillRect(x,b,it.w,10)}}
+ if(it.tipo==='sticker'){c.textAlign='center';c.textBaseline='middle';
+  if(it.estilo==='emoji'){c.font=`${it.h*.85}px sans-serif`;c.fillText(it.txt,0,0)}
+  else{const col=it.estilo==='sello'?'#c8475b':'#3e6aa8';c.strokeStyle=c.fillStyle=col;c.lineWidth=it.estilo==='sello'?5:4;c.beginPath();
+   if(it.estilo==='sello')c.ellipse(0,0,it.w/2-3,it.h/2-3,0,0,7);else c.rect(x+2,y+2,it.w-4,it.h-4);c.stroke();
+   const fs=it.estilo==='fecha'?it.h*.55:it.h*(it.txt.length>3?.2:it.txt.length>2?.26:it.txt.length>1?.34:.55);
+   c.font=`600 ${fs}px "${it.estilo==='sello'?'Klee One':'Zen Maru Gothic'}"`;c.fillText(it.txt,0,2)}}
+ c.restore();
+}
+async function renderPagina(e,p,i){
+ const W=1200,c0=document.createElement('canvas');c0.width=W;c0.height=Math.round(W*PH/PW);const c=c0.getContext('2d');c.scale(W/PW,W/PW);
+ papelCanvas(c,p.papel);
+ c.fillStyle=p.papel==='kraft'?'#efe2cf':'#fffdf9';c.fillRect(0,0,PW,CAB);
+ c.fillStyle='#4a3f4d';c.font='700 56px Caveat';c.textBaseline='middle';c.fillText(fechaPagina(e.fecha)+(e.paginas.length>1?'  ·  '+(i+1):''),90,60);
+ const a=animo(e.animo);c.font='46px sans-serif';c.textAlign='right';c.fillText([a?a.e:'',e.tiempo.icono||'',e.tiempo.temp!=null?e.tiempo.temp+'°':''].filter(Boolean).join(' '),PW-50,62);c.textAlign='left';c.textBaseline='alphabetic';
+ for(const it of [...p.items].sort((x,y)=>(x.z||1)-(y.z||1)))await dibujarItem(c,it);
+ const f=p.fuente==='normal'?'31px "Zen Maru Gothic"':p.fuente==='jp'?'33px "Klee One"':'46px Caveat';
+ c.font=f;c.fillStyle='#352c38';const ancho=PW-155;let fila=0;
+ for(const par of p.texto.split('\n')){
+  let lin='';const trozos=par.includes(' ')?par.split(/(\s+)/):[...par];
+  for(const w of trozos){if(c.measureText(lin+w).width>ancho&&lin){c.fillText(lin,105,TOP-12+fila*LINEA);fila++;lin=w.trimStart()}else lin+=w}
+  c.fillText(lin,105,TOP-12+fila*LINEA);fila++;
+ }
+ for(const s of p.trazos)trazar(c,s);
+ return c0.toDataURL('image/jpeg',.88);
+}
+$('#btnPdf').onclick=async()=>{
+ const y=calMes.getFullYear(),m=calMes.getMonth();
+ let l=[...entradas.values()].filter(e=>tieneContenido(e)&&deClave(e.fecha).getFullYear()===y&&deClave(e.fecha).getMonth()===m).sort((a,b)=>a.fecha.localeCompare(b.fecha));
+ if(!l.length){aviso('No hay páginas este mes');return}
+ if(l.some(e=>e.privada)){if(confirm('¿Incluir también las páginas privadas? (Te pedirá el PIN)')){if(!(await Cand.verificar()))l=l.filter(e=>!e.privada)}else l=l.filter(e=>!e.privada)}
+ aviso('Preparando el PDF…',6000);await document.fonts.ready;
+ const z=$('#zonaImprimir');z.innerHTML='';
+ for(const e of l){for(let i=0;i<e.paginas.length;i++){const p=e.paginas[i];
+  const extra=[e.cancion.url?`🎵 ${esc(e.cancion.titulo||e.cancion.url)}`:'',...e.enlaces.map(x=>'🔗 '+esc(x.titulo||x.url))].filter(Boolean).join(' · ');
+  const d=document.createElement('div');d.className='pimp';d.innerHTML=`<h2>${fechaLarga(e.fecha)}</h2>${i===0&&extra?`<div style="font-size:12px;color:#777">${extra}</div>`:''}<img src="${await renderPagina(e,p,i)}">`;z.appendChild(d)}}
+ setTimeout(()=>{window.print();setTimeout(()=>{z.innerHTML=''},1500)},400);
+};
+
+/* =========================================================
+   AJUSTES
+   ========================================================= */
+function pintarAjustes(){
+ $('#ajAuto').value=String(Cand.seg?.auto??1);
+ $('#ajBio').textContent=Cand.seg?.credId?'Desactivar Face ID / Touch ID':'Activar Face ID / Touch ID';
+ $('#ajBioTxt').textContent=Cand.seg?.credId?'Face ID / Touch ID activado en este aparato. En el Mac sin Touch ID te pedirá la contraseña del Mac.':'Actívalo en cada aparato: iPad, iPhone y Mac (en el Mac usará Touch ID o la contraseña del Mac).';
+ $('#ajPapel').innerHTML=PAPELES.map(p=>`<option value="${p.id}" ${ajustes.papel===p.id?'selected':''}>${p.n}</option>`).join('');
+ $('#ajFuente').innerHTML=FUENTES.map(p=>`<option value="${p.id}" ${ajustes.fuente===p.id?'selected':''}>${p.n}</option>`).join('');
+ $('#ajLapiz').classList.toggle('on',DISP.soloLapiz);
+ pintarPaletas();
+ const c=Sync.cfg;
+ if(!c.token){const d=Sync.detectar();if(d){c.token=d.token;c.owner=c.owner||d.owner;c.repo=c.repo||d.repo}}
+ $('#syUsuario').value=c.owner||'diosaninja';$('#syRepo').value=c.repo||'mi-agenda-datos';$('#syToken').value=c.token||'';
+ $('#syEstado').textContent=Sync.ok()?(Sync.ultimo?'Última sincronización: '+new Date(Sync.ultimo).toLocaleString('es-ES'):'Conectado'):'Sin conectar: el diario solo se guarda en este aparato.';
+}
+$('#ajAuto').onchange=e=>{Cand.seg.auto=Number(e.target.value);Cand.guardar();aviso('Guardado')};
+$('#ajCambiarPin').onclick=()=>Cand.mostrar('cambiar0');
+$('#ajBio').onclick=async()=>{
+ if(Cand.seg.credId){if(!(await Cand.verificar()))return;Cand.seg.credId=null;Cand.guardar();aviso('Desactivado')}
+ else{if(!window.PublicKeyCredential){aviso('Este navegador no lo permite');return}await Cand.registrarBio()}
+ pintarAjustes();
+};
+$('#ajPapel').onchange=e=>{ajustes.papel=e.target.value;guardarAjustes()};
+$('#ajFuente').onchange=e=>{ajustes.fuente=e.target.value;guardarAjustes()};
+$('#ajLapiz').onclick=()=>{DISP.soloLapiz=!DISP.soloLapiz;guardarDisp();pintarAjustes()};
+function pintarPaletas(){
+ const c=$('#ajPaletas');
+ if(!ajustes.paletas.length){c.innerHTML='<div class="vacio">Crea paletas con tus colores favoritos (pastel, otoño, japonesa…).</div>';return}
+ c.innerHTML=ajustes.paletas.map(p=>`<div style="margin-bottom:12px"><div class="fila" style="justify-content:space-between"><b>${esc(p.nombre)}</b><button class="chip" data-borrar="${p.id}">🗑️</button></div>
+  <div class="fila" style="margin-top:6px">${p.colores.map((col,i)=>`<button class="color" style="background:${col}" data-p="${p.id}" data-i="${i}" title="Tocar para quitar"></button>`).join('')}
+  <label class="chip">＋ Color<input type="color" class="oculto" data-anadir="${p.id}"></label></div></div>`).join('');
+}
+$('#ajPaletas').addEventListener('click',e=>{
+ const b=e.target.closest('[data-borrar]');if(b){if(confirm('¿Borrar esta paleta?')){ajustes.paletas=ajustes.paletas.filter(p=>p.id!==b.dataset.borrar);if(paletaSel===b.dataset.borrar)paletaSel='base';guardarAjustes();pintarPaletas()}return}
+ const c=e.target.closest('.color[data-p]');if(c){const p=ajustes.paletas.find(x=>x.id===c.dataset.p);p.colores.splice(Number(c.dataset.i),1);guardarAjustes();pintarPaletas()}
+});
+$('#ajPaletas').addEventListener('change',e=>{const id=e.target.dataset.anadir;if(!id)return;const p=ajustes.paletas.find(x=>x.id===id);p.colores.push(e.target.value);guardarAjustes();pintarPaletas()});
+$('#ajPalNueva').onclick=()=>{const n=$('#ajPalNombre').value.trim();if(!n){aviso('Ponle un nombre');return}ajustes.paletas.push({id:'p'+uid(),nombre:n,colores:[]});$('#ajPalNombre').value='';guardarAjustes();pintarPaletas()};
+$('#syGuardar').onclick=()=>{
+ Sync.cfg={owner:$('#syUsuario').value.trim()||'diosaninja',repo:$('#syRepo').value.trim()||'mi-agenda-datos',token:$('#syToken').value.trim()};
+ localStorage.setItem('diario_sync',JSON.stringify(Sync.cfg));
+ if(!Sync.cfg.token){aviso('Falta la clave');return}
+ aviso('Sincronizando…');Sync.ejecutar().then(()=>pintarAjustes());
+};
+$('#syQuitar').onclick=()=>{if(!confirm('¿Desconectar la sincronización en este aparato? Tu diario se queda guardado aquí.'))return;Sync.cfg={};localStorage.removeItem('diario_sync');estadoSync('');pintarAjustes()};
+
+// copia de seguridad
+async function exportarDatos(conFotos){
+ const o={app:'mi-diario',version:1,ajustes,entradas:[...entradas.values()].sort((a,b)=>a.fecha.localeCompare(b.fecha))};
+ if(conFotos)o.fotos=await BD.todo('fotos');
+ return o;
+}
+$('#bkExportar').onclick=async()=>{
+ const o=await exportarDatos(true);const b=new Blob([JSON.stringify(o)],{type:'application/json'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`mi-diario-${hoyK()}.json`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
+};
+$('#bkImportar').onchange=async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ try{const o=JSON.parse(await f.text());if(o.app!=='mi-diario')throw new Error();
+  if(!confirm('¿Importar esta copia? Se juntará con lo que ya tienes (se queda la versión más reciente de cada día).'))return;
+  for(const ft of o.fotos||[]){await BD.poner('fotos',ft);fotosCache.set(ft.id,ft.data)}
+  setPendientes([...pendientesFotos(),...(o.fotos||[]).map(x=>x.id)]);
+  await fusionar(o,true);aviso('Copia importada ✔️');Sync.programar();irA('inicio');
+ }catch(err){aviso('Ese archivo no es una copia de Mi Diario')}
+};
+async function fusionar(o,local){
+ let cambio=false;
+ for(const e of o.entradas||[]){const l=entradas.get(e.fecha);if(!l||(e.updatedAt||0)>(l.updatedAt||0)){await guardarEntrada(e);cambio=true}}
+ if(o.ajustes&&(o.ajustes.updatedAt||0)>(ajustes.updatedAt||0)){ajustes=o.ajustes;await BD.poner('meta',{k:'ajustes',v:ajustes});cambio=true}
+ return cambio;
+}
+
+/* =========================================================
+   SINCRONIZACIÓN CON GITHUB (almacén privado)
+   ========================================================= */
+const ARCH='diario/diario.json', CARP_FOTOS='diario/fotos/';
+function estadoSync(s,t){const e=$('#estadoSync');e.className='estado-sync '+(s||'');e.title=t||({ok:'Sincronizado',sync:'Sincronizando…',error:'Error de sincronización'}[s]||'Sin sincronizar')}
+const Sync={
+ cfg:JSON.parse(localStorage.getItem('diario_sync')||'{}'),ocupado:false,t:null,ultimo:Number(localStorage.getItem('diario_sync_ultimo'))||0,
+ ok(){return!!(this.cfg.token&&this.cfg.owner&&this.cfg.repo)},
+ detectar(){
+  const re=/(github_pat_[A-Za-z0-9_]{40,}|ghp_[A-Za-z0-9]{30,})/;
+  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/diario/i.test(k))continue;const v=localStorage.getItem(k)||'';const m=v.match(re);
+   if(m){let owner,repo;try{const o=JSON.parse(v);owner=o.owner||o.usuario||o.user;repo=o.repo||o.almacen||o.repositorio}catch(e){}return{token:m[1],owner,repo}}}
+  return null;
+ },
+ api(ruta,op={},accept='application/vnd.github+json'){
+  return fetch(`https://api.github.com/repos/${encodeURIComponent(this.cfg.owner)}/${encodeURIComponent(this.cfg.repo)}/contents/${ruta}`,
+   {...op,cache:'no-store',headers:{Authorization:'Bearer '+this.cfg.token,Accept:accept,...(op.body?{'Content-Type':'application/json'}:{})}});
+ },
+ async leer(){
+  const r=await this.api(ARCH);if(r.status===404)return{datos:null,sha:null};
+  if(r.status===401||r.status===403)throw new Error('La clave no tiene permiso para el almacén');
+  if(!r.ok)throw new Error('GitHub respondió '+r.status);
+  const j=await r.json();let txt;
+  if(j.content&&j.encoding==='base64')txt=b64Utf8(j.content);
+  else{const r2=await this.api(ARCH,{},'application/vnd.github.raw+json');txt=await r2.text()}
+  return{datos:JSON.parse(txt),sha:j.sha};
+ },
+ programar(ms=4000){if(!this.ok())return;clearTimeout(this.t);this.t=setTimeout(()=>this.ejecutar(),ms)},
+ async subirFotos(){
+  const pend=pendientesFotos();const quedan=[];
+  for(const id of pend){const f=await BD.leer('fotos',id);if(!f)continue;
+   const r=await this.api(CARP_FOTOS+id+'.jpg',{method:'PUT',body:JSON.stringify({message:'Diario: foto',content:f.data.split(',')[1]})});
+   if(!(r.ok||r.status===422))quedan.push(id)}
+  setPendientes(quedan);
+ },
+ async bajarFotos(){
+  const ids=new Set();for(const e of entradas.values())if(viva(e))for(const p of e.paginas)for(const it of p.items)if(it.tipo==='foto')ids.add(it.foto);
+  let n=0;
+  for(const id of ids){if(fotosCache.has(id))continue;const f=await BD.leer('fotos',id);if(f){fotosCache.set(id,f.data);continue}
+   const r=await this.api(CARP_FOTOS+id+'.jpg',{},'application/vnd.github.raw');if(!r.ok)continue;
+   const b=await r.blob();const data=await new Promise(ok=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.readAsDataURL(new Blob([b],{type:'image/jpeg'}))});
+   await BD.poner('fotos',{id,data});fotosCache.set(id,data);n++}
+  return n;
+ },
+ async ejecutar(){
+  if(!this.ok()||this.ocupado)return;this.ocupado=true;estadoSync('sync');
+  try{
+   await guardarYa();
+   let cambio=false;
+   for(let intento=0;intento<3;intento++){
+    const{datos,sha}=await this.leer();
+    if(datos)cambio=(await fusionar(datos))||cambio;
+    await this.subirFotos();
+    const local=await exportarDatos(false);
+    if(datos&&JSON.stringify(datos.entradas)===JSON.stringify(local.entradas)&&JSON.stringify(datos.ajustes)===JSON.stringify(local.ajustes))break;
+    const r=await this.api(ARCH,{method:'PUT',body:JSON.stringify({message:'Diario '+new Date().toISOString(),content:utf8B64(JSON.stringify(local)),...(sha?{sha}:{})})});
+    if(r.ok)break;
+    if(r.status===409||r.status===422)continue;
+    if(r.status===401||r.status===403)throw new Error('La clave no tiene permiso para escribir');
+    throw new Error('GitHub respondió '+r.status);
+   }
+   const fotos=await this.bajarFotos();
+   this.ultimo=Date.now();localStorage.setItem('diario_sync_ultimo',this.ultimo);estadoSync('ok');
+   if(cambio||fotos)refrescarVista();
+  }catch(e){estadoSync('error',e.message);if(seccion==='ajustes')$('#syEstado').textContent='⚠️ '+e.message}
+  this.ocupado=false;
+ }
+};
+function refrescarVista(){
+ if(seccion==='escribir'){if(trazo||arr||document.activeElement===texto)return;
+  const e=entradas.get(diaActual);if(act&&e&&e!==act&&(e.updatedAt||0)>(act.updatedAt||0)){act=null;abrirDia(diaActual)}else if(act)pintarItems()}
+ else irA(seccion);
+}
+setInterval(()=>{if(Cand.abierto&&!document.hidden)Sync.programar(100)},120000);
+
+/* =========================================================
+   ARRANQUE
+   ========================================================= */
+let arrancada=false;
+async function arrancarApp(){
+ ajustarTop();
+ if(arrancada){if(seccion==='escribir')abrirDia(diaActual);else irA(seccion);Sync.programar(300);return}
+ arrancada=true;
+ irA('inicio');
+ Sync.programar(800);
+}
+(async function inicio(){
+ try{await BD.abrir()}catch(e){alert('No se pudo abrir el almacenamiento del diario: '+e.message);return}
+ for(const e of await BD.todo('entradas'))entradas.set(e.fecha,e);
+ const aj=await BD.leer('meta','ajustes');if(aj)ajustes=aj.v;
+ if(!Sync.ok()){const d=Sync.detectar();if(d){Sync.cfg={owner:d.owner||'diosaninja',repo:d.repo||'mi-agenda-datos',token:d.token};localStorage.setItem('diario_sync',JSON.stringify(Sync.cfg))}}
+ if(Sync.ok())estadoSync('');
+ if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+ if(!Cand.seg)Cand.mostrar('crear1');
+ else{Cand.mostrar('abrir');setTimeout(()=>Cand.bio(true),400)}
+})();
+</script>
+</body>
+</html>
