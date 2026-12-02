@@ -63,10 +63,22 @@ function transaction(action,mode='readonly',storeName='drawings'){
 }
 // Safari en iPad a veces falla al guardar Blobs en IndexedDB ("Error preparing Blob").
 // Guardamos las imágenes como ArrayBuffer, que Safari almacena sin problemas.
+// Las imágenes se guardan como texto (base64): Safari lo acepta sin problemas
+// y la sincronización de Mi Agenda las sube como archivos aparte.
+function bytesToBase64(bytes){
+  let text='';
+  for(let i=0;i<bytes.length;i+=0x8000)text+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));
+  return btoa(text);
+}
+function base64ToBytes(text){
+  const raw=atob(text), bytes=new Uint8Array(raw.length);
+  for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+  return bytes;
+}
 async function encodeRecord(record){
   const out={};
   for(const [key,value] of Object.entries(record)){
-    out[key]=value instanceof Blob?{__blob:true,type:value.type,data:await value.arrayBuffer()}:value;
+    out[key]=value instanceof Blob?{__img:true,type:value.type,b64:bytesToBase64(new Uint8Array(await value.arrayBuffer()))}:value;
   }
   return out;
 }
@@ -74,10 +86,13 @@ function decodeRecord(record){
   if(!record)return record;
   const out={};
   for(const [key,value] of Object.entries(record)){
-    out[key]=value&&value.__blob?new Blob([value.data],{type:value.type}):value;
+    if(value&&value.__img)out[key]=new Blob([base64ToBytes(value.b64)],{type:value.type});
+    else if(value&&value.__blob)out[key]=new Blob([value.data],{type:value.type}); // formato antiguo
+    else out[key]=value;
   }
   return out;
 }
+const isLegacyRecord=record=>Object.values(record||{}).some(value=>value&&value.__blob);
 function storageMessage(error){
   const name=error?.name||'';
   if(name==='QuotaExceededError'||/quota|space|espacio/i.test(error?.message||''))
@@ -126,6 +141,15 @@ function showDialog(title,content,label,submit){
   };
   if(!$('dialog').open)$('dialog').showModal();
 }
+async function removeForever(d){
+  try{await transaction(store=>store.delete(d.id),'readwrite');}
+  catch(error){try{db.close();}catch{}db=await openDB();await transaction(store=>store.delete(d.id),'readwrite');}
+  drawings=drawings.filter(item=>item.id!==d.id);
+}
+const HIDDEN_KEY='colorear.ocultos';
+function hiddenIds(){try{return JSON.parse(localStorage.getItem(HIDDEN_KEY)||'[]');}catch{return [];}}
+function setHidden(list){try{localStorage.setItem(HIDDEN_KEY,JSON.stringify(list));}catch{}}
+let showHidden=false;
 function cloneDrawing(drawing,title,blank=false){
   const {id,original,deleted,done,...rest}=drawing;
   return {...rest,id:crypto.randomUUID(),title,done:false,updated:Date.now(),...(blank?{fills:undefined,paint:undefined,thumb:undefined}:{})};
@@ -140,7 +164,9 @@ function render(){
     tab.setAttribute('aria-pressed',mode===key);
     return tab;
   }));
+  const hidden=hiddenIds();
   const library=[...drawings.slice().sort((a,b)=>b.updated-a.updated),...collection].filter(d=>{
+    if(d.original&&hidden.includes(d.id)&&!(showHidden&&mode==='original'))return false;
     if(group && group!==d.category)return false;
     if(folder && folder!==d.folderId)return false;
     if(mode==='trash')return d.deleted;
@@ -152,6 +178,16 @@ function render(){
   });
   $('count').textContent=library.length+(library.length===1?' dibujo':' dibujos');
   $('cards').replaceChildren();
+  if(mode==='trash'&&library.length){
+    const bar=node('div','','trash-bar');bar.style.cssText='grid-column:1/-1;display:flex;justify-content:flex-end';
+    const empty=button('Vaciar papelera',()=>showDialog('¿Vaciar la papelera?',node('p','Se borrarán para siempre '+library.length+(library.length===1?' dibujo':' dibujos')+'. No se puede deshacer.'),'Borrar para siempre',async()=>{for(const d of library)await removeForever(d);render();toast('Papelera vaciada');}));
+    empty.className='plain';empty.style.color='#c0392b';bar.append(empty);$('cards').append(bar);
+  }
+  if(mode==='original'&&hidden.length){
+    const bar=node('div','','hidden-bar');bar.style.cssText='grid-column:1/-1;display:flex;justify-content:flex-end';
+    const t=button(showHidden?'Ocultar los quitados':'Ver los quitados ('+hidden.length+')',()=>{showHidden=!showHidden;render();});
+    t.className='plain';bar.append(t);$('cards').append(bar);
+  }
   library.forEach(d=>{
     const card=node('article','','card');
     const picture=button('',safe(()=>d.deleted?menu(d):openEditor(d)));
@@ -188,9 +224,14 @@ function menu(d){
   const change=async patch=>{await put({...d,...patch,updated:Date.now()});render();};
   if(d.deleted){
     item('Recuperar dibujo',()=>change({deleted:false}));
+    item('Eliminar para siempre',()=>showDialog('¿Eliminar para siempre?',node('p','«'+d.title+'» se borrará definitivamente. No se puede deshacer.'),'Eliminar',async()=>{await removeForever(d);render();toast('Dibujo eliminado');}));
   } else {
     item(d.original?'Colorear una copia':'Abrir dibujo',()=>openEditor(d));
     item('Duplicar',async()=>{await put(cloneDrawing(d,d.title+' · copia'));mode='all';render();toast('Copia creada');});
+    if(d.original){
+      const hid=hiddenIds().includes(d.id);
+      item(hid?'Volver a mostrar en la galería':'Quitar de la galería',()=>{const list=hiddenIds().filter(x=>x!==d.id);if(!hid)list.push(d.id);setHidden(list);render();toast(hid?'Dibujo recuperado':'Dibujo quitado. Puedes recuperarlo en Colección › Ver los quitados');});
+    }
     if(!d.original){
       item('Renombrar o cambiar categoría',()=>{
         const content=node('div'), title=node('label','Nombre'), category=node('label','Categoría');
@@ -858,7 +899,9 @@ $('import').disabled=true;
   db=await openDB();
   if(navigator.storage?.persist)navigator.storage.persist().catch(()=>{});
   [drawings,folders]=await Promise.all([transaction(store=>store.getAll()),transaction(store=>store.getAll(),'readonly','folders')]);
+  const legacy=drawings.filter(isLegacyRecord);
   drawings=drawings.map(decodeRecord);
+  for(const record of legacy){try{await put(decodeRecord(record));}catch(error){console.warn('No se pudo convertir',error);}}
   refreshFolders();
   $('manageCollections').disabled=false;
   $('import').disabled=false;
@@ -952,12 +995,20 @@ $('eyedrop').onclick=()=>{
   setComparison(false);
   setTool('eyedrop');
 };
-function loadCustomPalettes(){
+function loadOwnPalettes(){
   try{
     const data=JSON.parse(localStorage.getItem(paletteStorageKey)||'[]');
     return Array.isArray(data)?data.filter(palette=>palette&&typeof palette.id==='string'
       &&typeof palette.name==='string'&&Array.isArray(palette.colors)): [];
   }catch{return [];}
+}
+// Paletas compartidas con Mi Agenda (Lettering, Mi Libreta…): ../Mi-Agenda/paletas.js
+function sharedToLocal(list){return list.map(palette=>({id:palette.id,name:palette.name,colors:palette.colors.map(color=>color.hex)}));}
+function loadCustomPalettes(){
+  const own=loadOwnPalettes();
+  if(!window.Paletas)return own;
+  Paletas.migrate('colorear',own);
+  return sharedToLocal(Paletas.list());
 }
 function refreshPaletteOptions(selected=$('palette').value){
   $('palette').replaceChildren(...Object.keys(colors).map(name=>option(name)),
@@ -966,8 +1017,22 @@ function refreshPaletteOptions(selected=$('palette').value){
   paintSwatches();
 }
 function storePalettes(next){
-  localStorage.setItem(paletteStorageKey,JSON.stringify(next));
   customPalettes=next;
+  if(!window.Paletas){localStorage.setItem(paletteStorageKey,JSON.stringify(next));return;}
+  const before=new Map(Paletas.list().map(palette=>[palette.id,palette]));
+  Paletas.setAll(next.map(palette=>{
+    const names=new Map((before.get(palette.id)?.colors||[]).map(color=>[color.hex,color.name]));
+    return {id:palette.id,name:palette.name,colors:palette.colors.map(hex=>{hex=hex.toLowerCase();return names.get(hex)?{hex,name:names.get(hex)}:{hex};})};
+  }));
+}
+if(window.Paletas)Paletas.onChange(list=>{customPalettes=sharedToLocal(list);refreshPaletteOptions();});
+function openPaletteCreator(){
+  if(!window.Paletas){toast('El creador de paletas necesita internet la primera vez que se abre.');return;}
+  Paletas.openCreator({base:$('color').value,onSave:palette=>{
+    customPalettes=sharedToLocal(Paletas.list());
+    refreshPaletteOptions(palette.id);
+    toast('Paleta «'+palette.name+'» guardada en todas tus apps');
+  }});
 }
 const paletteFile=Object.assign(document.createElement('input'),{type:'file',accept:'.json,application/json',hidden:true});
 document.body.append(paletteFile);
@@ -1017,7 +1082,7 @@ paletteFile.onchange=async()=>{
 function managePalettes(){
   if(!customPalettes.length){
     const empty=node('div');
-    empty.append(node('p','Aún no tienes paletas propias. Elige un color y toca ＋ junto a los colores para crear una, o importa un archivo de paletas.'),paletteTransfer());
+    empty.append(node('p','Aún no tienes paletas propias. Usa el Creador de paletas, elige un color y toca ＋ junto a los colores, o importa un archivo de paletas.'),paletteTransfer());
     showDialog('Mis paletas',empty,null,null);
     return;
   }
@@ -1080,6 +1145,7 @@ function managePalettes(){
   });
 }
 $('managePalettes').onclick=()=>{if(active&&!stroke)managePalettes();};
+$('paletteCreator').onclick=()=>{if(active&&!stroke)openPaletteCreator();};
 $('saveColor').onclick=()=>{
   if(!active||stroke)return;
   const hex=$('color').value;
@@ -1112,8 +1178,7 @@ $('saveColor').onclick=()=>{
     const next=customPalettes.some(palette=>palette.id===updated.id)
       ?customPalettes.map(palette=>palette.id===updated.id?updated:palette)
       :[...customPalettes,updated];
-    localStorage.setItem(paletteStorageKey,JSON.stringify(next));
-    customPalettes=next;
+    storePalettes(next);
     refreshPaletteOptions(updated.id);
     toast('Color guardado en '+updated.name);
   });

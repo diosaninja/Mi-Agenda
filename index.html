@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script src="sync.js" data-boton="si"></script>
+<script src="paletas.js"></script>
 <script>/* Portada: al abrir Mi Agenda se muestra el Dashboard (dashboard.html) */
 (function(){try{if(/[?&]biblioteca/.test(location.search))return;if(sessionStorage.getItem('ma-portada'))return;sessionStorage.setItem('ma-portada','1');
 var d=JSON.parse(localStorage.getItem('midashboard.v1')||'null');if(d&&d.settings&&d.settings.portada===false)return;location.replace('dashboard.html');}catch(e){}})();</script>
@@ -541,7 +542,22 @@ function spacingFor(type) { return type === 'lines-narrow' ? 30 : type === 'line
 
 const COVER_STYLES = [
   { id: 'leather', name: 'Cuero' }, { id: 'linen', name: 'Lino' }, { id: 'matte', name: 'Mate liso' },
-  { id: 'kraft', name: 'Kraft' }, { id: 'velvet', name: 'Terciopelo' }, { id: 'marble', name: 'Mármol' }, { id: 'canvas', name: 'Lona' }
+  { id: 'kraft', name: 'Kraft' }, { id: 'velvet', name: 'Terciopelo' }, { id: 'marble', name: 'Mármol' }, { id: 'canvas', name: 'Lona' },
+  { id: 'seigaiha', name: 'Olas japonesas' }, { id: 'sakura', name: 'Sakura' }, { id: 'topos', name: 'Lunares' },
+  { id: 'vichy', name: 'Cuadros vichy' }, { id: 'rayas', name: 'Rayas' }, { id: 'acuarela', name: 'Acuarela' }
+];
+const PATTERN_STYLES = ['seigaiha', 'sakura', 'topos', 'vichy', 'rayas', 'acuarela'];
+/* Portadas listas: aplican material, colores y diseño (el título no cambia) */
+const COVER_PRESETS = [
+  { name: 'Sakura', cover: { style: 'sakura', color: '#F6DDE2', color2: '#E8A0B4', titleColor: '#7A2E45', ringColor: '#D4A59A', layout: 'label' } },
+  { name: 'Olas índigo', cover: { style: 'seigaiha', color: '#2B3A55', color2: '#8FB3C2', titleColor: '#FFFDF8', ringColor: '#BFC3C7', layout: 'classic' } },
+  { name: 'Matcha', cover: { style: 'linen', color: '#A3B19B', titleColor: '#FFFDF8', ringColor: '#C9A25E', layout: 'frame' } },
+  { name: 'Vichy rosa', cover: { style: 'vichy', color: '#FBF3EE', color2: '#D9B5AE', titleColor: '#7A2E35', ringColor: '#D4A59A', layout: 'label' } },
+  { name: 'Lunares', cover: { style: 'topos', color: '#38332E', color2: '#F3EDE2', titleColor: '#F3EDE2', ringColor: '#C9A25E', layout: 'band' } },
+  { name: 'Acuarela', cover: { style: 'acuarela', color: '#FBF7EE', color2: '#B98A82', titleColor: '#5E5750', ringColor: '#D4A59A', layout: 'corner' } },
+  { name: 'Rayas marineras', cover: { style: 'rayas', color: '#F3EDE2', color2: '#2B3A55', titleColor: '#2B3A55', ringColor: '#BFC3C7', layout: 'label' } },
+  { name: 'Cuero burdeos', cover: { style: 'leather', color: '#7A2E35', titleColor: '#F3EDE2', ringColor: '#C9A25E', layout: 'frame' } },
+  { name: 'Kraft vintage', cover: { style: 'kraft', color: '#C8B08F', titleColor: '#38332E', ringColor: '#3A3632', layout: 'label' } }
 ];
 const COVER_LAYOUTS = [
   { id: 'classic', name: 'Clásica' }, { id: 'label', name: 'Etiqueta' }, { id: 'corner', name: 'Esquina' },
@@ -1025,6 +1041,11 @@ function drawCover(ctx, W, H, nb, onAsync) {
       ctx.globalAlpha = .25; ctx.fillStyle = ctx.createPattern(noiseCanvas(96, 'mar', true), 'repeat'); ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
       break;
     }
+    case 'seigaiha': case 'sakura': case 'topos': case 'vichy': case 'rayas': case 'acuarela': {
+      drawPattern(ctx, W, H, u, cv, R);
+      ctx.globalAlpha = .18; ctx.fillStyle = ctx.createPattern(noiseCanvas(64, 'pat', true), 'repeat'); ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
+      break;
+    }
     default: { // mate
       const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, 'rgba(255,255,255,.12)'); g.addColorStop(1, 'rgba(0,0,0,.08)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
       ctx.globalAlpha = .25; ctx.fillStyle = ctx.createPattern(noiseCanvas(64, 'mat', true), 'repeat'); ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
@@ -1088,6 +1109,62 @@ function drawCover(ctx, W, H, nb, onAsync) {
   }
   // brillo general
   const gl = ctx.createLinearGradient(0, 0, W, 0); gl.addColorStop(0, 'rgba(255,255,255,0)'); gl.addColorStop(.95, 'rgba(255,255,255,0)'); gl.addColorStop(1, 'rgba(0,0,0,.12)'); ctx.fillStyle = gl; ctx.fillRect(0, 0, W, H);
+  ctx.restore();
+}
+/* Estampados: usan el color de fondo y el «color del estampado» (cover.color2) */
+function drawPattern(ctx, W, H, u, cv, R) {
+  const c2 = cv.color2 || '#FFFDF8';
+  ctx.save();
+  switch (cv.style) {
+    case 'seigaiha': { // olas japonesas
+      const r = 22 * u; ctx.lineWidth = 1.3 * u; ctx.strokeStyle = c2;
+      for (let row = -1, y = 0; y < H + r * 2; row++, y = row * r * .5) {
+        const off = (row % 2) ? r : 0;
+        for (let x = -r * 2 + off; x < W + r * 2; x += r * 2) {
+          ctx.fillStyle = cv.color; ctx.beginPath(); ctx.arc(x, y, r, Math.PI, 0); ctx.fill();
+          for (let k = 1; k <= 4; k++) { ctx.beginPath(); ctx.arc(x, y, r * k / 4.3, Math.PI, 0); ctx.stroke(); }
+        }
+      }
+      break;
+    }
+    case 'sakura': { // flores de cerezo
+      const n = Math.round(W * H / (48 * u * 48 * u));
+      for (let i = 0; i < n; i++) {
+        const x = R() * W, y = R() * H, s = (5 + R() * 7) * u, a = R() * 6.3;
+        ctx.globalAlpha = .55 + R() * .45; ctx.fillStyle = c2;
+        for (let p = 0; p < 5; p++) { const t = a + p * Math.PI * 2 / 5; ctx.beginPath(); ctx.ellipse(x + Math.cos(t) * s * .55, y + Math.sin(t) * s * .55, s * .55, s * .36, t, 0, Math.PI * 2); ctx.fill(); }
+        ctx.globalAlpha = 1; ctx.fillStyle = shade(c2, -.35); ctx.beginPath(); ctx.arc(x, y, s * .18, 0, Math.PI * 2); ctx.fill();
+      }
+      break;
+    }
+    case 'topos': { // lunares
+      const g = 26 * u, r = 4.5 * u; ctx.fillStyle = c2;
+      for (let y = 0, row = 0; y < H + g; y += g / 2, row++) for (let x = (row % 2) * g / 2; x < W + g; x += g) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); }
+      break;
+    }
+    case 'vichy': { // cuadros vichy
+      const g = 18 * u; ctx.fillStyle = c2; ctx.globalAlpha = .45;
+      for (let x = 0; x < W; x += g * 2) ctx.fillRect(x, 0, g, H);
+      for (let y = 0; y < H; y += g * 2) ctx.fillRect(0, y, W, g);
+      ctx.globalAlpha = 1;
+      break;
+    }
+    case 'rayas': { // rayas marineras
+      const g = 16 * u; ctx.fillStyle = c2;
+      for (let y = g / 2; y < H; y += g * 1.6) ctx.fillRect(0, y, W, g * .55);
+      break;
+    }
+    case 'acuarela': { // manchas suaves de acuarela
+      const cols = [c2, shade(c2, .35), shade(c2, -.2)];
+      for (let i = 0; i < 14; i++) {
+        const x = R() * W, y = R() * H, r = (40 + R() * 90) * u; const col = cols[i % 3];
+        const g = ctx.createRadialGradient(x, y, 0, x, y, r); const [rr, gg, bb] = hexToRgb(col);
+        g.addColorStop(0, `rgba(${rr},${gg},${bb},.5)`); g.addColorStop(.7, `rgba(${rr},${gg},${bb},.22)`); g.addColorStop(1, `rgba(${rr},${gg},${bb},0)`);
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+      }
+      break;
+    }
+  }
   ctx.restore();
 }
 function mixKraft(c) { const [r, g, b] = hexToRgb(c); const k = [178, 142, 98]; return '#' + [r, g, b].map((v, i) => Math.round(v * .35 + k[i] * .65).toString(16).padStart(2, '0')).join(''); }
@@ -1430,6 +1507,7 @@ function openToolSettings(id, anchor) {
       pop.append(el('h4', {}, 'Color'));
       pop.append(colorGrid(id === 'highlighter' ? HL_PALETTE : PALETTE, ts.color, c => { ts.color = c; savePrefs(); buildToolbar(); }));
       pop.append(customColorRow(ts.color, c => { ts.color = c; savePrefs(); buildToolbar(); }));
+      pop.append(palettesBlock(ts.color, c => { ts.color = c; savePrefs(); buildToolbar(); }) || '');
     } else if (id === 'eraser') {
       pop.append(el('div', { class: 'seg' }, ...[['partial', 'Borrado parcial'], ['stroke', 'Trazo completo']].map(([m, n]) => el('button', { class: ts.mode === m ? 'on' : '', onclick: e => { ts.mode = m; savePrefs(); $$('button', e.target.parentNode).forEach(b => b.classList.toggle('on', b === e.target)); buildToolbar(); } }, n))));
       pop.append(slider('Tamaño', 6, 90, 1, ts.size, v => Math.round(v), v => { ts.size = v; savePrefs(); }));
@@ -1438,6 +1516,20 @@ function openToolSettings(id, anchor) {
     } else if (id === 'text') { buildTextPanel(pop); }
     else if (id === 'lasso') { pop.append(el('p', {}, 'Rodea trazos, textos o imágenes para seleccionarlos. Toca un elemento para seleccionarlo directamente. Después puedes moverlo, cambiar su tamaño (esquinas), girarlo (asa superior), copiarlo, duplicarlo o eliminarlo.')); }
   }, { width: id === 'text' ? 360 : 330 });
+}
+/* Paletas compartidas (Colorear, Lettering, Mi Libreta, Diario…) */
+function palettesBlock(cur, on) {
+  if (!window.Paletas) return null;
+  const box = el('div', {}, el('h4', {}, 'Mis paletas'));
+  const pals = Paletas.list();
+  if (!pals.length) box.append(el('p', { style: { fontSize: '12px', color: 'var(--stone)', margin: '0 0 6px' } }, 'Crea paletas y úsalas aquí y en tus otras apps.'));
+  pals.forEach(p => {
+    box.append(el('div', { class: 'row between', style: { marginTop: '8px' } }, el('span', { style: { fontSize: '13px', color: 'var(--ink-2)' } }, p.name),
+      el('button', { class: 'btn small', title: 'Poner estos colores en la barra', onclick: () => { prefs.favColors = p.colors.map(c => c.hex).slice(0, 12); savePrefs(); buildToolbar(); closePopover(); toast('Favoritos: paleta «' + p.name + '»'); } }, '★ A la barra')));
+    box.append(colorGrid(p.colors.map(c => c.hex), cur, on));
+  });
+  box.append(el('button', { class: 'btn small', style: { marginTop: '10px' }, onclick: () => { closePopover(); Paletas.openCreator({ base: /^#[0-9a-f]{6}$/i.test(cur) ? cur : null, onSave: p => toast('Paleta «' + p.name + '» guardada en todas tus apps') }); } }, '🎨 Creador de paletas'));
+  return box;
 }
 function colorGrid(list, cur, on) {
   const g = el('div', { class: 'swatches' });
@@ -1459,6 +1551,7 @@ function openColorPopover(anchor, cur, on, hl) {
     drawFav(); pop.append(fav, el('p', { style: { fontSize: '12px', color: 'var(--stone)', margin: '6px 0 0' } }, 'Mantén pulsado un favorito para quitarlo.'));
     pop.append(el('h4', {}, 'Paleta'), colorGrid(hl ? HL_PALETTE.concat(PALETTE.slice(0, 8)) : PALETTE, cur, c => { on(c); }));
     pop.append(customColorRow(cur, on));
+    pop.append(palettesBlock(cur, on) || '');
   });
 }
 
@@ -1898,7 +1991,7 @@ function buildTextPanel(pop) {
   const al = el('div', { class: 'seg' });
   [['left', 'Izq.'], ['center', 'Centro'], ['right', 'Der.']].forEach(([k, n]) => al.append(el('button', { class: ts.align === k ? 'on' : '', onclick: e => { $$('button', al).forEach(b => b.classList.remove('on')); e.currentTarget.classList.add('on'); applyTextProps({ align: k }); } }, n)));
   pop.append(el('div', { class: 'row', style: { gap: '10px' } }, st, al));
-  pop.append(el('h4', {}, 'Color'), colorGrid(PALETTE, ts.color, c => applyTextProps({ color: c })), customColorRow(ts.color, c => applyTextProps({ color: c })));
+  pop.append(el('h4', {}, 'Color'), colorGrid(PALETTE, ts.color, c => applyTextProps({ color: c })), customColorRow(ts.color, c => applyTextProps({ color: c })), palettesBlock(ts.color, c => applyTextProps({ color: c })) || '');
   pop.append(el('p', { style: { fontSize: '12px', color: 'var(--stone)', marginTop: '12px' } }, 'Consejo: dentro de un cuadro de texto puedes escribir a mano con el Apple Pencil y iPadOS (Escritura a mano / Scribble) lo convierte en texto.'));
 }
 
@@ -2244,11 +2337,28 @@ function openCoverEditor(nb, after) {
     const t = el('input', { class: 'txt', value: draft.title, placeholder: 'Título', oninput: e => { draft.title = e.target.value; redraw(); } });
     const st = el('input', { class: 'txt', value: draft.subtitle || '', placeholder: 'Subtítulo (opcional)', oninput: e => { draft.subtitle = e.target.value; redraw(); } });
     ctr.append(el('h4', {}, 'Título y subtítulo'), t, el('div', { style: { height: '8px' } }), st);
-    ctr.append(el('h4', {}, 'Material'), chips(COVER_STYLES, 'style'));
+    ctr.append(el('h4', {}, 'Portadas listas'));
+    const pr = el('div', { class: 'chips' }); COVER_PRESETS.forEach(p => pr.append(el('button', { onclick: () => { Object.assign(draft.cover, p.cover); if (draft.cover.layout === 'photo' && !draft.cover.image) draft.cover.layout = 'classic'; b.innerHTML = ''; body(b); } }, p.name))); ctr.append(pr);
+    ctr.append(el('h4', {}, 'Material y estampados'), chips(COVER_STYLES, 'style'));
     ctr.append(el('h4', {}, 'Diseño'), chips(COVER_LAYOUTS, 'layout'));
     ctr.append(el('h4', {}, 'Color'));
     const cc = el('div', { class: 'row' }); COVER_COLORS.forEach(c => cc.append(el('button', { class: 'sw' + (draft.cover.color === c ? ' on' : ''), style: { background: c }, onclick: e => { draft.cover.color = c; $$('.sw', cc).forEach(x => x.classList.remove('on')); e.currentTarget.classList.add('on'); redraw(); } })));
     cc.append(el('input', { type: 'color', value: draft.cover.color, oninput: e => { draft.cover.color = e.target.value; redraw(); } })); ctr.append(cc);
+    ctr.append(el('h4', {}, 'Color del estampado'), el('p', { style: { fontSize: '12px', color: 'var(--stone)', margin: '0 0 6px' } }, 'Para Olas japonesas, Sakura, Lunares, Cuadros, Rayas y Acuarela.'));
+    const c2 = el('div', { class: 'row' }); ['#FFFDF8', '#F3EDE2', '#E8A0B4', '#D9B5AE', '#8FB3C2', '#A3B19B', '#C9A25E', '#2B3A55', '#38332E'].forEach(c => c2.append(el('button', { class: 'sw' + ((draft.cover.color2 || '#FFFDF8') === c ? ' on' : ''), style: { background: c }, onclick: e => { draft.cover.color2 = c; if (!PATTERN_STYLES.includes(draft.cover.style)) toast('Elige un estampado para ver este color'); $$('.sw', c2).forEach(x => x.classList.remove('on')); e.currentTarget.classList.add('on'); redraw(); } })));
+    c2.append(el('input', { type: 'color', value: draft.cover.color2 || '#FFFDF8', oninput: e => { draft.cover.color2 = e.target.value; redraw(); } })); ctr.append(c2);
+    if (window.Paletas) {
+      let target = 'color';
+      ctr.append(el('h4', {}, 'Colores de mis paletas'));
+      const seg = el('div', { class: 'chips' });
+      [['color', 'Fondo'], ['color2', 'Estampado'], ['titleColor', 'Título'], ['ringColor', 'Anillas']].forEach(([k, n]) => seg.append(el('button', { class: k === target ? 'on' : '', onclick: e => { target = k; $$('button', seg).forEach(x => x.classList.remove('on')); e.currentTarget.classList.add('on'); } }, n)));
+      ctr.append(el('p', { style: { fontSize: '12px', color: 'var(--stone)', margin: '0 0 6px' } }, 'Elige dónde poner el color y toca uno de tus paletas.'), seg);
+      const pals = Paletas.list();
+      if (!pals.length) ctr.append(el('p', { style: { fontSize: '13px', color: 'var(--stone)' } }, 'Aún no tienes paletas propias.'));
+      pals.forEach(p => { const row = el('div', { class: 'row', style: { flexWrap: 'wrap', gap: '6px', margin: '8px 0' } }, el('span', { style: { fontSize: '13px', width: '100%', color: 'var(--ink-2)' } }, p.name));
+        p.colors.forEach(c => row.append(el('button', { class: 'sw', title: c.name || c.hex, style: { background: c.hex }, onclick: () => { draft.cover[target] = c.hex; if (target === 'ringColor') draft.rings = true; redraw(); } }))); ctr.append(row); });
+      ctr.append(el('button', { class: 'btn small', onclick: () => Paletas.openCreator({ base: draft.cover.color, onSave: () => { b.innerHTML = ''; body(b); toast('Paleta guardada en todas tus apps'); } }) }, '🎨 Creador de paletas'));
+    }
     ctr.append(el('h4', {}, 'Tipografía del título'));
     const fs = el('select', { class: 'txt', onchange: e => { draft.cover.titleFont = e.target.value; ensureFont(e.target.value, true).then(redraw); redraw(); } });
     allFontNames().forEach(n => fs.append(el('option', { value: n, selected: n === draft.cover.titleFont }, n))); ctr.append(fs);
@@ -2461,7 +2571,7 @@ async function renderLibrary() {
 }
 function notebookCard(nb, w) {
   const wrap = el('div', { class: 'cover-wrap' + (nb.orientation === 'landscape' ? ' land' : '') }, coverCanvas(nb, w));
-  wrap.onclick = () => openNotebook(nb.id);
+  attachLongPress(wrap, () => openCoverEditor(nb, () => renderLibrary()), () => openNotebook(nb.id)); wrap.title = 'Toca para abrir · mantén pulsado para cambiar la portada';
   const more = el('button', { class: 'more', title: 'Opciones', html: '<svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" fill="none" stroke-width="2"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>', onclick: e => { e.stopPropagation(); notebookMenu(e.currentTarget, nb); } });
   return el('div', { class: 'card' }, wrap, el('div', { class: 'card-meta' }, el('div', { class: 't' }, el('b', {}, nb.title), el('span', {}, fmtDate(nb.updated))), more));
 }
