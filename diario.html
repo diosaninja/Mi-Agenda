@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
+<script src="paletas.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -911,7 +912,10 @@ function insertarTexto(t){
 }
 
 /* --- barra de herramientas --- */
-function coloresPaleta(){if(paletaSel==='base')return COLORES_BASE;const p=ajustes.paletas.find(x=>x.id===paletaSel);return p?p.colores:COLORES_BASE}
+// Paletas compartidas con Colorear, Lettering y Mi Libreta (paletas.js)
+function misPaletas(){return window.Paletas?Paletas.list().map(p=>({id:p.id,nombre:p.name,colores:p.colors.map(c=>c.hex)})):ajustes.paletas}
+function migrarPaletas(){if(window.Paletas&&ajustes.paletas&&ajustes.paletas.length)Paletas.migrate('diario',ajustes.paletas.map(p=>({id:p.id,name:p.nombre,colors:p.colores})))}
+function coloresPaleta(){if(paletaSel==='base')return COLORES_BASE;const p=misPaletas().find(x=>x.id===paletaSel);return p&&p.colores.length?p.colores:COLORES_BASE}
 function pintarBarra(){
  const b=$('#barra');
  let h='';
@@ -926,7 +930,7 @@ function pintarBarra(){
  h+='<span class="sep"></span><div class="colores">';
  coloresPaleta().forEach(c=>h+=`<button class="color ${c===color?'on':''}" data-c="${c}" style="background:${c}"></button>`);
  h+=`</div><input type="color" class="selector-color" id="colorLibre" value="${color}" title="Otro color">`;
- h+=`<select id="selPaleta"><option value="base">Paleta básica</option>${ajustes.paletas.map(p=>`<option value="${p.id}" ${p.id===paletaSel?'selected':''}>${esc(p.nombre)}</option>`).join('')}</select>`;
+ h+=`<select id="selPaleta"><option value="base">Paleta básica</option>${misPaletas().map(p=>`<option value="${p.id}" ${p.id===paletaSel?'selected':''}>${esc(p.nombre)}</option>`).join('')}</select>`;
  h+='<span class="sep"></span>';
  h+=`<button class="herr" data-x="deshacer" title="Deshacer">↶</button><button class="herr" data-x="rehacer" title="Rehacer">↷</button>`;
  h+='<span class="sep"></span>';
@@ -1366,18 +1370,21 @@ $('#ajPapel').onchange=e=>{ajustes.papel=e.target.value;guardarAjustes()};
 $('#ajFuente').onchange=e=>{ajustes.fuente=e.target.value;guardarAjustes()};
 $('#ajLapiz').onclick=()=>{DISP.soloLapiz=!DISP.soloLapiz;guardarDisp();pintarAjustes()};
 function pintarPaletas(){
- const c=$('#ajPaletas');
- if(!ajustes.paletas.length){c.innerHTML='<div class="vacio">Crea paletas con tus colores favoritos (pastel, otoño, japonesa…).</div>';return}
- c.innerHTML=ajustes.paletas.map(p=>`<div style="margin-bottom:12px"><div class="fila" style="justify-content:space-between"><b>${esc(p.nombre)}</b><button class="chip" data-borrar="${p.id}">🗑️</button></div>
+ const c=$('#ajPaletas'),l=misPaletas();
+ const cre=window.Paletas?'<div class="fila" style="margin-bottom:10px"><button class="btn" data-creador="1">🎨 Creador de paletas</button><span class="sub">Las mismas paletas que en Colorear, Lettering y Mi Libreta</span></div>':'';
+ if(!l.length){c.innerHTML=cre+'<div class="vacio">Crea paletas con tus colores favoritos (pastel, otoño, japonesa…).</div>';return}
+ c.innerHTML=cre+l.map(p=>`<div style="margin-bottom:12px"><div class="fila" style="justify-content:space-between"><b>${esc(p.nombre)}</b><button class="chip" data-borrar="${p.id}">🗑️</button></div>
   <div class="fila" style="margin-top:6px">${p.colores.map((col,i)=>`<button class="color" style="background:${col}" data-p="${p.id}" data-i="${i}" title="Tocar para quitar"></button>`).join('')}
   <label class="chip">＋ Color<input type="color" class="oculto" data-anadir="${p.id}"></label></div></div>`).join('');
 }
 $('#ajPaletas').addEventListener('click',e=>{
- const b=e.target.closest('[data-borrar]');if(b){if(confirm('¿Borrar esta paleta?')){ajustes.paletas=ajustes.paletas.filter(p=>p.id!==b.dataset.borrar);if(paletaSel===b.dataset.borrar)paletaSel='base';guardarAjustes();pintarPaletas()}return}
- const c=e.target.closest('.color[data-p]');if(c){const p=ajustes.paletas.find(x=>x.id===c.dataset.p);p.colores.splice(Number(c.dataset.i),1);guardarAjustes();pintarPaletas()}
+ if(e.target.closest('[data-creador]')){Paletas.openCreator({base:color,onSave:p=>{paletaSel=p.id;pintarPaletas();aviso('🎨 Paleta «'+p.name+'» guardada en todas tus apps')}});return}
+ const b=e.target.closest('[data-borrar]');if(b){if(confirm('¿Borrar esta paleta? Desaparece también de Colorear, Lettering y Mi Libreta.')){const id=b.dataset.borrar;if(window.Paletas)Paletas.remove(id);else{ajustes.paletas=ajustes.paletas.filter(p=>p.id!==id);guardarAjustes()}if(paletaSel===id)paletaSel='base';pintarPaletas()}return}
+ const c=e.target.closest('.color[data-p]');if(c){if(window.Paletas){const p=Paletas.get(c.dataset.p);if(p){p.colors.splice(Number(c.dataset.i),1);Paletas.upsert(p)}}else{const p=ajustes.paletas.find(x=>x.id===c.dataset.p);p.colores.splice(Number(c.dataset.i),1);guardarAjustes()}pintarPaletas()}
 });
-$('#ajPaletas').addEventListener('change',e=>{const id=e.target.dataset.anadir;if(!id)return;const p=ajustes.paletas.find(x=>x.id===id);p.colores.push(e.target.value);guardarAjustes();pintarPaletas()});
-$('#ajPalNueva').onclick=()=>{const n=$('#ajPalNombre').value.trim();if(!n){aviso('Ponle un nombre');return}ajustes.paletas.push({id:'p'+uid(),nombre:n,colores:[]});$('#ajPalNombre').value='';guardarAjustes();pintarPaletas()};
+$('#ajPaletas').addEventListener('change',e=>{const id=e.target.dataset.anadir;if(!id)return;if(window.Paletas){const p=Paletas.get(id);if(p){p.colors.push({hex:e.target.value});Paletas.upsert(p)}}else{const p=ajustes.paletas.find(x=>x.id===id);p.colores.push(e.target.value);guardarAjustes()}pintarPaletas()});
+$('#ajPalNueva').onclick=()=>{const n=$('#ajPalNombre').value.trim();if(!n){aviso('Ponle un nombre');return}if(window.Paletas)Paletas.upsert({name:n,colors:[color]});else{ajustes.paletas.push({id:'p'+uid(),nombre:n,colores:[]});guardarAjustes()}$('#ajPalNombre').value='';pintarPaletas()};
+if(window.Paletas)Paletas.onChange(()=>{try{pintarPaletas()}catch(e){}try{if($('#barra').innerHTML)pintarBarra()}catch(e){}});
 $('#syGuardar').onclick=()=>{
  Sync.cfg={owner:$('#syUsuario').value.trim()||'diosaninja',repo:$('#syRepo').value.trim()||'mi-agenda-datos',token:$('#syToken').value.trim()};
  localStorage.setItem('diario_sync',JSON.stringify(Sync.cfg));
@@ -1408,7 +1415,7 @@ $('#bkImportar').onchange=async e=>{
 async function fusionar(o,local){
  let cambio=false;
  for(const e of o.entradas||[]){const l=entradas.get(e.fecha);if(!l||(e.updatedAt||0)>(l.updatedAt||0)){await guardarEntrada(e);cambio=true}}
- if(o.ajustes&&(o.ajustes.updatedAt||0)>(ajustes.updatedAt||0)){ajustes=o.ajustes;await BD.poner('meta',{k:'ajustes',v:ajustes});cambio=true}
+ if(o.ajustes&&(o.ajustes.updatedAt||0)>(ajustes.updatedAt||0)){ajustes=o.ajustes;await BD.poner('meta',{k:'ajustes',v:ajustes});migrarPaletas();cambio=true}
  return cambio;
 }
 
@@ -1502,6 +1509,7 @@ async function arrancarApp(){
  try{await BD.abrir()}catch(e){alert('No se pudo abrir el almacenamiento del diario: '+e.message);return}
  for(const e of await BD.todo('entradas'))entradas.set(e.fecha,e);
  const aj=await BD.leer('meta','ajustes');if(aj)ajustes=aj.v;
+ migrarPaletas();
  if(!Sync.ok()){const d=Sync.detectar();if(d){Sync.cfg={owner:d.owner||'diosaninja',repo:d.repo||'mi-agenda-datos',token:d.token};localStorage.setItem('diario_sync',JSON.stringify(Sync.cfg))}}
  if(Sync.ok())estadoSync('');
  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});

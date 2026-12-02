@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<script src="sync.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -130,6 +131,7 @@ select{padding:8px 10px;border-radius:10px;border:1px solid var(--line);backgrou
 .help li{margin:6px 0;line-height:1.35}
 @media (max-width:700px){#titleBtn,.logo,.hidesm{display:none}#toolopts,#selbar{max-width:calc(100vw - 24px);bottom:calc(8px + env(safe-area-inset-bottom))}#tools,#colors{top:calc(50% - 20px)}}
 </style>
+<script src="paletas.js"></script>
 <script src="tiempo.js" data-area="caligrafia" data-app="lettering"></script>
 </head>
 <body>
@@ -248,9 +250,12 @@ let settings=Object.assign({},DEFAULT_SETTINGS,LS.get('lt-settings',{}));
 // v2: trazo más ligero (menos suavizado por defecto y presión más sensible)
 if(settings.v!==2){const old={brush:.45,fude:.4,marker:.3,nib:.35},nw={brush:.2,fude:.2,marker:.2,nib:.2};for(const k in old){const t=settings.tools&&settings.tools[k];if(t&&t.sm!=null&&Math.abs(t.sm-old[k])<.001)t.sm=nw[k]}if(!settings.pressure)settings.pressure='ligera';settings.v=2;try{localStorage.setItem('lt-settings',JSON.stringify(settings))}catch(e){}}
 const PRESS={ligera:2,normal:1.5,firme:1.1};
+// Las paletas originales viven en Lettering; las tuyas, en el almacén común (paletas.js) que comparten Colorear, Mi Libreta y Lettering
+const DEF_IDS=new Set(defaultPalettes().map(p=>p.id));
 let palettes=LS.get('lt-palettes',null)||defaultPalettes();
+if(window.Paletas){Paletas.migrate('lettering',palettes.filter(p=>!DEF_IDS.has(p.id)));palettes=palettes.filter(p=>DEF_IDS.has(p.id)).concat(Paletas.list())}
 const saveSettings=()=>LS.set('lt-settings',settings);
-const savePalettes=()=>LS.set('lt-palettes',palettes);
+const savePalettes=()=>{if(window.Paletas){LS.set('lt-palettes',palettes.filter(p=>DEF_IDS.has(p.id)));Paletas.setAll(palettes.filter(p=>!DEF_IDS.has(p.id)))}else LS.set('lt-palettes',palettes)};
 function ts(id=settings.tool){const d=TOOL_DEFS[id];if(!settings.tools[id])settings.tools[id]={};const t=settings.tools[id];
  if(d.size&&t.size==null)t.size=d.size[2];if(d.op!=null&&t.op==null)t.op=d.op;if(d.sm!=null&&t.sm==null)t.sm=d.sm;
  if(d.tip&&!t.tip)t.tip=d.tip;if(d.angle!=null&&t.angle==null)t.angle=d.angle;if(d.mode&&!t.mode)t.mode=d.mode;return t}
@@ -773,9 +778,10 @@ function popPalette(el){
   <div class="sub">Paletas</div><div class="chips" id="palChips">${palettes.map(x=>`<button class="chip ${x.id===p.id?'on':''}" data-id="${x.id}">${esc(x.name)}</button>`).join('')}</div>
   <div class="sub">${esc(p.name)} · ${p.colors.length} colores</div>
   <div class="swgrid ${named?'named':''} ${palEdit?'editing':''}" id="swg">${p.colors.map((c,i)=>`<div><button class="sw ${c.hex===settings.color?'on':''}" data-i="${i}" style="background:${c.hex}"></button>${named?`<div class="swn">${esc(c.name||c.hex)}</div>`:''}</div>`).join('')}</div>
-  <div class="btns"><button class="b pri" data-a="add">+ Color actual</button><button class="b" data-a="edit">${palEdit?'Hecho':'Quitar colores'}</button><button class="b" data-a="new">Nueva paleta</button><button class="b" data-a="ren">Renombrar</button><button class="b danger" data-a="del">Borrar paleta</button></div>
+  <div class="btns"><button class="b pri" data-a="creator">🎨 Creador de paletas</button>${window.Paletas&&!DEF_IDS.has(p.id)?'<button class="b" data-a="cedit">Editar en el creador</button>':''}</div>
+  <div class="btns"><button class="b" data-a="add">+ Color actual</button><button class="b" data-a="edit">${palEdit?'Hecho':'Quitar colores'}</button><button class="b" data-a="new">Nueva paleta</button><button class="b" data-a="ren">Renombrar</button><button class="b danger" data-a="del">Borrar paleta</button></div>
   <div class="btns"><button class="b" data-a="exp">⬆︎ Exportar paletas</button><button class="b" data-a="imp">⬇︎ Importar</button><button class="b" data-a="reset">Restaurar originales</button></div>
-  <p class="cname">Importar acepta archivos .json de paletas (también los de tu app Colorear).</p>`;
+  <p class="cname">Las paletas que crees aquí aparecen también en Colorear y en Mi Libreta.</p>`;
  const pick=el.querySelector('#cPick'),hexI=el.querySelector('#cHex');
  const live=h=>{settings.color=h;saveSettings();pick.parentNode.style.background=h;hexI.value=h.toUpperCase();el.querySelector('#cName').textContent=colorName(h);el.querySelector('#gPrev').style.background=`linear-gradient(90deg,${h},${settings.color2})`;renderColorStrip();renderToolOpts()};
  pick.oninput=()=>live(pick.value);
@@ -787,6 +793,8 @@ function popPalette(el){
  el.querySelector('#swg').onclick=e=>{const b=e.target.closest('.sw');if(!b)return;const i=+b.dataset.i;if(palEdit){p.colors.splice(i,1);savePalettes()}else{setColor(p.colors[i].hex);if(p.colors[i].name)toast(p.colors[i].name)}renderColorStrip();popPalette(el)};
  el.querySelectorAll('.btns').forEach(bx=>bx.onclick=e=>{const a=e.target.dataset.a;if(!a)return;
   if(a==='add'){if(p.colors.some(c=>c.hex===settings.color)){toast('Ese color ya está en la paleta');return}let name='';if(named)name=(prompt('Nombre del color (opcional)','')||'').trim();p.colors.push(name?{hex:settings.color,name}:{hex:settings.color});savePalettes();toast('Color añadido a «'+p.name+'»')}
+  if(a==='creator'||a==='cedit'){if(!window.Paletas){toast('Falta el archivo paletas.js');return}
+   Paletas.openCreator({base:settings.color,dark:!!settings.dark,edit:a==='cedit'?p:null,onSave:np=>{settings.palette=np.id;saveSettings();palEdit=false;renderColorStrip();openPop('palette',true);toast('Paleta guardada en todas tus apps')}});return}
   if(a==='edit')palEdit=!palEdit;
   if(a==='new'){const n=prompt('Nombre de la nueva paleta','Mi paleta');if(!n||!n.trim())return;const np={id:uid(),name:n.trim().slice(0,30),colors:[{hex:settings.color}]};palettes.push(np);settings.palette=np.id;saveSettings();savePalettes();toast('Paleta creada con el color actual')}
   if(a==='ren'){const n=prompt('Nuevo nombre',p.name);if(n&&n.trim()){p.name=n.trim().slice(0,30);savePalettes()}}
@@ -811,6 +819,7 @@ function parsePalettes(text,fname){
  try{walk(JSON.parse(text),null,0)}catch(e){const hx=text.match(/#[0-9a-fA-F]{6}\b/g);if(hx)out.push({name:fname,colors:[...new Set(hx.map(normHex))].map(h=>({hex:h}))})}
  return out.filter(p=>p.colors.length).map(p=>({id:uid(),name:String(p.name).slice(0,30),colors:p.colors}));
 }
+if(window.Paletas)Paletas.onChange(l=>{palettes=palettes.filter(p=>DEF_IDS.has(p.id)).concat(l);if(!palettes.some(p=>p.id===settings.palette)){settings.palette=palettes[0].id;saveSettings()}renderColorStrip();if(popName==='palette')openPop('palette',true)});
 $('#filePal').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const fr=new FileReader();fr.onload=()=>{const list=parsePalettes(String(fr.result),f.name.replace(/\.\w+$/,''));if(!list.length){toast('No encontré colores en ese archivo');return}
  for(const p of list){if(palettes.some(x=>x.name===p.name))p.name+=' (imp.)';palettes.push(p)}savePalettes();settings.palette=list[0].id;saveSettings();renderColorStrip();if(popName==='palette')openPop('palette',true);toast(list.length+' paleta(s) importada(s)')};fr.readAsText(f)};
 
