@@ -218,6 +218,16 @@ mark{background:#fde7ee;border-radius:3px}
   .volver{font-size:13px;padding:6px 8px}
   .teclado{grid-template-columns:repeat(3,70px)}.teclado button{height:70px}
 }
+
+/* mini reproductor */
+#repro{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:80;max-width:560px;margin:0 auto;background:var(--hoja);border:1px solid var(--linea);border-radius:18px;box-shadow:0 10px 30px rgba(60,40,60,.18);overflow:hidden;display:none}
+#repro.ver{display:block}
+#repro .rb{display:flex;align-items:center;gap:8px;padding:8px 10px}
+#repro .rb b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14.5px}
+#repro .rb a,#repro .rb button{border:1px solid var(--linea);background:#fff;border-radius:12px;padding:6px 10px;font-size:13px;color:var(--tinta);text-decoration:none;white-space:nowrap}
+#repro .rs{height:var(--rh,200px);background:#111}
+#repro.min .rs{height:0}
+#repro iframe{width:100%;height:100%;border:0;display:block}
 </style>
 </head>
 <body>
@@ -791,7 +801,7 @@ function pintarInicio(){
  $('#rachaNum').textContent=n+(n===1?' día':' días');
  $('#rachaTxt').textContent=`${total} ${total===1?'día escrito':'días escritos'} en total`;
  const eh=entradas.get(hk);
- $('#cancionHoy').innerHTML=eh&&viva(eh)&&eh.cancion&&eh.cancion.url?`<b>${esc(eh.cancion.titulo||'Mi canción')}</b><br><a href="${esc(eh.cancion.url)}" target="_blank" rel="noopener">▶️ Escuchar</a>`:'Todavía no has elegido canción.';
+ $('#cancionHoy').innerHTML=eh&&viva(eh)&&eh.cancion&&eh.cancion.url?`<b>${esc(eh.cancion.titulo||'Mi canción')}</b><br><a href="${esc(eh.cancion.url)}" data-play data-t="${esc(eh.cancion.titulo||'')}" target="_blank" rel="noopener">▶️ Escuchar</a>`:'Todavía no has elegido canción.';
  // ancladas
  const an=[...entradas.values()].filter(e=>viva(e)&&e.anclado).sort((a,b)=>b.fecha.localeCompare(a.fecha));
  const ca=$('#ancladas');ca.innerHTML='';
@@ -1187,7 +1197,46 @@ function abrirStickers(){
 function pintarCancion(){$('#canTitulo').value=act.cancion.titulo||'';$('#canUrl').value=act.cancion.url||''}
 $('#canTitulo').oninput=e=>{act.cancion.titulo=e.target.value;tocar()};
 $('#canUrl').oninput=e=>{act.cancion.url=e.target.value.trim();tocar()};
-$('#canAbrir').onclick=()=>{const u=act.cancion.url;if(/^https?:\/\//.test(u))window.open(u,'_blank','noopener');else aviso('Pega primero un enlace')};
+
+/* --- reproducir dentro del Diario (YouTube y Apple Music) --- */
+function urlEmbed(raw){
+ let u;try{u=new URL(String(raw||'').trim())}catch(e){return null}
+ const h=u.hostname.replace(/^www\.|^m\.|^music\.(?=youtube)/,'');
+ if(/(^|\.)youtube\.com$|^youtu\.be$|^youtube-nocookie\.com$/.test(h)){
+  let v=u.searchParams.get('v');const list=u.searchParams.get('list');
+  if(h==='youtu.be')v=u.pathname.slice(1).split('/')[0];
+  const m=u.pathname.match(/\/(shorts|embed|live|v)\/([\w-]{6,})/);if(m)v=m[2];
+  const q='autoplay=1&playsinline=1&rel=0';
+  if(v)return{src:'https://www.youtube-nocookie.com/embed/'+v+'?'+q+(list?'&list='+list:''),h:200,pf:'YouTube'};
+  if(list)return{src:'https://www.youtube-nocookie.com/embed/videoseries?list='+list+'&'+q,h:200,pf:'YouTube'};
+  return null;
+ }
+ if(/(^|\.)music\.apple\.com$|itunes\.apple\.com$/.test(h)){
+  const p=u.pathname.split('/').filter(Boolean);const i=u.searchParams.get('i');
+  const cancion=i||p[1]==='song';
+  return{src:'https://embed.music.apple.com'+u.pathname+(i?'?i='+i:''),h:cancion?175:450,pf:'Apple Music'};
+ }
+ return null;
+}
+function reproducir(titulo,url){
+ if(!/^https?:\/\//.test(url||'')){aviso('Pega primero un enlace');return}
+ const e=urlEmbed(url);
+ if(!e){window.open(url,'_blank','noopener');return}
+ const r=$('#repro');r.classList.add('ver');r.classList.remove('min');$('#rMin').textContent='▾';
+ r.style.setProperty('--rh',Math.min(e.h,Math.round(innerHeight*.5))+'px');
+ $('#rTit').textContent=titulo||'Mi canción';
+ $('#rAbrir').href=url;$('#rAbrir').textContent='Abrir en '+e.pf+' ↗';
+ const st=$('#rStage');st.innerHTML='';
+ const f=document.createElement('iframe');f.src=e.src;
+ f.setAttribute('allow','autoplay *; encrypted-media *; fullscreen *; clipboard-write');
+ f.setAttribute('sandbox','allow-forms allow-popups allow-same-origin allow-scripts allow-storage-access-by-user-activation allow-top-navigation-by-user-activation allow-presentation');
+ f.setAttribute('referrerpolicy','strict-origin-when-cross-origin');
+ st.appendChild(f);
+}
+$('#rCerrar').onclick=()=>{$('#repro').classList.remove('ver');$('#rStage').innerHTML=''};
+$('#rMin').onclick=()=>{const r=$('#repro');r.classList.toggle('min');$('#rMin').textContent=r.classList.contains('min')?'▴':'▾'};
+document.addEventListener('click',ev=>{const a=ev.target.closest('a[data-play]');if(!a)return;ev.preventDefault();reproducir(a.dataset.t,a.getAttribute('href'))});
+$('#canAbrir').onclick=()=>reproducir(act.cancion.titulo,act.cancion.url);
 function cancionesMiMusica(){
  const out=[],vistos=new Set();
  const recorrer=o=>{if(Array.isArray(o)){o.forEach(recorrer);return}if(!o||typeof o!=='object')return;
@@ -1277,7 +1326,7 @@ function cancionesMes(){const y=plMes.getFullYear(),m=plMes.getMonth();return[..
 function pintarPlaylist(){
  $('#plTitulo').textContent='🎵 '+cap(plMes.toLocaleDateString('es-ES',{month:'long',year:'numeric'}));
  const l=cancionesMes();
- $('#plLista').innerHTML=l.length?l.map(e=>`<div class="cancion"><span style="font-size:22px">${e.privada?'🔒':(animo(e.animo)?.e||'🎵')}</span><div class="n"><b>${esc(e.cancion.titulo||dominio(e.cancion.url))}</b><span class="sub">${fechaCorta(e.fecha)}</span></div><a class="chip" href="${esc(e.cancion.url)}" target="_blank" rel="noopener">▶️</a></div>`).join(''):'<div class="vacio">Este mes todavía no hay canciones. Añade la «canción del día» al escribir.</div>';
+ $('#plLista').innerHTML=l.length?l.map(e=>`<div class="cancion"><span style="font-size:22px">${e.privada?'🔒':(animo(e.animo)?.e||'🎵')}</span><div class="n"><b>${esc(e.cancion.titulo||dominio(e.cancion.url))}</b><span class="sub">${fechaCorta(e.fecha)}</span></div><a class="chip" href="${esc(e.cancion.url)}" data-play data-t="${esc(e.cancion.titulo||'')}" target="_blank" rel="noopener">▶️</a></div>`).join(''):'<div class="vacio">Este mes todavía no hay canciones. Añade la «canción del día» al escribir.</div>';
 }
 $('#plAnt').onclick=()=>{plMes.setMonth(plMes.getMonth()-1);pintarPlaylist()};
 $('#plSig').onclick=()=>{plMes.setMonth(plMes.getMonth()+1);pintarPlaylist()};
@@ -1517,5 +1566,6 @@ async function arrancarApp(){
  else{Cand.mostrar('abrir');setTimeout(()=>Cand.bio(true),400)}
 })();
 </script>
+<div id="repro"><div class="rb"><span>🎵</span><b id="rTit"></b><button id="rMin">▾</button><a id="rAbrir" target="_blank" rel="noopener">Abrir ↗</a><button id="rCerrar">✕</button></div><div class="rs" id="rStage"></div></div>
 </body>
 </html>

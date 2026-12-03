@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script src="sync.js" data-boton="si"></script>
+<script src="reproductor.js" data-boton="si" data-abajo="96"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Mi Dashboard · Mi Agenda</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -641,7 +642,7 @@ function musicaInfo(){
 function musicaCard(){
   const m=musicaInfo();
   if(!m.items.length)return`<section class="card c12"><div class="row wrap" style="gap:12px"><span style="font-size:28px">🎵</span><div style="flex:1;min-width:200px"><h3 style="margin:0">Mi Música <span class="jp">音楽</span></h3>
-    <div class="small muted">Crea tus listas y guarda canciones y playlists de YouTube y Apple Music.</div></div><a class="btn small" href="musica.html" style="text-decoration:none">Abrir ›</a></div></section>`;
+    <div class="small muted">Crea tus listas y guarda canciones y playlists de YouTube y Apple Music.</div></div><button class="btn small" onclick="window.Repro&&Repro.abrirMiMusica()">▶ Escuchar</button><a class="btn small" href="musica.html" style="text-decoration:none">Abrir ›</a></div></section>`;
   const d=m.dia;const cv=d&&d.cover?`<img src="${esc(d.cover)}" alt="" style="width:56px;height:56px;border-radius:12px;object-fit:cover;background:var(--sand)" onerror="this.outerHTML='<span style=&quot;font-size:28px&quot;>🎵</span>'">`:'<span style="font-size:28px">🎵</span>';
   return`<section class="card c12"><div class="row wrap" style="gap:12px">${cv}<div style="flex:1;min-width:200px"><h3 style="margin:0">Mi Música <span class="jp">音楽</span></h3>
     <div class="small muted">${d?`🎧 Canción del día: <b>${esc(d.title||'')}</b>${d.artist?' · '+esc(d.artist):''}`:'Añade enlaces de YouTube o Apple Music para escucharlos aquí.'}</div></div>

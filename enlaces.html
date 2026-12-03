@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <script src="sync.js"></script>
+<script src="reproductor.js" data-boton="si" data-abajo="92" data-interceptar="si"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -448,7 +449,7 @@ function mediaHtml(i,fixed){
   else if(ytId(i.url)) inner=`<img class="th" src="https://i.ytimg.com/vi/${encodeURIComponent(ytId(i.url))}/hqdefault.jpg" alt="" style="aspect-ratio:4/3;object-fit:cover">`;
   else if(i.thumb) inner=`<img class="th" src="${esc(i.thumb)}" alt="" onerror="this.remove()">`;
   else inner=`<div class="ph" style="background:${s.c};aspect-ratio:4/3"><span class="em">${s.em}</span>${esc(s.n)}</div>`;
-  const play=ytId(i.url)?`<button class="ytplay" data-yt="${i.id}" aria-label="Ver el vídeo aquí">▶</button>`:'';
+  const play=ytId(i.url)?`<button class="ytplay" data-yt="${i.id}" aria-label="Ver el vídeo aquí">▶</button>`:(window.Repro&&Repro.puede(i.url)?`<button class="ytplay" data-am="${i.id}" aria-label="Escuchar aquí">▶</button>`:'');
   return `<div class="media${fixed?' fixed':''}">${inner}${play}</div>`;
 }
 function itemsHtml(list,view,showNb){
@@ -462,7 +463,7 @@ function itemsHtml(list,view,showNb){
       <div class="host">${h?`<img src="${fav(h)}" alt="" onerror="this.remove()"><span>${esc(h)}</span><span>·</span>`:''}<span>${fmtD(i.created)}</span>${i.status==='pend'?' <span class="pd">Pendiente</span>':''}</div>
       ${showNb?`<div class="nt">${esc(nbLabel(i.nb))}</div>`:''}${i.note?`<div class="nt">${esc(i.note)}</div>`:''}
       ${(i.tags||[]).length||i.stars?`<div class="tg">${starsHtml(i.stars)}${(i.tags||[]).map(t=>`<span>#${esc(t)}</span>`).join('')}</div>`:''}</div>
-      <div class="acts"><button class="ib" data-fav="${i.id}" title="Favorito">${i.fav?'⭐':'☆'}</button>${i.url?`<a class="ib" href="${esc(i.url)}" target="_blank" rel="noopener" data-open="${i.id}" title="Abrir">↗</a>`:''}</div><span class="selmark"></span></div>`; }).join('')}</div>`;
+      <div class="acts"><button class="ib" data-fav="${i.id}" title="Favorito">${i.fav?'⭐':'☆'}</button>${i.url?`<a class="ib" href="${esc(i.url)}" target="_blank" rel="noopener" data-open="${i.id}" data-repro-titulo="${esc(i.title||'')}" title="Abrir">↗</a>`:''}</div><span class="selmark"></span></div>`; }).join('')}</div>`;
 }
 function renderSelbar(){
   const b=$('#selbar');
@@ -770,6 +771,7 @@ $('#importFile').onchange=async e=>{
 $('#main').addEventListener('click',async e=>{
   const t=e.target;
   const yb=t.closest('[data-yt]'); if(yb&&!V.sel){ e.preventDefault(); openYT(yb.dataset.yt); return; }
+  const ab=t.closest('[data-am]'); if(ab&&!V.sel){ e.preventDefault(); e.stopPropagation(); const it=itById(ab.dataset.am); if(it&&window.Repro) Repro.play(it.title||'Apple Music',it.url,{portada:it.thumb}); return; }
   if(t.closest('[data-open]')){ const it=itById(t.closest('[data-open]').dataset.open); if(it&&it.status==='pend'&&!V.sel){ /* abrir no cambia el estado */ } return; }
   const fv=t.closest('[data-fav]'); if(fv){ const it=itById(fv.dataset.fav); if(it){ it.fav=!it.fav; save(); render(); } return; }
   const card=t.closest('[data-id]'); if(card){ const id=card.dataset.id;
