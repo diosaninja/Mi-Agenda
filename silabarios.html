@@ -108,12 +108,15 @@ svg.anim text{opacity:0}
 section.sec{margin-bottom:22px}
 section.sec h3{font-size:15px;font-weight:600;margin:0 0 10px;display:flex;justify-content:space-between;max-width:620px}
 section.sec h3 span{color:var(--soft);font-weight:400}
+.secnota{font-size:14px;color:var(--soft);margin:-4px 0 12px;max-width:620px;line-height:1.45}
+.secnota b{font-family:var(--kfont);color:var(--ink);font-weight:600}
 .kgrid{display:grid;gap:8px;max-width:620px}
 .kgrid.c5{grid-template-columns:repeat(5,1fr)}
 .kgrid.c3{grid-template-columns:repeat(3,1fr);max-width:400px}
 .kc{position:relative;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 4px 6px;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:72px;justify-content:center}
 .kc.vacio{background:none;border:1px dashed transparent}
 .kc .kk{font-family:var(--kfont);font-size:30px;line-height:1.1}
+.kgrid.ext .kk{white-space:nowrap;font-size:clamp(17px,5.2vw,28px);letter-spacing:-.04em}
 .kc .kr{font-size:12px;color:var(--soft)}
 .kc.ok{background:var(--ok-soft);border-color:#c9dfcd}
 .kc.ok::after{content:"✓";position:absolute;top:4px;right:7px;font-size:11px;color:var(--ok)}
@@ -256,6 +259,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
             <option value="basicos">Básicos (あ〜ん)</option>
             <option value="dakuten">Dakuten y handakuten (が・ぱ)</option>
             <option value="combinados">Combinados (きゃ・しゅ…)</option>
+            <option value="extendido">Katakana extendido (ファ・ティ…)</option>
             <option value="todos">Todos</option>
             <option value="pendientes">Solo pendientes (sin ✓)</option>
           </select>
@@ -350,6 +354,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
               <option value="basicos">Básicos</option>
               <option value="dakuten">Dakuten y handakuten</option>
               <option value="combinados">Combinados</option>
+              <option value="extendido">Katakana extendido</option>
               <option value="todos">Todos</option>
             </select>
           </label>
@@ -393,13 +398,27 @@ const COMB=YB.map(b=>[['ゃ','a'],['ゅ','u'],['ょ','o']].map(s=>[b[0]+s[0],b[1
 const SECTIONS=[
  {id:'basicos',name:'Básicos',rows:BASE,cols:5},
  {id:'dakuten',name:'Dakuten y handakuten ゛゜',rows:DAK,cols:5},
- {id:'combinados',name:'Combinados (yōon)',rows:COMB,cols:3}
+ {id:'combinados',name:'Combinados (yōon)',rows:COMB,cols:3},
+ {id:'extendido',name:'Katakana extendido (palabras extranjeras)',kata:true,cols:5,rows:[
+  [['ファ','fa'],['フィ','fi'],null,['フェ','fe'],['フォ','fo']],
+  [['ヴァ','va'],['ヴィ','vi'],['ヴ','vu'],['ヴェ','ve'],['ヴォ','vo']],
+  [null,['ウィ','wi'],null,['ウェ','we'],['ウォ','wo']],
+  [['ツァ','tsa'],['ツィ','tsi'],null,['ツェ','tse'],['ツォ','tso']],
+  [['ティ','ti'],['ディ','di'],['トゥ','tu'],['ドゥ','du'],['デュ','dyu']],
+  [['シェ','she'],['ジェ','je'],['チェ','che'],['イェ','ye'],['ー','vocal larga']]
+ ],nota:'Solo existen en katakana. Sirven para escribir sonidos que no hay en japonés: <b>ファミリー</b> (familia), <b>パーティー</b> (fiesta), <b>ヴァイオリン</b> (violín). La raya <b>ー</b> alarga la vocal de antes: コーヒー = kō-hī.'}
 ];
-const ALL=[],ROWS=[],ROMA={};
+const ALLX=[],ROWSX=[],ROMA={};let ALL=[],ROWS=[];
+const secOk=sec=>!sec.kata||S.script==='k';
+function setScriptData(){const ok=id=>secOk(SECTIONS.find(x=>x.id===id));
+  ALL=ALLX.filter(it=>ok(it.sec));ROWS=ROWSX.filter(r=>ok(r.sec));
+  document.querySelectorAll('option[value="extendido"]').forEach(o=>{o.hidden=o.disabled=S.script!=='k';});
+  if(S.script!=='k'){if(S.group==='extendido')S.group='basicos';if(S.q.group==='extendido')S.q.group='basicos';}
+  if(S.srow>=ROWS.length)S.srow=0;}
 const toKata=s=>s.replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+0x60));
 SECTIONS.forEach(sec=>sec.rows.forEach(row=>{
-  const items=row.filter(Boolean);ROWS.push({sec:sec.id,items});
-  items.forEach(it=>{ALL.push({k:it[0],r:it[1],sec:sec.id});ROMA[it[0]]=it[1];ROMA[toKata(it[0])]=it[1];});
+  const items=row.filter(Boolean);ROWSX.push({sec:sec.id,items});
+  items.forEach(it=>{ALLX.push({k:it[0],r:it[1],sec:sec.id});ROMA[it[0]]=it[1];ROMA[toKata(it[0])]=it[1];});
 }));
 
 const WORDS={
@@ -419,7 +438,10 @@ const WORDS={
   ['レストラン','resutoran','restaurante'],['シャツ','shatsu','camisa'],['ジュース','jūsu','zumo'],
   ['チョコレート','chokorēto','chocolate'],['コンビニ','konbini','tienda 24 h'],['パソコン','pasokon','ordenador'],
   ['ピアノ','piano','piano'],['ミルク','miruku','leche'],['ニュース','nyūsu','noticias'],['エレベーター','erebētā','ascensor'],
-  ['カタカナ','katakana','katakana']]
+  ['カタカナ','katakana','katakana'],
+  ['ファミリー','famirī','familia'],['パーティー','pātī','fiesta'],['カフェ','kafe','cafetería'],['フォーク','fōku','tenedor'],
+  ['ソファ','sofa','sofá'],['シェフ','shefu','chef'],['チェック','chekku','comprobar, revisar'],['ウェブ','webu','web'],
+  ['ヴァイオリン','vaiorin','violín'],['ティッシュ','tisshu','pañuelo de papel'],['ディナー','dinā','cena'],['ジェット','jetto','avión a reacción']]
 };
 
 const SHARED={c:['か','カ','へ','ヘ','り','リ','も','モ'],tip:'Estas son <b>casi iguales en hiragana y katakana</b>. El katakana es más recto y anguloso: カ no tiene el puntito de か, ヘ y へ son prácticamente idénticas, リ es más recta que り y モ tiene las rayas más planas y sin curva final.'};
@@ -580,6 +602,7 @@ function showView(v){
     hoja:renderSheet,palabras:renderWord,parecidas:renderPairs,quiz:()=>{if(!Q.cur||Q.script!==S.script)newQ();else renderQ();}})[v]();
 }
 function renderAll(){
+  setScriptData();
   document.querySelectorAll('#script button').forEach(b=>b.classList.toggle('on',b.dataset.s===S.script));
   document.body.classList.toggle('kata',S.script==='k');
   updateChip();showView(S.view);
@@ -594,8 +617,9 @@ function renderTable(){
   renderRacha();
   let h='';
   SECTIONS.forEach(sec=>{
+    if(!secOk(sec))return;
     const items=ALL.filter(it=>it.sec===sec.id),c=items.filter(it=>isL(it.k)).length;
-    h+=`<section class="sec"><h3>${sec.name}<span>${c} / ${items.length}</span></h3><div class="kgrid c${sec.cols}">`;
+    h+=`<section class="sec"><h3>${sec.name}<span>${c} / ${items.length}</span></h3>${sec.nota?`<p class="secnota">${sec.nota}</p>`:''}<div class="kgrid c${sec.cols}${sec.kata?' ext':''}">`;
     sec.rows.forEach(row=>row.forEach(it=>{
       h+=it?`<button class="kc${isL(it[0])?' ok':''}" data-k="${it[0]}" data-sec="${sec.id}"><span class="kk">${conv(it[0])}</span><span class="kr">${it[1]}</span></button>`:'<div class="kc vacio"></div>';
     }));
