@@ -1,7 +1,7 @@
 /* =========================================================
    reproductor.js — Mini reproductor común de Mi Agenda
-   Hace sonar enlaces de YouTube y Apple Music DENTRO de la app
-   (sin saltar a la app Música) y deja elegir canciones de Mi Música.
+   Hace sonar enlaces de YouTube, Apple Music y Apple Podcasts DENTRO de la app
+   (sin saltar a otra app) y deja elegir canciones y podcasts de Mi Música.
 
    Uso:  <script src="reproductor.js" data-boton="si"></script>
      data-boton="si"     → muestra el botón flotante 🎵 (se puede arrastrar)
@@ -33,6 +33,10 @@ function analizar(raw){
     if(v)return{pf:'YouTube',src:'https://www.youtube-nocookie.com/embed/'+v+'?'+q+(list?'&list='+list:''),alto:210,yt:true,portada:'https://i.ytimg.com/vi/'+v+'/mqdefault.jpg'};
     if(list)return{pf:'YouTube',src:'https://www.youtube-nocookie.com/embed/videoseries?list='+list+'&'+q,alto:210,yt:true};
     return null;
+  }
+  if(/(^|\.)podcasts\.apple\.com$/.test(h)){
+    var ep=u.searchParams.get('i');
+    return{pf:'Apple Podcasts',src:'https://embed.podcasts.apple.com'+u.pathname+(ep?'?i='+ep:''),alto:ep?175:450};
   }
   if(/(^|\.)music\.apple\.com$|itunes\.apple\.com$/.test(h)){
     var p=u.pathname.split('/').filter(Boolean),i=u.searchParams.get('i');
@@ -82,7 +86,23 @@ var css=''+
 '#repro-o .rr b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14.5px}'+
 '#repro-o .rr small{opacity:.6;font-size:12px}'+
 '#repro-o .rv{text-align:center;opacity:.65;padding:26px 10px}'+
-'#repro-o .rtodo{border:0;background:#3b3340;color:#fff;border-radius:12px;padding:10px;font:inherit;font-weight:600;cursor:pointer;margin-top:10px}';
+'#repro-o .rtodo{border:0;background:#3b3340;color:#fff;border-radius:12px;padding:10px;font:inherit;font-weight:600;cursor:pointer;margin-top:10px}'+
+/* podcasts */
+'#repro-p .rs.pod{background:#fbf6f0}'+
+'#repro-p .pu{padding:8px 14px;display:flex;flex-direction:column;gap:4px;height:100%;justify-content:center;box-sizing:border-box}'+
+'#repro-p .pu input[type=range]{width:100%;margin:0;accent-color:#3b3340}'+
+'#repro-p .pu .pt{display:flex;justify-content:space-between;font-size:11.5px;opacity:.6;font-variant-numeric:tabular-nums}'+
+'#repro-p .pu .pc{display:flex;align-items:center;justify-content:center;gap:8px}'+
+'#repro-p .pu .pc button{font-size:13px;font-weight:700;min-width:46px}'+
+'#repro-p .pu .pc .pg{width:50px;height:50px;border-radius:50%;background:#3b3340;color:#fff;font-size:19px}'+
+'#repro-p .pu .pc .po{font-size:12px;font-weight:600;background:#f1e9e1;height:32px;padding:0 9px}'+
+'#repro-p .pu .pc .po.on{background:#f3e2bd}'+
+'#repro-o .rm{display:flex;background:#f1e9e1;border-radius:999px;padding:3px;margin-bottom:10px}'+
+'#repro-o .rm button{flex:1;border:0;background:none;border-radius:999px;padding:7px;font:inherit;font-weight:600;font-size:14px;cursor:pointer;color:#6b6070}'+
+'#repro-o .rm button.on{background:#fff;color:#3b3340;box-shadow:0 1px 4px rgba(0,0,0,.12)}'+
+'#repro-o .rh{font-weight:700;font-size:13px;opacity:.7;margin:12px 4px 2px;text-transform:uppercase;letter-spacing:.4px}'+
+'#repro-o .rbar{height:3px;border-radius:3px;background:#f1e9e1;margin-top:4px;overflow:hidden}'+
+'#repro-o .rbar i{display:block;height:100%;background:#c99a4b}';
 
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 
@@ -107,7 +127,7 @@ function montar(){
 }
 
 function botonFlotante(){
-  B=document.createElement('button');B.id='repro-b';B.type='button';B.title='Música';B.textContent='🎵';
+  B=document.createElement('button');B.id='repro-b';B.type='button';B.title='Música y podcasts';B.textContent='🎵';
   var pos=null;try{pos=JSON.parse(localStorage.getItem(POS_KEY)||'null')}catch(e){}
   function colocar(x,y){
     x=Math.max(6,Math.min(innerWidth-54,x));y=Math.max(6,Math.min(innerHeight-54,y));
@@ -140,7 +160,11 @@ function playCola(lista,pos){
   montar();COLA=lista;POS=Math.max(0,Math.min(pos||0,lista.length-1));cargar();return true;
 }
 function cargar(){
-  var it=COLA[POS],a=analizar(it.url);if(!a)return;
+  pararAudio();
+  var it=COLA[POS];if(!it)return;
+  if(it.tipo==='pod')return cargarPod(it);
+  P.querySelector('#repro-st').classList.remove('pod');
+  var a=analizar(it.url);if(!a)return;
   P.classList.add('ver');P.classList.remove('min');P.querySelector('#repro-min').textContent='▾';
   P.style.setProperty('--rh',Math.min(a.alto,Math.round(innerHeight*.5))+'px');
   var cov=it.portada||a.portada;
@@ -161,7 +185,147 @@ function cargar(){
   st.appendChild(f);
   if(B)B.classList.add('oculto');
 }
-function cerrar(){if(!P)return;P.classList.remove('ver');P.querySelector('#repro-st').innerHTML='';COLA=[];if(B)B.classList.remove('oculto')}
+function cerrar(){if(!P)return;pararAudio();dormir(0);P.classList.remove('ver');var st=P.querySelector('#repro-st');st.innerHTML='';st.classList.remove('pod');COLA=[];if(B)B.classList.remove('oculto')}
+
+/* =========================================================
+   PODCASTS 🎙️ — los mismos de la pestaña Podcasts de Mi Música.
+   Recuerda el minuto, la velocidad y marca los escuchados
+   (lo guarda en Mi Música, así que se sincroniza igual).
+   ========================================================= */
+var MMKEY='mimusica.v1',VEL=[0.75,1,1.25,1.5,1.75,2];
+var AU=null,SONANDO=null,REANUDADO=true,ARRASTRA=false,ULT=0,DORMIR=0,DORMIR_FIN=0,DORMIR_T=null;
+function leerDB(){try{return JSON.parse(localStorage.getItem(MMKEY)||'null')}catch(e){return null}}
+function velocidad(){var d=leerDB();return (d&&d.pod&&d.pod.speed)||1}
+function hms(s){s=Math.max(0,s|0);var h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+':'+(m<10?'0':''):'')+m+':'+(x<10?'0':'')+x}
+function estado(e){return e.done?'done':(((e.pos||0)>5||e.mid)?'mid':'pend')}
+/* guarda los cambios de un episodio en Mi Música (leyendo antes lo último guardado) */
+function guardarEp(it,cambios){
+  var d=leerDB();if(!d)return;d.pod=d.pod||{};d.pod.eps=d.pod.eps||{};
+  var e=d.pod.eps[it.id];
+  if(!e)e=d.pod.eps[it.id]={id:it.id,showId:it.showId||'',show:it.artista||'',title:it.titulo||'',cover:it.portada||'',url:it.url||'',embed:it.embed||'',
+    link:it.link||'',platform:'applepod',date:it.date||0,dur:it.dur||0,desc:it.desc||'',pos:0,done:false,q:0,stars:0,notes:'',added:Date.now()};
+  for(var k in cambios)e[k]=cambios[k];
+  try{localStorage.setItem(MMKEY,JSON.stringify(d))}catch(x){}
+}
+function guardarVel(v){var d=leerDB();if(!d)return;d.pod=d.pod||{};d.pod.speed=v;try{localStorage.setItem(MMKEY,JSON.stringify(d))}catch(x){}}
+function aItem(e,s){
+  return{tipo:'pod',id:e.id,titulo:e.title,url:e.url||'',embed:e.embed||'',link:e.link||'',artista:e.show||(s&&s.title)||'',portada:e.cover||(s&&s.cover)||'',
+    showId:e.showId||(s&&s.id)||'',date:e.date,dur:e.dur,desc:e.desc||'',pos:e.pos||0,done:!!e.done,q:e.q||0,est:estado(e)};
+}
+function leerPod(){
+  var d=leerDB()||{},p=d.pod||{},eps=p.eps||{},shows=p.shows||{};
+  var vivos=Object.keys(eps).map(function(k){return eps[k]}).filter(function(e){return e&&!e.deleted});
+  var sh=function(e){return shows[e.showId]};
+  var cont=vivos.filter(function(e){return estado(e)==='mid'}).sort(function(a,b){return (b.last||0)-(a.last||0)}).map(function(e){return aItem(e,sh(e))});
+  var cola=vivos.filter(function(e){return e.q&&!e.done&&estado(e)!=='mid'}).sort(function(a,b){return a.q-b.q}).map(function(e){return aItem(e,sh(e))});
+  var nuevos=[];
+  Object.keys(shows).forEach(function(k){var s=shows[k];if(!s||s.deleted)return;
+    (s.eps||[]).forEach(function(e){if(e.date<=(s.seen||0))return;var st=eps[e.id];if(st&&(st.deleted||estado(st)!=='pend'||st.q))return;
+      var x=aItem({id:e.id,title:e.title,url:e.url,date:e.date,dur:e.dur,desc:e.desc,cover:e.cover,showId:s.id,show:s.title,
+        link:s.appleShow?'https://podcasts.apple.com/'+(s.cc||'es')+'/podcast/id'+s.appleShow+'?i='+e.ae:''},s);x.nuevo=true;nuevos.push(x)})});
+  nuevos.sort(function(a,b){return (b.date||0)-(a.date||0)});
+  return{cont:cont,cola:cola,nuevos:nuevos.slice(0,20),hay:vivos.length||Object.keys(shows).length};
+}
+function sePuedePod(it){return !!(it&&(it.url||it.embed))}
+function playPod(it,resto){
+  if(!sePuedePod(it)){if(it&&it.link)window.open(it.link,'_blank','noopener');return false}
+  montar();
+  var cola=[it].concat((resto||[]).filter(function(x){return x.id!==it.id&&sePuedePod(x)}));
+  COLA=cola;POS=0;cargar();return true;
+}
+function crearAudio(){
+  if(AU)return AU;
+  AU=document.createElement('audio');AU.preload='metadata';AU.setAttribute('playsinline','');document.body.appendChild(AU);
+  AU.addEventListener('loadedmetadata',function(){var it=actual();if(!it)return;
+    if(isFinite(AU.duration)&&AU.duration)it.dur=Math.round(AU.duration);
+    if(!REANUDADO){try{if(it.pos<AU.duration-15)AU.currentTime=it.pos}catch(x){}REANUDADO=true}
+    try{AU.playbackRate=velocidad()}catch(x){}pintarPod()});
+  AU.addEventListener('timeupdate',function(){var it=actual();if(!it)return;
+    if(REANUDADO&&AU.currentTime>1)it.pos=AU.currentTime;
+    if(Date.now()-ULT>5000){ULT=Date.now();guardarPos()}pintarPod()});
+  AU.addEventListener('play',function(){try{AU.playbackRate=velocidad()}catch(x){}pintarPod()});
+  AU.addEventListener('pause',function(){guardarPos();pintarPod()});
+  AU.addEventListener('ended',function(){terminado(false)});
+  if('mediaSession' in navigator){
+    [['play',function(){if(AU.getAttribute('src'))AU.play().catch(function(){})}],['pause',function(){AU.pause()}],
+     ['seekbackward',function(){saltar(-15)}],['seekforward',function(){saltar(30)}],
+     ['nexttrack',function(){if(POS<COLA.length-1){POS++;cargar()}}],['previoustrack',function(){saltar(-15)}]]
+      .forEach(function(m){try{navigator.mediaSession.setActionHandler(m[0],m[1])}catch(x){}});
+  }
+  addEventListener('pagehide',guardarPos);
+  document.addEventListener('visibilitychange',function(){if(document.hidden)guardarPos()});
+  return AU;
+}
+function actual(){return SONANDO&&AU&&AU.getAttribute('src')?SONANDO:null}
+function guardarPos(){var it=actual();if(!it||it.hecho||!REANUDADO||AU.currentTime<=5)return;
+  guardarEp(it,{pos:AU.currentTime,dur:it.dur||0,last:Date.now(),mid:false,done:false})}
+function pararAudio(){if(!AU||!AU.getAttribute('src'))return;guardarPos();AU.pause();AU.removeAttribute('src');SONANDO=null;try{AU.load()}catch(x){}}
+function saltar(n){if(!AU||!AU.getAttribute('src'))return;try{AU.currentTime=Math.max(0,Math.min((AU.duration||1e9)-1,AU.currentTime+n))}catch(x){}}
+function cargarPod(it){
+  P.classList.add('ver');P.classList.remove('min');P.querySelector('#repro-min').textContent='▾';
+  P.style.setProperty('--rh',(it.url?150:175)+'px');
+  P.querySelector('#repro-c').innerHTML=it.portada?'<img src="'+esc(it.portada)+'" alt="" onerror="this.remove()">':'🎙️';
+  P.querySelector('#repro-t').textContent=it.titulo||'Episodio';
+  P.querySelector('#repro-s').textContent=[it.artista,'Podcast'].filter(Boolean).join(' · ');
+  var ab=P.querySelector('#repro-a');ab.href=it.link||'#';ab.textContent='Abrir en Apple Podcasts ↗';ab.style.display=it.link?'':'none';
+  P.querySelector('#repro-q').textContent=COLA.length>1?(POS+1)+' de '+COLA.length+' en la cola':'';
+  P.querySelector('#repro-ant').style.display=COLA.length>1?'':'none';
+  P.querySelector('#repro-sig').style.display=COLA.length>1?'':'none';
+  var st=P.querySelector('#repro-st');st.innerHTML='';
+  if(B)B.classList.add('oculto');
+  /* el minuto guardado más reciente (por si lo escuchaste en otra app) */
+  var d=leerDB(),g=d&&d.pod&&d.pod.eps&&d.pod.eps[it.id];
+  if(g){it.pos=g.done?0:(g.pos||0);if(g.dur)it.dur=g.dur}
+  guardarEp(it,{last:Date.now(),done:false});
+  if(!it.url){
+    st.classList.remove('pod');
+    var f=document.createElement('iframe');f.src=it.embed;f.setAttribute('allow','autoplay *; encrypted-media *; clipboard-write');
+    f.setAttribute('sandbox','allow-forms allow-popups allow-same-origin allow-scripts allow-storage-access-by-user-activation allow-top-navigation-by-user-activation');
+    st.appendChild(f);return;
+  }
+  st.classList.add('pod');
+  st.innerHTML='<div class="pu"><input type="range" id="repro-r" min="0" max="'+(it.dur||1)+'" step="1" value="'+(it.pos||0)+'">'+
+    '<div class="pt"><span id="repro-cur">'+hms(it.pos)+'</span><span id="repro-rest"></span></div>'+
+    '<div class="pc"><button class="po" id="repro-vel" title="Velocidad"></button><button id="repro-m15" title="Atrás 15 s">↺ 15</button>'+
+    '<button class="pg" id="repro-pp" title="Reproducir / pausa">▶︎</button><button id="repro-p30" title="Adelante 30 s">30 ↻</button>'+
+    '<button class="po" id="repro-dor" title="Temporizador para dormir">💤</button><button class="po" id="repro-ok" title="Marcar como escuchado">✓</button></div></div>';
+  var r=st.querySelector('#repro-r');
+  r.oninput=function(){ARRASTRA=true;st.querySelector('#repro-cur').textContent=hms(+r.value)};
+  r.onchange=function(){ARRASTRA=false;try{AU.currentTime=+r.value}catch(x){}};
+  st.querySelector('#repro-pp').onclick=function(){if(AU.paused)AU.play().catch(function(){});else AU.pause()};
+  st.querySelector('#repro-m15').onclick=function(){saltar(-15)};
+  st.querySelector('#repro-p30').onclick=function(){saltar(30)};
+  st.querySelector('#repro-vel').onclick=function(){var v=VEL[(VEL.indexOf(velocidad())+1)%VEL.length];guardarVel(v);try{AU.playbackRate=v;AU.defaultPlaybackRate=v}catch(x){}pintarPod()};
+  st.querySelector('#repro-dor').onclick=function(){var o=[0,15,30,60,-1];dormir(o[(o.indexOf(DORMIR)+1)%o.length])};
+  st.querySelector('#repro-ok').onclick=function(){terminado(true)};
+  crearAudio();REANUDADO=!(it.pos>5);it.hecho=false;SONANDO=it;
+  AU.src=it.url;try{AU.defaultPlaybackRate=velocidad();AU.playbackRate=velocidad()}catch(x){}
+  AU.play().catch(function(){pintarPod()});
+  if('mediaSession' in navigator){try{navigator.mediaSession.metadata=new MediaMetadata({title:it.titulo||'',artist:it.artista||'',album:'Podcasts',artwork:it.portada?[{src:it.portada,sizes:'600x600',type:'image/jpeg'}]:[]})}catch(x){}}
+  pintarPod();
+}
+function pintarPod(){
+  var it=actual(),pp=P&&P.querySelector('#repro-pp');if(!it||!pp)return;
+  var d=isFinite(AU.duration)&&AU.duration?AU.duration:(it.dur||0),c=REANUDADO?AU.currentTime:(it.pos||0);
+  pp.textContent=AU.paused?'▶︎':'⏸︎';
+  var r=P.querySelector('#repro-r');if(d)r.max=Math.floor(d);
+  if(!ARRASTRA){r.value=Math.floor(c);P.querySelector('#repro-cur').textContent=hms(c)}
+  P.querySelector('#repro-rest').textContent=d?'-'+hms(d-c):'';
+  P.querySelector('#repro-vel').textContent=String(velocidad()).replace('.',',')+'×';
+  var dz=P.querySelector('#repro-dor');dz.classList.toggle('on',!!DORMIR);
+  dz.textContent=!DORMIR?'💤':DORMIR===-1?'💤 fin':'💤 '+Math.max(1,Math.ceil((DORMIR_FIN-Date.now())/60000))+'′';
+}
+function dormir(v){
+  clearInterval(DORMIR_T);DORMIR_T=null;DORMIR=v;DORMIR_FIN=v>0?Date.now()+v*60000:0;
+  if(v>0)DORMIR_T=setInterval(function(){if(Date.now()>=DORMIR_FIN){if(AU)AU.pause();dormir(0)}else pintarPod()},15000);
+  pintarPod();
+}
+function terminado(aMano){
+  var it=actual();if(!it)return;
+  it.hecho=true;guardarEp(it,{done:true,pos:0,q:0,mid:false,last:Date.now()});it.pos=0;
+  if(DORMIR===-1){dormir(0);AU.pause();return}
+  if(POS<COLA.length-1){POS++;cargar()}else if(aMano){AU.pause();pintarPod()}
+}
 
 /* YouTube: al terminar una canción pasa sola a la siguiente de la cola */
 var fin=false;
@@ -185,10 +349,12 @@ function leerMiMusica(){
 }
 function abrirMiMusica(){
   montar();
-  var mm=leerMiMusica(),sel=-1,q='';
+  var mm=leerMiMusica(),pod=leerPod(),sel=-1,q='',modo='musica';
+  try{if(localStorage.getItem('repro.modo')==='pod')modo='pod'}catch(e){}
   var o=document.createElement('div');o.id='repro-o';
   o.innerHTML='<div class="rk"><h3><span>🎶 Mi Música</span><button class="rx" data-x>✕</button></h3>'+
-    '<input type="search" placeholder="Buscar canción o artista…" id="repro-bus">'+
+    '<div class="rm"><button data-m="musica">🎵 Música</button><button data-m="pod">🎙️ Podcasts</button></div>'+
+    '<input type="search" placeholder="Buscar…" id="repro-bus">'+
     '<div class="rl" id="repro-ls"></div><div class="ri" id="repro-it"></div>'+
     '<button class="rtodo" id="repro-todo">▶ Reproducir todo</button></div>';
   document.body.appendChild(o);
@@ -196,19 +362,49 @@ function abrirMiMusica(){
   ls.innerHTML='<button class="on" data-l="-1">Todo</button>'+mm.listas.map(function(l,i){return'<button data-l="'+i+'">'+esc(l.nombre)+'</button>'}).join('');
   function base(){return sel<0?mm.items:mm.listas[sel].items}
   function visibles(){var n=q.toLowerCase();return base().filter(function(i){return!n||(String(i.title||'')+' '+String(i.artist||'')).toLowerCase().indexOf(n)>=0})}
+  function filtraPod(l){var n=q.toLowerCase();return l.filter(function(x){return!n||(String(x.titulo||'')+' '+String(x.artista||'')).toLowerCase().indexOf(n)>=0})}
+  var PODV=[];
+  function filaPod(x){
+    var k=PODV.push(x)-1,pct=x.est==='mid'&&x.dur&&x.pos?Math.min(100,Math.round(x.pos/x.dur*100)):0;
+    var info=[x.artista,x.est==='mid'&&x.dur?'quedan '+Math.max(1,Math.round((x.dur-x.pos)/60))+' min':(x.dur?Math.max(1,Math.round(x.dur/60))+' min':''),sePuedePod(x)?'':'se abre fuera'];
+    return'<div class="rr" data-p="'+k+'"><div class="rc">'+(x.portada?'<img src="'+esc(x.portada)+'" alt="" onerror="this.remove()">':'🎙️')+'</div><div class="rt"><b>'+esc(x.titulo||'(sin título)')+'</b><small>'+esc(info.filter(Boolean).join(' · '))+'</small>'+
+      (pct?'<div class="rbar"><i style="width:'+pct+'%"></i></div>':'')+'</div><span>'+(sePuedePod(x)?'▶':'↗')+'</span></div>';
+  }
   function pintar(){
-    var l=visibles(),c=o.querySelector('#repro-it');
-    if(!mm.items.length){c.innerHTML='<div class="rv">Todavía no hay música en Mi Música en este aparato.<br>Añade canciones allí y aparecerán aquí.</div>';o.querySelector('#repro-todo').style.display='none';return}
+    o.querySelectorAll('.rm button').forEach(function(b){b.classList.toggle('on',b.dataset.m===modo)});
+    var c=o.querySelector('#repro-it'),todo=o.querySelector('#repro-todo'),bus=o.querySelector('#repro-bus');
+    if(modo==='pod'){
+      ls.style.display='none';bus.placeholder='Buscar episodio o programa…';PODV=[];
+      var cont=filtraPod(pod.cont),cola=filtraPod(pod.cola),nue=filtraPod(pod.nuevos);
+      var h='';
+      if(cont.length)h+='<div class="rh">▶ Seguir escuchando</div>'+cont.map(filaPod).join('');
+      if(cola.length)h+='<div class="rh">🕒 Escuchar después</div>'+cola.map(filaPod).join('');
+      if(nue.length)h+='<div class="rh">✨ Nuevos</div>'+nue.map(filaPod).join('');
+      if(!h)h='<div class="rv">'+(!pod.hay?'Todavía no tienes podcasts.<br>Añádelos en Mi Música → pestaña 🎙️ Podcasts.':(q?'No hay nada con esta búsqueda.':'Estás al día 🎧<br>Elige episodios en Mi Música → 🎙️ Podcasts.'))+'</div>';
+      c.innerHTML=h;
+      var hayCola=pod.cola.some(sePuedePod)||pod.cont.some(sePuedePod);
+      todo.style.display=hayCola?'':'none';todo.textContent='▶ Reproducir la cola';
+      return;
+    }
+    ls.style.display='';bus.placeholder='Buscar canción o artista…';todo.textContent='▶ Reproducir todo';todo.style.display='';
+    var l=visibles();
+    if(!mm.items.length){c.innerHTML='<div class="rv">Todavía no hay música en Mi Música en este aparato.<br>Añade canciones allí y aparecerán aquí.</div>';todo.style.display='none';return}
     c.innerHTML=l.length?l.map(function(i,k){var a=analizar(i.link);return'<div class="rr" data-k="'+k+'"><div class="rc">'+(i.cover?'<img src="'+esc(i.cover)+'" alt="" onerror="this.remove()">':'🎵')+'</div><div class="rt"><b>'+esc(i.title||'(sin título)')+'</b><small>'+esc([i.artist,a?a.pf:'se abre fuera'].filter(Boolean).join(' · '))+'</small></div><span>▶</span></div>'}).join(''):'<div class="rv">No hay nada con esta búsqueda.</div>';
   }
   function aCola(l){return l.map(function(i){return{titulo:i.title,url:i.link,artista:i.artist,portada:i.cover}})}
   o.addEventListener('click',function(e){
     if(e.target===o||e.target.closest('[data-x]')){o.remove();return}
+    var m=e.target.closest('[data-m]');if(m){modo=m.dataset.m;try{localStorage.setItem('repro.modo',modo==='pod'?'pod':'musica')}catch(x){}pintar();return}
     var b=e.target.closest('[data-l]');if(b){sel=Number(b.dataset.l);ls.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)});pintar();return}
+    var rp=e.target.closest('[data-p]');if(rp){var x=PODV[Number(rp.dataset.p)];
+      if(!sePuedePod(x)){if(x.link)window.open(x.link,'_blank','noopener');return}
+      playPod(x,pod.cola);o.remove();return}
     var r=e.target.closest('.rr');if(r){var l=visibles(),it=l[Number(r.dataset.k)];
       if(!analizar(it.link)){window.open(it.link,'_blank','noopener');return}
       var cola=aCola(l).filter(function(x){return analizar(x.url)});playCola(cola,cola.findIndex(function(x){return x.url===it.link}));o.remove();return}
-    if(e.target.id==='repro-todo'){if(!playCola(aCola(visibles()),0))alert('Ninguna de estas canciones se puede reproducir aquí.');else o.remove()}
+    if(e.target.id==='repro-todo'){
+      if(modo==='pod'){var lista=pod.cont.concat(pod.cola).filter(sePuedePod);if(lista.length){playPod(lista[0],lista.slice(1));o.remove()}return}
+      if(!playCola(aCola(visibles()),0))alert('Ninguna de estas canciones se puede reproducir aquí.');else o.remove()}
   });
   o.querySelector('#repro-bus').addEventListener('input',function(e){q=e.target.value;pintar()});
   pintar();
@@ -219,12 +415,12 @@ if(OPC.interceptar){
   document.addEventListener('click',function(e){
     var a=e.target.closest&&e.target.closest('a[href]');if(!a||a.closest('#repro-p'))return;
     var url=a.getAttribute('href');if(!analizar(url))return;
-    if(!/music\.apple\.com|itunes\.apple\.com/.test(url)&&a.dataset.repro===undefined)return; /* YouTube ya tiene su visor en la app */
+    if(!/music\.apple\.com|itunes\.apple\.com|podcasts\.apple\.com/.test(url)&&a.dataset.repro===undefined)return; /* YouTube ya tiene su visor en la app */
     e.preventDefault();e.stopPropagation();
     play(a.dataset.reproTitulo||a.getAttribute('title')||a.textContent.trim()||'Apple Music',url);
   },true);
 }
 
-window.Repro={play:play,playCola:playCola,puede:function(u){return!!analizar(u)},abrirMiMusica:abrirMiMusica,cerrar:cerrar};
+window.Repro={play:play,playCola:playCola,playPod:playPod,puede:function(u){return!!analizar(u)},abrirMiMusica:abrirMiMusica,cerrar:cerrar};
 if(document.body)montar();else document.addEventListener('DOMContentLoaded',montar);
 })();
