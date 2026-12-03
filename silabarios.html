@@ -35,9 +35,16 @@ h1{font-family:var(--kfont);font-weight:600;font-size:24px;margin:0;flex:1;lette
 h1 small{font-size:14px;color:var(--soft);font-weight:400;margin-left:6px}
 @media (max-width:500px){h1 small{display:none}}
 .chip{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:6px 12px;font-size:15px}
-.seg{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:3px}
-.seg button{border:0;background:none;padding:7px 14px;border-radius:9px;color:var(--soft);font-family:var(--kfont);font-size:16px}
-.seg button.on{background:var(--ink);color:#fff}
+/* Selector grande Hiragana / Katakana */
+.silab{display:flex;gap:10px;padding:4px 18px 12px;max-width:640px}
+.silab button{flex:1;display:flex;align-items:center;justify-content:center;gap:10px;border:2px solid var(--line);background:var(--card);
+  border-radius:16px;padding:10px 12px;color:var(--soft);font-size:16px;transition:all .15s}
+.silab button b{font-family:var(--kfont);font-size:30px;line-height:1;font-weight:600}
+.silab button span{display:flex;flex-direction:column;align-items:flex-start;line-height:1.15}
+.silab button small{font-family:var(--kfont);font-size:13px;opacity:.8}
+.silab button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+body.kata .silab button.on{background:#3d5a80;border-color:#3d5a80}
+body.kata{--accent:#3d5a80;--accent-soft:#e1e8f2}
 
 nav.tabs{display:flex;gap:4px;padding:4px 18px 10px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
 nav.tabs::-webkit-scrollbar{display:none}
@@ -184,7 +191,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 .fails button small{font-family:-apple-system,Helvetica,sans-serif;font-size:11px;color:var(--ko);margin-left:4px}
 
 @media print{
-  header,nav.tabs,.ajustes,.hbar,.nota,.mini,.no-print{display:none!important}
+  header,.silab,nav.tabs,.ajustes,.hbar,.nota,.mini,.no-print{display:none!important}
   html,body{background:#fff}
   main{padding:0}
 }
@@ -196,11 +203,12 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
   <a class="back" href="index.html">‹ Biblioteca</a>
   <h1>Silabarios <small>かな練習</small></h1>
   <span class="chip" id="chip" title="Días seguidos practicando">🔥 0</span>
-  <div class="seg" id="script">
-    <button data-s="h">ひらがな</button>
-    <button data-s="k">カタカナ</button>
-  </div>
 </header>
+
+<div class="silab" id="script">
+  <button data-s="h"><b>あ</b><span>Hiragana<small>ひらがな</small></span></button>
+  <button data-s="k"><b>ア</b><span>Katakana<small>カタカナ</small></span></button>
+</div>
 
 <nav class="tabs" id="tabs">
   <button data-v="tabla">Tabla</button>
@@ -300,7 +308,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
     </div>
     <div class="winfo" id="winfo"></div>
     <div class="shost" id="spal"></div>
-    <div class="nota">Palabras de nivel N5 · cambia a カタカナ arriba para practicar palabras en katakana</div>
+    <div class="nota">Palabras de nivel N5 · pulsa «ア Katakana» arriba para practicar palabras en katakana</div>
   </div>
 
   <!-- PARECIDAS -->
@@ -573,6 +581,7 @@ function showView(v){
 }
 function renderAll(){
   document.querySelectorAll('#script button').forEach(b=>b.classList.toggle('on',b.dataset.s===S.script));
+  document.body.classList.toggle('kata',S.script==='k');
   updateChip();showView(S.view);
 }
 
