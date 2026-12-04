@@ -1190,8 +1190,8 @@ function openEpSheet(e){
 }
 
 /* ---------- Añadir: buscar o pegar enlace ---------- */
-function openPodForm(preShow,preLink){
-  var mode=preLink||(preShow&&db.pod.shows[preShow]&&db.pod.shows[preShow].platform!=='applepod')?'enlace':'buscar';
+function openPodForm(preShow,preLink,preMode){
+  var mode=preMode||(preLink||(preShow&&db.pod.shows[preShow]&&db.pod.shows[preShow].platform!=='applepod')?'enlace':'buscar');
   var ps=preShow&&db.pod.shows[preShow];
   var h='<h2>Añadir podcast</h2><p class="sub">Busca un programa por su nombre (Apple Podcasts) o pega el enlace de un programa o episodio de Apple Podcasts o Podimo.</p>'+
     '<div class="seg" id="aMode" style="margin-bottom:14px"><button data-m="buscar">🔎 Buscar</button><button data-m="enlace">🔗 Un enlace</button><button data-m="varios">📋 Varios enlaces</button></div>'+
@@ -1440,7 +1440,11 @@ document.addEventListener('visibilitychange',function(){if(document.hidden){var 
 
 /* para pruebas */
 window.__MM={db:function(){return db},parseLink:parseLink,parsePodLink:parsePodLink,go:go};
-if(/^#podcasts?$/.test(location.hash)){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}go('podcasts')}
+var H0=location.hash;
+if(/^#(podcasts?|anadir-podcast|anadir)$/.test(H0)){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
+if(/^#podcasts?$/.test(H0))go('podcasts');
+else if(H0==='#anadir-podcast'){go('podcasts');openPodForm(null,null,'enlace')}
+else if(H0==='#anadir'){go('listas');openItemForm(null)}
 else render();
 /* desde el Dashboard: musica.html#play=ID abre esa canción en el reproductor */
 (function(){var m=location.hash.match(/^#play=(.+)$/);if(!m)return;var id=decodeURIComponent(m[1]);

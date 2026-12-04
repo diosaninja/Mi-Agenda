@@ -352,7 +352,7 @@ function abrirMiMusica(){
   var mm=leerMiMusica(),pod=leerPod(),sel=-1,q='',modo='musica';
   try{if(localStorage.getItem('repro.modo')==='pod')modo='pod'}catch(e){}
   var o=document.createElement('div');o.id='repro-o';
-  o.innerHTML='<div class="rk"><h3><span>🎶 Mi Música</span><button class="rx" data-x>✕</button></h3>'+
+  o.innerHTML='<div class="rk"><h3><span>🎶 Mi Música</span><a class="rx" id="repro-add" href="#" title="Añadir o pegar enlaces en Mi Música" style="width:auto;padding:0 10px;display:inline-flex;align-items:center;text-decoration:none;color:inherit;font-size:14px;font-weight:600">＋ Añadir</a><button class="rx" data-x>✕</button></h3>'+
     '<div class="rm"><button data-m="musica">🎵 Música</button><button data-m="pod">🎙️ Podcasts</button></div>'+
     '<input type="search" placeholder="Buscar…" id="repro-bus">'+
     '<div class="rl" id="repro-ls"></div><div class="ri" id="repro-it"></div>'+
@@ -372,6 +372,7 @@ function abrirMiMusica(){
   }
   function pintar(){
     o.querySelectorAll('.rm button').forEach(function(b){b.classList.toggle('on',b.dataset.m===modo)});
+    try{o.querySelector('#repro-add').href=new URL('musica.html',SCRIPT.src||location.href).href+(modo==='pod'?'#anadir-podcast':'#anadir')}catch(x){}
     var c=o.querySelector('#repro-it'),todo=o.querySelector('#repro-todo'),bus=o.querySelector('#repro-bus');
     if(modo==='pod'){
       ls.style.display='none';bus.placeholder='Buscar episodio o programa…';PODV=[];
