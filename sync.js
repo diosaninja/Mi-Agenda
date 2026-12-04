@@ -373,7 +373,7 @@
     if (!r.ok && r.status !== 404) throw httpErr(r);
   }
 
-  const NAMES = { 'miagenda': 'Agendas', 'bujo-mi-agenda': 'Bullet Journal', 'bujo-state': 'Bullet Journal (ajustes)', 'cuaderno-caligrafia': 'Caligrafía', 'mi-estanteria': 'Estantería', 'miAnatomia': 'Anatomía', 'miCardiologia': 'Cardiología', 'misCuentasFotos': 'Cuentas (fotos)', 'mandalas': 'Mandalas', 'silabarios-v1': 'Silabarios', 'mis-enlaces': 'Enlaces' };
+  const NAMES = { 'miagenda': 'Agendas', 'bujo-mi-agenda': 'Bullet Journal', 'bujo-state': 'Bullet Journal (ajustes)', 'bujo-diario': 'Bullet Journal (hábitos y ánimo)', 'cuaderno-caligrafia': 'Caligrafía', 'mi-estanteria': 'Estantería', 'miAnatomia': 'Anatomía', 'miCardiologia': 'Cardiología', 'misCuentasFotos': 'Cuentas (fotos)', 'mandalas': 'Mandalas', 'silabarios-v1': 'Silabarios', 'mis-enlaces': 'Enlaces' };
   function unitLabel(path) {
     let n = path; try { n = unb64u(path.replace(/^(ls|idb)\//, '').replace(/\.json$/, '')); } catch (e) { }
     return NAMES[n] || n;
