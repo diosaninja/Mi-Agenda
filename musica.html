@@ -669,6 +669,7 @@ function openItemForm(it,preList){
     var lastLink='';
     function onLink(){
       var v=link.value.trim();if(v===lastLink)return;lastLink=v;
+      if(isNew&&(/podcasts\.apple\.com|podimo/i.test(v))&&parsePodLink(v)){close();go('podcasts');openPodForm(null,v);toast('🎙️ Es un podcast: lo guardo en Podcasts');return}
       var p=parseLink(v);if(!p){d.link=v;paintPrev();return}
       ['ytId','ytList','appleEmbed','cc'].forEach(function(k){delete d[k]});
       Object.keys(p).forEach(function(k){if(k!=='slugTitle'&&k!=='appleId')d[k]=p[k]});
@@ -921,9 +922,15 @@ function parsePodLink(raw){
     if(p[2]&&p[1]==='podcast'&&!/^id\d+$/.test(p[2])){try{r.slug=decodeURIComponent(p[2]).replace(/-/g,' ');r.slug=r.slug.charAt(0).toUpperCase()+r.slug.slice(1)}catch(e){}}
     return r;
   }
-  if(/(^|\.)podimo\.com$/.test(h)){r.platform='podimo';r.kind=/episode/i.test(u.pathname)?'episode':'show';return r}
+  if(/(^|\.)podimo\.(com|app\.link)$/.test(h)||/podimo/.test(h)){r.platform='podimo';r.kind=/episode/i.test(u.pathname)?'episode':'show';r.slug=slugTitle(u.href);return r}
   if(/\.(mp3|m4a|aac|ogg|wav)$/i.test(u.pathname))r.audio=u.href;
   return r;
+}
+/* título a partir del enlace (podimo.com/es/shows/hablemos-de-covid-19 → «Hablemos de covid 19») */
+function slugTitle(link){
+  try{var p=new URL(link).pathname.split('/').filter(Boolean),t=decodeURIComponent(p[p.length-1]||'');
+    if(!t||/^[0-9a-f-]{16,}$/i.test(t)||/^\d+$/.test(t))return '';
+    t=t.replace(/[-_]+/g,' ').trim();return t.charAt(0).toUpperCase()+t.slice(1)}catch(e){return ''}
 }
 function fetchShow(id,cc){
   return jsonp('https://itunes.apple.com/lookup?id='+encodeURIComponent(id)+'&entity=podcastEpisode&limit=200&country='+(cc||'es')+'&lang=es_es').then(function(d){
@@ -969,16 +976,16 @@ function ensureEp(s,e){
 function vEp(s,e){return db.pod.eps[e.id]||{id:e.id,showId:s.id,show:s.title,title:e.title,cover:e.cover||s.cover,date:e.date,dur:e.dur,pos:0,done:false,q:0,url:e.url,platform:'applepod'}}
 function getEp(id,sid){var x=db.pod.eps[id];if(x)return x;var s=db.pod.shows[sid];if(!s)return null;
   var e=(s.eps||[]).filter(function(y){return y.id===id})[0];return e?ensureEp(s,e):null}
-function followShow(aid,cc,pre,folder){
+function followShow(aid,cc,pre,folder,quiet){
   var id='s'+aid,s=db.pod.shows[id];
-  if(s&&!s.deleted){if(folder){s.folder=folder;save()}toast('Ya sigues «'+s.title+'»');return Promise.resolve(s)}
+  if(s&&!s.deleted){if(folder){s.folder=folder;save()}if(!quiet)toast('Ya sigues «'+s.title+'»');s._dup=true;return Promise.resolve(s)}
   if(s)delete s.deleted;
   else s=db.pod.shows[id]={id:id,appleShow:String(aid),cc:cc||'es',platform:'applepod',title:pre.title||'Programa',author:pre.author||'',cover:pre.cover||'',
     link:pre.link||('https://podcasts.apple.com/'+(cc||'es')+'/podcast/id'+aid),folder:'',stars:0,notes:'',added:Date.now(),eps:[]};
   if(folder)s.folder=folder;
-  save();toast('🎙️ Siguiendo «'+s.title+'»');
+  save();if(!quiet)toast('🎙️ Siguiendo «'+s.title+'»');
   return fetchShow(aid,cc).then(function(d){applyShowData(s,d);save();if(V.view==='show'&&V.list===id)render();return s})
-    .catch(function(){toast('No he podido cargar los episodios (¿sin conexión?). Pulsa ↻ más tarde.');return s});
+    .catch(function(){if(!quiet)toast('No he podido cargar los episodios (¿sin conexión?). Pulsa ↻ más tarde.');return s});
 }
 
 /* ---------- Pantalla principal de Podcasts ---------- */
@@ -1183,11 +1190,11 @@ function openEpSheet(e){
 }
 
 /* ---------- Añadir: buscar o pegar enlace ---------- */
-function openPodForm(preShow){
-  var mode=preShow&&db.pod.shows[preShow]&&db.pod.shows[preShow].platform!=='applepod'?'enlace':'buscar';
+function openPodForm(preShow,preLink){
+  var mode=preLink||(preShow&&db.pod.shows[preShow]&&db.pod.shows[preShow].platform!=='applepod')?'enlace':'buscar';
   var ps=preShow&&db.pod.shows[preShow];
   var h='<h2>Añadir podcast</h2><p class="sub">Busca un programa por su nombre (Apple Podcasts) o pega el enlace de un programa o episodio de Apple Podcasts o Podimo.</p>'+
-    '<div class="seg" id="aMode" style="margin-bottom:14px"><button data-m="buscar">🔎 Buscar</button><button data-m="enlace">🔗 Pegar enlace</button></div>'+
+    '<div class="seg" id="aMode" style="margin-bottom:14px"><button data-m="buscar">🔎 Buscar</button><button data-m="enlace">🔗 Un enlace</button><button data-m="varios">📋 Varios enlaces</button></div>'+
     '<div id="aBody"></div>'+folderField(ps?ps.folder:'')+
     '<div class="acts-end" id="aEnd"><button class="btn" data-x>Cerrar</button></div>';
   sheet(h,function(sh,close){
@@ -1196,7 +1203,21 @@ function openPodForm(preShow){
     function paint(){
       $$('#aMode button',sh).forEach(function(b){b.classList.toggle('on',b.dataset.m===mode);b.onclick=function(){mode=b.dataset.m;paint()}});
       var old=$('#aSave',sh);if(old)old.remove();
-      if(mode==='buscar'){
+      if(mode==='varios'){
+        $('#aBody',sh).innerHTML='<div class="note">Pega aquí todos los enlaces que quieras, de Podimo o de Apple Podcasts: uno debajo de otro, o todos seguidos (yo los separo). Sirven programas y episodios.</div>'+
+          '<label class="f">Enlaces<textarea id="aMany" style="min-height:150px" placeholder="https://podimo.com/es/shows/…&#10;https://podimo.com/es/shows/…&#10;https://podcasts.apple.com/…"></textarea></label>'+
+          '<div class="row" style="margin:-4px 0 12px"><button class="btn small" id="aPasteM" type="button">📋 Pegar</button><span class="small muted" id="aCount"></span></div>'+
+          '<p class="small muted" style="margin-top:0">El nombre de los de Podimo sale del enlace; si quieres cambiarlo, entra en el programa → ⋯ → «Carpeta, estrellas y notas».</p>';
+        var ta=$('#aMany',sh),cnt=function(){var n=(ta.value.match(/https?:\/\/[^\s<>"'«»]+/g)||[]).length;$('#aCount',sh).textContent=n?n+(n===1?' enlace':' enlaces'):''};
+        ta.oninput=cnt;
+        $('#aPasteM',sh).onclick=function(){if(navigator.clipboard&&navigator.clipboard.readText)navigator.clipboard.readText().then(function(t){ta.value=(ta.value?ta.value.replace(/\s*$/,'\n'):'')+t.trim();cnt()}).catch(function(){ta.focus();toast('Mantén pulsado el cuadro y elige «Pegar»')});else ta.focus()};
+        var sm=document.createElement('button');sm.className='btn primary';sm.id='aSave';sm.textContent='Añadir todos';$('#aEnd',sh).appendChild(sm);
+        sm.onclick=function(){var f=fold();
+          var n=bulkAdd(ta.value,f,function(r){close();V.pv='programas';V.pfolder=f||'';go('podcasts');
+            toast('✓ '+r.nuevo.length+(r.nuevo.length===1?' añadido':' añadidos')+(r.repe?' · '+r.repe+' ya estaban':'')+(r.mal?' · '+r.mal+' no válidos':''))});
+          if(n){sm.disabled=true;sm.textContent='Añadiendo '+n+'…'}};
+        setTimeout(function(){ta.focus()},250);
+      }else if(mode==='buscar'){
         $('#aBody',sh).innerHTML='<div class="linkrow" style="margin-bottom:10px"><input id="aQ" type="search" enterkeyhint="search" placeholder="Nombre del programa…" style="font-size:16px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:46px"><button class="btn primary" id="aGo">Buscar</button></div><div class="menu res" id="aRes"></div>';
         var go2=function(){var q=$('#aQ',sh).value.trim();if(!q)return;var box=$('#aRes',sh);box.innerHTML='<p class="muted small">Buscando…</p>';
           jsonp('https://itunes.apple.com/search?media=podcast&entity=podcast&limit=25&country=es&lang=es_es&term='+encodeURIComponent(q)).then(function(d){
@@ -1225,7 +1246,7 @@ function openPodForm(preShow){
             var shows=liveShows().filter(function(s){return s.platform===p.platform});
             box.innerHTML='<div class="note">'+(p.platform==='podimo'?'Podimo: este se escuchará en la app de Podimo. Aquí lo guardas con estado, minuto, notas y estrellas.':(p.audio?'Archivo de audio: sonará aquí dentro.':'Enlace guardado: se abrirá fuera.'))+'</div>'+
               '<div class="f">Es…<div class="seg" id="aK"><button data-k="episode">🎧 Un episodio</button><button data-k="show">🎙️ Un programa</button></div></div>'+
-              '<label class="f">Título<input id="aT" placeholder="Nombre del episodio o del programa"></label>'+
+              '<label class="f">Título<input id="aT" placeholder="Nombre del episodio o del programa" value="'+esc(p.slug||'')+'"></label>'+
               '<label class="f" id="aPw">Programa<input id="aP" list="pslist" placeholder="De qué programa es" value="'+esc(ps?ps.title:'')+'"><datalist id="pslist">'+shows.map(function(s){return '<option value="'+esc(s.title)+'">'}).join('')+'</datalist></label>';
             var pk=function(){$$('#aK button',sh).forEach(function(b){b.classList.toggle('on',b.dataset.k===p.kind);b.onclick=function(){p.kind=b.dataset.k;pk()}});$('#aPw',sh).classList.toggle('hidden',p.kind==='show')};pk();
           }
@@ -1244,7 +1265,8 @@ function openPodForm(preShow){
             folder:own?'':fold(),pos:0,done:false,q:0,stars:0,notes:'',saved:true,added:Date.now()};
           db.pod.eps[e.id]=e;save();close();render();toast('🎧 Episodio guardado');
         };
-        if(ps&&ps.platform!=='applepod')setTimeout(function(){link.focus()},250);
+        if(preLink){link.value=preLink;onL();preLink=null}
+        else if(ps&&ps.platform!=='applepod')setTimeout(function(){link.focus()},250);
       }
     }
     paint();
@@ -1277,6 +1299,42 @@ function saveApple(p,close,folder,toQueue,follow){
     save();close();V.pv=toQueue?'escuchando':'episodios';go('podcasts');
     toast(e0?'🎧 «'+e.title+'» guardado':'🎧 Guardado (se escuchará con el reproductor de Apple)');
   }
+}
+
+/* ---------- Añadir varios enlaces de una vez ---------- */
+function addOne(link,folder){
+  var ok=function(x){return Promise.resolve(x)};
+  var p=parsePodLink(link);if(!p)return ok({st:'mal'});
+  if(p.platform==='applepod'){
+    if(!p.appleShow)return ok({st:'mal'});
+    if(p.kind==='show')return followShow(p.appleShow,p.cc,{title:p.slug||'Programa'},folder,true).then(function(s){var d=s._dup;delete s._dup;return {st:d?'repe':'nuevo',name:s.title}});
+    var id='a'+p.appleEp;if(db.pod.eps[id]&&!db.pod.eps[id].deleted)return ok({st:'repe'});
+    return fetchShow(p.appleShow,p.cc).catch(function(){return {eps:[],info:{}}}).then(function(d){
+      var i=d.info||{},e0=d.eps.filter(function(x){return x.ae===p.appleEp})[0];
+      var s=db.pod.shows['s'+p.appleShow]||{id:'s'+p.appleShow,title:i.title||'',cover:i.cover||'',cc:p.cc,appleShow:p.appleShow};
+      var e=db.pod.eps[id];
+      if(!e)e=e0?ensureEp(s,e0):(db.pod.eps[id]={id:id,showId:s.id,show:s.title||'',title:p.slug||'Episodio',cover:s.cover||'',url:'',embed:p.embed,link:p.link,platform:'applepod',pos:0,done:false,q:0,stars:0,notes:'',added:Date.now()});
+      delete e.deleted;e.saved=true;if(folder&&!db.pod.shows[e.showId])e.folder=folder;
+      return {st:'nuevo',name:e.title};
+    });
+  }
+  var pod=p.platform==='podimo',t=p.slug||(pod?(p.kind==='show'?'Programa de Podimo':'Episodio de Podimo'):'Podcast');
+  if(p.kind==='show'){
+    var ds=liveShows().filter(function(x){return x.link===p.link})[0];if(ds){if(folder){ds.folder=folder}return ok({st:'repe'})}
+    var sh={id:uid(),platform:p.platform,title:t,customTitle:true,author:'',cover:'',link:p.link,folder:folder,stars:0,notes:'',added:Date.now(),eps:[]};
+    db.pod.shows[sh.id]=sh;return ok({st:'nuevo',name:t});
+  }
+  if(liveEps().some(function(x){return x.link===p.link}))return ok({st:'repe'});
+  var e={id:uid(),platform:p.platform,title:t,show:pod?'Podimo':'',showId:'',cover:'',link:p.link,url:p.audio||'',folder:folder,pos:0,done:false,q:0,stars:0,notes:'',saved:true,added:Date.now()};
+  db.pod.eps[e.id]=e;return ok({st:'nuevo',name:t});
+}
+function bulkAdd(text,folder,done){
+  var urls=[];(String(text||'').match(/https?:\/\/[^\s<>"'«»]+/g)||[]).forEach(function(u){u=u.replace(/[),.;:!?]+$/,'');if(urls.indexOf(u)<0)urls.push(u)});
+  if(!urls.length){toast('No encuentro ningún enlace en lo que has pegado');return 0}
+  var r={nuevo:[],repe:0,mal:0},chain=Promise.resolve();
+  urls.forEach(function(u){chain=chain.then(function(){return addOne(u,folder).then(function(x){if(x.st==='nuevo')r.nuevo.push(x.name);else r[x.st]++},function(){r.mal++})})});
+  chain.then(function(){save();done(r)});
+  return urls.length;
 }
 
 /* ---------- Reproductor de podcasts ---------- */
