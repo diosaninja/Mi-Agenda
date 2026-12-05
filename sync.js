@@ -24,7 +24,7 @@
   const lsKeys = () => { const a = []; for (let i = 0; i < LS.length; i++) a.push(S_key.call(LS, i)); return a; };
 
   const exclLS = k => k == null || k.startsWith(PFX) || /^firebase/i.test(k);
-  const exclDB = n => !n || /^(firebase|firestore|workbox|__)/i.test(n);
+  const exclDB = n => !n || /^(firebase|firestore|workbox|__)/i.test(n) || n === 'mi-diario'; // el Diario tiene su propia sincronización (diario/diario.json)
 
   function jget(k, d) { try { const v = lsGet(PFX + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
   function jset(k, v) { try { lsSet(PFX + k, JSON.stringify(v)); } catch (e) { } }
