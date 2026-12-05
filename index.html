@@ -1528,7 +1528,7 @@ function palettesBlock(cur, on) {
   if (!pals.length) box.append(el('p', { style: { fontSize: '12px', color: 'var(--stone)', margin: '0 0 6px' } }, 'Crea paletas y úsalas aquí y en tus otras apps.'));
   pals.forEach(p => {
     box.append(el('div', { class: 'row between', style: { marginTop: '8px' } }, el('span', { style: { fontSize: '13px', color: 'var(--ink-2)' } }, p.name),
-      el('button', { class: 'btn small', title: 'Poner estos colores en la barra', onclick: () => { prefs.favColors = p.colors.map(c => c.hex).slice(0, 12); savePrefs(); buildToolbar(); closePopover(); toast('Favoritos: paleta «' + p.name + '»'); } }, '★ A la barra')));
+      el('button', { class: 'btn small', title: 'Poner estos colores en la barra', onclick: () => { prefs.favColors = p.colors.map(c => c.hex).slice(0, 20); savePrefs(); buildToolbar(); closePopover(); toast('Favoritos: paleta «' + p.name + '»'); } }, '★ A la barra')));
     box.append(colorGrid(p.colors.map(c => c.hex), cur, on));
   });
   box.append(el('button', { class: 'btn small', style: { marginTop: '10px' }, onclick: () => { closePopover(); Paletas.openCreator({ base: /^#[0-9a-f]{6}$/i.test(cur) ? cur : null, onSave: p => toast('Paleta «' + p.name + '» guardada en todas tus apps') }); } }, '🎨 Creador de paletas'));

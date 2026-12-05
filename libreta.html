@@ -871,7 +871,7 @@ function colorPicker(){const isHl=cur.tool==='subrayador',k=cur.tool==='lazo'?'b
   if(window.Paletas){
    $('#cpPals',sh).onclick=e=>{const t=e.target.closest('[data-cp]');if(t){set(t.dataset.cp);return;}
     const u=e.target.closest('[data-use]');if(!u)return;const p=Paletas.get(u.dataset.use);if(!p)return;
-    const cols=p.colors.map(c=>c.hex.toUpperCase()).slice(0,18);if(isHl)S.hl=cols;else S.palette=cols;
+    const cols=p.colors.map(c=>c.hex.toUpperCase()).slice(0,20);if(isHl)S.hl=cols;else S.palette=cols;
     if(!cols.includes(S.color[k]))S.color[k]=cols[0];saveS();closeModal();renderTools();toast('🎨 Barra con la paleta «'+p.name+'»');};
    $('#cpCreator',sh).onclick=()=>{closeModal();Paletas.openCreator({base:sel,onSave:p=>{toast('🎨 Paleta «'+p.name+'» guardada en todas tus apps');colorPicker();}});};
    $('#cpSaveBar',sh).onclick=()=>{const n=prompt('Nombre de la paleta','Mi Libreta');if(!n||!n.trim())return;Paletas.upsert({name:n.trim(),colors:(isHl?S.hl:S.palette).slice()});$('#cpPals',sh).innerHTML=cpPalsHtml();toast('🎨 Paleta guardada en todas tus apps');};

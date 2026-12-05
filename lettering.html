@@ -655,7 +655,7 @@ function addRecent(hex){const r=settings.recent.filter(h=>h!==hex);r.unshift(hex
 function renderColorStrip(){
  const el=$('#colors'),p=curPalette();
  el.innerHTML=`<button class="cur" id="curBtn" title="Colores y paletas" style="background:${settings.color}"></button>`+(settings.grad?`<div class="gradbadge" style="background:linear-gradient(90deg,${settings.color},${settings.color2})"></div>`:'')+
-  p.colors.slice(0,16).map(c=>`<button class="dot ${c.hex===settings.color?'on':''}" data-hex="${c.hex}" title="${esc(c.name||c.hex)}" style="background:${c.hex}"></button>`).join('');
+  p.colors.slice(0,20).map(c=>`<button class="dot ${c.hex===settings.color?'on':''}" data-hex="${c.hex}" title="${esc(c.name||c.hex)}" style="background:${c.hex}"></button>`).join('');
  el.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='curBtn'){openPop('palette');return}setColor(b.dataset.hex);const n=colorName(b.dataset.hex);if(n)toast(n);if(popName==='palette')openPop('palette',true)};
 }
 

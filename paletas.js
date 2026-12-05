@@ -129,8 +129,24 @@
       case 'acuarela': [-40, -20, 0, 20, 40, 60].forEach((d, i) => add(H + d, S * .75, i % 2 ? 70 : 78)); tones(H, [55, 40], S * .8); break;
       default: tones(H, [80, 60, 40]);
     }
-    if (opts.neutros) { out.push(fromHsl(H, 30, 95), fromHsl(H, 12, 18)); }
-    return [...new Set(out)];
+    let res = fit([...new Set(out)], opts.count);
+    if (opts.neutros) res.push(fromHsl(H, 30, 95), fromHsl(H, 12, 18));
+    return [...new Set(res)];
+  }
+
+  /* Ajusta una lista al número de colores pedido: añade tonos intermedios o quita de forma repartida */
+  function mix(a, b) { const x = toHsl(a), y = toHsl(b); let dh = y[0] - x[0]; if (dh > 180) dh -= 360; if (dh < -180) dh += 360; return fromHsl(x[0] + dh / 2, (x[1] + y[1]) / 2, (x[2] + y[2]) / 2); }
+  function fit(list, n) {
+    if (!n || !list.length || list.length === n) return list;
+    let l = list.slice();
+    while (l.length < n) {
+      let bi = 0, bd = -1;
+      for (let i = 0; i < l.length - 1; i++) { const a = toHsl(l[i]), b = toHsl(l[i + 1]); const d = Math.abs(a[2] - b[2]) + Math.min(Math.abs(a[0] - b[0]), 360 - Math.abs(a[0] - b[0])) / 3; if (d > bd) { bd = d; bi = i; } }
+      if (l.length < 2) { const [h, s, L] = toHsl(l[0]); l.push(fromHsl(h, s, L > 50 ? L - 25 : L + 25)); continue; }
+      l.splice(bi + 1, 0, mix(l[bi], l[bi + 1]));
+    }
+    if (l.length > n) l = Array.from({ length: n }, (_, i) => l[Math.round(i * (l.length - 1) / (n - 1))]);
+    return l;
   }
 
   /* Saca los colores principales de una foto */
@@ -218,7 +234,7 @@
     css();
     const editing = opts.edit ? clean(opts.edit) : null;
     let base = hex(opts.base) || (editing && editing.colors[0] && editing.colors[0].hex) || '#c2697a';
-    let mode = editing ? null : 'analoga', neutros = true, seed = 0, tab = 'color', count = 8, photo = null;
+    let mode = editing ? null : 'analoga', neutros = true, seed = 0, tab = 'color', count = 8, photo = null, ncol = 0;
     let colors = editing ? editing.colors.map(c => ({ ...c })) : generate(base, mode, { neutros }).map(h => ({ hex: h }));
     let nameTouched = !!editing;
 
@@ -232,11 +248,12 @@
   <div class="pc-sub">Combinación</div>
   <div class="pc-modes">${MODES.map(m => `<button data-m="${m[0]}" class="${m[0] === mode ? 'on' : ''}">${m[1]}</button>`).join('')}</div>
   <div class="pc-desc"></div>
+  <div class="pc-row"><label>Colores <select data-a="ncol"><option value="0">Automático</option>${[6, 8, 10, 12, 14, 16, 18, 20].map(n => `<option value="${n}">${n}</option>`).join('')}</select></label></div>
   <div class="pc-row"><label><input type="checkbox" data-a="neu" checked> Añadir neutros (fondo y contorno)</label><button class="pc-btn" data-a="otra">↻ Otra versión</button></div>
  </div>
  <div data-p="foto" class="pc-hide">
   <div class="pc-photo"><img alt=""><div><button class="pc-btn" data-a="pick">Elegir foto</button><div class="pc-hint">De la Fototeca, de Archivos o una captura</div></div></div>
-  <div class="pc-row"><label>Colores <select data-a="count">${[5, 6, 8, 10, 12].map(n => `<option ${n === 8 ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>
+  <div class="pc-row"><label>Colores <select data-a="count">${[5, 6, 8, 10, 12, 14, 16, 18, 20].map(n => `<option ${n === 8 ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>
   <input type="file" accept="image/*" class="pc-hide" data-a="file">
  </div>
  <div class="pc-sub">Tu paleta</div>
@@ -260,13 +277,13 @@
     }
     function paint() {
       grid.innerHTML = colors.map((c, i) => `<button class="pc-sw" data-i="${i}" style="background:${c.hex}" title="${esc(c.name || c.hex)}"><span style="color:${lum(c.hex) > 55 ? '#2b2a28' : '#fff'}">${c.hex.slice(1)}</span><i data-del="${i}" aria-label="Quitar">✕</i></button>`).join('') +
-        (colors.length < 24 ? '<button class="pc-add" data-add aria-label="Añadir color">＋</button>' : '');
+        (colors.length < 30 ? '<button class="pc-add" data-add aria-label="Añadir color">＋</button>' : '');
       const m = MODES.find(x => x[0] === mode);
       $('.pc-desc').textContent = m ? m[2] : (editing ? 'Elige una combinación para generar colores nuevos' : '');
       ov.querySelectorAll('.pc-modes button').forEach(b => b.classList.toggle('on', b.dataset.m === mode));
       $('.pc-base code').textContent = base;
     }
-    function regen() { if (!mode) return; colors = generate(base, mode, { neutros, seed }).map(h => ({ hex: h })); autoName(); paint(); }
+    function regen() { if (!mode) return; colors = generate(base, mode, { neutros, seed, count: ncol ? Math.max(1, ncol - (neutros ? 2 : 0)) : 0 }).map(h => ({ hex: h })); autoName(); paint(); }
     function close() { ov.remove(); }
 
     ov.addEventListener('click', e => {
@@ -296,6 +313,7 @@
       }
     });
     $('.pc-base input').addEventListener('input', e => { base = hex(e.target.value) || base; if (!mode) mode = 'analoga'; regen(); });
+    $('[data-a=ncol]').addEventListener('change', e => { ncol = +e.target.value; if (!mode) mode = 'analoga'; regen(); });
     $('[data-a=neu]').addEventListener('change', e => { neutros = e.target.checked; regen(); });
     nameIn.addEventListener('input', () => { nameTouched = true; });
     editIn.addEventListener('change', () => {
