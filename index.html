@@ -1472,7 +1472,7 @@ function buildToolbar() {
     b.onclick = () => onToolClick(tool, b);
     tb.append(b);
   }
-  if (t === 'lasso' && Ed.clip) tb.append(el('button', { class: 'tb', title: 'Pegar', html: svgI('paste'), onclick: () => pasteClip() }));
+  tb.append(el('button', { class: 'tb', title: 'Pegar', 'aria-label': 'Pegar', html: svgI('paste'), onclick: () => smartPaste() }));
   const ts = prefs.tools[t];
   if ([...DRAW_TOOLS, 'shape', 'text'].includes(t)) {
     tb.append(el('span', { class: 'tsep' }));
@@ -1848,7 +1848,7 @@ function positionSelBar() {
   if (items.length === 1 && items[0].type === 'text') B('Editar', () => { const it = items[0]; clearSel(); prefs.tool = 'text'; buildToolbar(); startTextEdit(it, false); });
   if (items.length === 1 && items[0].type === 'image' && !items[0].sticker) B('Recortar', () => openCrop(items[0]));
   B('Delante', () => zSel(1)); B('Detrás', () => zSel(-1));
-  if (Ed.clip) B('Pegar', pasteClip);
+  B('Pegar', () => smartPaste());
   B('Eliminar', deleteSel);
   bar.classList.remove('hidden');
   const bw = bar.offsetWidth || 400;
@@ -1856,7 +1856,13 @@ function positionSelBar() {
   const left = clamp(b.x + b.w / 2, bw / 2 + 8, Ed.stageW - bw / 2 - 8);
   bar.style.left = left + 'px'; bar.style.top = top + 'px';
 }
-function copySel() { Ed.clip = deepClone(selItems()); buildToolbar(); }
+function copySel() {
+  Ed.clip = deepClone(selItems());
+  /* También al portapapeles del iPad: el texto se puede pegar en otras apps */
+  const txt = Ed.clip.filter(i => i.type === 'text').map(i => i.text).join('\n');
+  Ed.clipSys = txt || '✎ Copiado en Mi Agenda';
+  try { navigator.clipboard && navigator.clipboard.writeText(Ed.clipSys).catch(() => { }); } catch { }
+}
 function deleteSel() { if (!Ed.sel) return; const ids = Ed.sel.ids; setItems(curPage().items.filter(it => !ids.has(it.id))); clearSel(); renderBase(); }
 function cloneItems(items, dx, dy) { return items.map(it => transformItem({ ...deepClone(it), id: uid('i') }, matMove(dx, dy), 1, 0)); }
 function duplicateSel() { const c = cloneItems(selItems(), 30, 30); setItems([...curPage().items, ...c]); renderBase(); setSel(c.map(i => i.id)); }
@@ -1866,6 +1872,51 @@ function pasteClip() {
   const [cx, cy] = toPage(Ed.stageRect ? Ed.stageRect.left + Ed.stageW / 2 : innerWidth / 2, (Ed.stageRect ? Ed.stageRect.top : 54) + Ed.stageH / 2);
   const tx = clamp(cx, 0, W) - (b.x + b.w / 2), ty = clamp(cy, 0, H) - (b.y + b.h / 2);
   const c = cloneItems(Ed.clip, tx, ty); setItems([...curPage().items, ...c]); renderBase(); setSel(c.map(i => i.id)); toast('Pegado');
+}
+/* ---------- Pegar: de la propia agenda o de otras apps (texto e imágenes) ---------- */
+function pasteText(text) {
+  text = String(text || '').replace(/\r\n?/g, '\n').replace(/\s+$/, ''); if (!text) return false;
+  commitText();
+  const ts = prefs.tools.text; const { W, H } = dims(Ed.nb);
+  const w = Math.min(520, W - 60); const lines = text.split('\n').length;
+  const h = Math.min(H * .8, lines * ts.size * 1.35);
+  const [cx, cy] = toPage(Ed.stageRect ? Ed.stageRect.left + Ed.stageW / 2 : innerWidth / 2, (Ed.stageRect ? Ed.stageRect.top : 54) + Ed.stageH / 2);
+  const x = clamp(cx - w / 2, 10, Math.max(10, W - w - 10)), y = clamp(cy - h / 2, 10, Math.max(10, H - h - 10));
+  const it = { id: uid('i'), type: 'text', x, y, w, text, font: ts.font, size: ts.size, color: ts.color, align: ts.align, bold: ts.bold, italic: ts.italic, underline: ts.underline };
+  setItems([...curPage().items, it]); fontLoadTick++; renderBase();
+  if (prefs.tool !== 'lasso') { prefs.tool = 'lasso'; buildToolbar(); }
+  setSel([it.id]); toast('Texto pegado'); return true;
+}
+function pasteOwnClip() {
+  if (!Ed.clip || !Ed.clip.length) return false;
+  if (prefs.tool !== 'lasso') { prefs.tool = 'lasso'; buildToolbar(); }
+  pasteClip(); return true;
+}
+async function pasteFromData({ files = [], text = '' }) {
+  const img = files.find(f => f && /^image\//.test(f.type));
+  if (img) { commitText(); await insertImageFile(img); if (prefs.tool !== 'lasso') { prefs.tool = 'lasso'; buildToolbar(); } toast('Imagen pegada'); return true; }
+  if (text && Ed.clipSys && text.trim() === Ed.clipSys.trim() && pasteOwnClip()) return true;
+  if (text) return pasteText(text);
+  return pasteOwnClip();
+}
+async function smartPaste() {
+  if (!Ed.nb) return;
+  const cb = navigator.clipboard;
+  if (cb && cb.read) {
+    try {
+      const items = await cb.read(); const files = []; let text = '';
+      for (const it of items) {
+        const im = it.types.find(t => t.startsWith('image/'));
+        if (im) { const b = await it.getType(im); files.push(new File([b], 'pegado.' + (im.split('/')[1] || 'png'), { type: im })); continue; }
+        if (!text && it.types.includes('text/plain')) text = await (await it.getType('text/plain')).text();
+      }
+      if (await pasteFromData({ files, text })) return;
+      toast('No hay nada para pegar. Copia antes un texto, una foto o una selección.'); return;
+    } catch (e) { console.warn(e); }
+  }
+  if (cb && cb.readText) { try { if (await pasteFromData({ text: await cb.readText() })) return; } catch (e) { console.warn(e); } }
+  if (pasteOwnClip()) return;
+  toast('No se pudo leer el portapapeles. Prueba otra vez y toca «Pegar» en el globito que aparece.');
 }
 function recolorSel(c) { const ids = Ed.sel.ids; setItems(curPage().items.map(it => ids.has(it.id) && it.type !== 'image' ? { ...it, color: c } : it)); renderBase(); renderLive(); }
 function zSel(dir) {
@@ -2026,6 +2077,9 @@ function buildTextPanel(pop) {
 /* ---------- Imágenes y pegatinas ---------- */
 async function insertImage() {
   const f = await pickFile('image/*'); if (!f) return;
+  await insertImageFile(f);
+}
+async function insertImageFile(f) {
   try {
     const src = await downscaleImage(f, 1800);
     const img = await loadImg(src); const { W, H } = dims(Ed.nb);
@@ -2714,13 +2768,21 @@ async function init() {
   let rt; const onResize = () => { clearTimeout(rt); rt = setTimeout(() => { if (Ed.nb) resizeStage(false); }, 120); };
   window.addEventListener('resize', onResize); window.addEventListener('orientationchange', onResize);
   if (window.visualViewport) visualViewport.addEventListener('resize', () => { if (Ed.editing) positionTextEditor(); });
+  /* Pegar con el teclado (⌘V) en el iPad con teclado o en el Mac */
+  document.addEventListener('paste', e => {
+    if (!Ed.nb || ($('#editor') && $('#editor').classList.contains('hidden'))) return;
+    if (e.target.closest && e.target.closest('input,textarea,select,[contenteditable]')) return;
+    const d = e.clipboardData; if (!d) return;
+    e.preventDefault();
+    const files = [...(d.files || [])]; const text = d.getData('text/plain') || '';
+    pasteFromData({ files, text }).then(ok => { if (!ok) toast('No hay nada para pegar'); });
+  });
   document.addEventListener('keydown', e => {
     if (!Ed.nb || e.target.closest && e.target.closest('input,textarea,select')) return;
     const mod = e.metaKey || e.ctrlKey;
     if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
     else if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); }
     else if (mod && e.key.toLowerCase() === 'c' && Ed.sel) { copySel(); toast('Copiado'); }
-    else if (mod && e.key.toLowerCase() === 'v' && Ed.clip) { e.preventDefault(); if (prefs.tool !== 'lasso') { prefs.tool = 'lasso'; buildToolbar(); } pasteClip(); }
     else if ((e.key === 'Delete' || e.key === 'Backspace') && Ed.sel) { e.preventDefault(); deleteSel(); }
     else if (e.key === 'ArrowRight' || e.key === 'PageDown') nextPage();
     else if (e.key === 'ArrowLeft' || e.key === 'PageUp') prevPage();
