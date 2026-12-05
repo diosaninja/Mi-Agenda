@@ -514,6 +514,31 @@ async function saveBlob(blob, filename) {
     try { await claudeDownloads.save({ filename, data: blob }); toast('Archivo listo: ' + filename); return true; }
     catch (e) { if (e && e.code === 'declined') { toast('Descarga cancelada'); return false; } console.warn(e); }
   }
+  /* iPad / iPhone: la descarga directa falla en la app de la pantalla de inicio.
+     Se abre la hoja de compartir (Guardar en Archivos) con un toque nuevo, que iOS exige. */
+  const isApple = /iPad|iPhone|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  if (isApple && navigator.share) {
+    let file = null;
+    try { file = new File([blob], filename, { type: blob.type || 'application/octet-stream' }); if (navigator.canShare && !navigator.canShare({ files: [file] })) file = null; } catch { file = null; }
+    if (file) return await new Promise(resolve => {
+      let done = false; const fin = v => { if (!done) { done = true; resolve(v); } };
+      openModal({
+        title: 'Archivo listo', onclose: () => fin(false),
+        body: b => b.append(el('p', {}, '«' + filename + '» (' + (blob.size > 1048576 ? (blob.size / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(blob.size / 1024)) + ' KB') + ')'), el('p', { style: { color: 'var(--stone)', fontSize: '14px' } }, 'Toca «Guardar» y elige «Guardar en Archivos» (o iCloud Drive) en el menú que se abre.')),
+        foot: (f, close) => f.append(
+          el('button', { class: 'btn', onclick: () => { close(); toast('Descarga cancelada'); fin(false); } }, 'Cancelar'),
+          el('button', { class: 'btn primary', onclick: async () => {
+            try { await navigator.share({ files: [file] }); close(); toast('Archivo guardado'); fin(true); }
+            catch (e) {
+              if (e && e.name === 'AbortError') { toast('No se ha guardado. Puedes volver a tocar «Guardar».'); return; }
+              console.warn(e); close();
+              try { const u = URL.createObjectURL(blob); const a = el('a', { href: u, download: filename }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); toast('Descargando ' + filename); fin(true); }
+              catch { toast('No se pudo guardar el archivo'); fin(false); }
+            }
+          } }, 'Guardar'))
+      });
+    });
+  }
   try {
     const url = URL.createObjectURL(blob);
     const a = el('a', { href: url, download: filename }); document.body.append(a); a.click(); a.remove();
@@ -2383,7 +2408,8 @@ function openCoverEditor(nb, after) {
     title: 'Portada', wide: true, body,
     foot: (f, close) => f.append(el('button', { class: 'btn', onclick: close }, 'Cancelar'), el('button', { class: 'btn primary', onclick: () => {
       nb.title = draft.title || 'Sin título'; nb.subtitle = draft.subtitle; nb.cover = draft.cover; nb.rings = draft.rings; nb.updated = Date.now();
-      Saver.queue('notebooks', nb, 10); close(); after && after(); toast('Portada actualizada');
+      Saver.queue('notebooks', nb, 10); close();
+      Saver.flush().catch(() => { }).then(() => { after && after(); toast('Portada actualizada'); });
     } }, 'Aplicar'))
   });
 }
@@ -2548,14 +2574,16 @@ async function restoreBackup(data) {
 
 /* ================= Biblioteca ================= */
 let libShowArchived = false;
+let libRenderSeq = 0;
 async function renderLibrary() {
-  const body = $('#libBody'); const q = ($('#libSearch').value || '').trim().toLowerCase();
+  const seq = ++libRenderSeq;
+  const target = $('#libBody'); const q = ($('#libSearch').value || '').trim().toLowerCase();
+  const body = document.createDocumentFragment();
   let nbs = await Store.all('notebooks');
   const archivedCount = nbs.filter(n => n.archived).length;
   nbs = nbs.filter(n => !!n.archived === libShowArchived);
   if (q) nbs = nbs.filter(n => (n.title + ' ' + (n.subtitle || '')).toLowerCase().includes(q));
   nbs.sort((a, b) => b.updated - a.updated);
-  body.innerHTML = '';
   if (!Store.ok) body.append(el('div', { class: 'empty', style: { padding: '14px', color: '#A65E55' } }, 'Atención: el almacenamiento del navegador no está disponible. Los cambios solo duran mientras la página esté abierta. Exporta una copia antes de salir.'));
   if (prefs.lastBackup == null || Date.now() - prefs.lastBackup > 14 * 864e5) {
     const total = (await Store.all('notebooks')).length;
@@ -2571,6 +2599,8 @@ async function renderLibrary() {
     body.append(el('div', { class: 'empty' }, el('h3', {}, q ? 'Sin resultados' : libShowArchived ? 'No hay agendas archivadas' : 'Tu biblioteca está vacía'), el('p', {}, q ? 'Prueba con otro nombre.' : 'Crea tu primera agenda con «Nueva agenda».')));
   } else { const g = el('div', { class: 'grid' }); nbs.forEach(n => g.append(notebookCard(n, 190))); body.append(g); }
   if (archivedCount || libShowArchived) body.append(el('div', { style: { textAlign: 'center', marginTop: '30px' } }, el('button', { class: 'btn small', onclick: () => { libShowArchived = !libShowArchived; renderLibrary(); } }, libShowArchived ? '← Volver a la biblioteca' : `Ver archivadas (${archivedCount})`)));
+  if (seq !== libRenderSeq) return; /* llegó un dibujo más nuevo */
+  target.innerHTML = ''; target.append(body);
 }
 function notebookCard(nb, w) {
   const wrap = el('div', { class: 'cover-wrap' + (nb.orientation === 'landscape' ? ' land' : '') }, coverCanvas(nb, w));

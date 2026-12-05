@@ -1741,9 +1741,17 @@ async function doExport(){
   const ids=new Set([...D.vision.map(v=>v.img),...D.learn.sessions.map(s=>s.img).filter(Boolean),...Object.values(D.journal).map(j=>j.ink).filter(Boolean)]);
   const images={};for(const id of ids){const v=await imgGet(id);if(v)images[id]=v;}
   const data={app:'mi-dashboard',v:1,fecha:new Date().toISOString(),dashboard:D,calendario:readJSON(CK),images};
-  const blob=new Blob([JSON.stringify(data)],{type:'application/json'});const a=document.createElement('a');
-  a.href=URL.createObjectURL(blob);a.download=`mi-dashboard-${todayStr()}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
-  toast('Copia descargada ✓');
+  const blob=new Blob([JSON.stringify(data)],{type:'application/json'});saveFile(blob,`mi-dashboard-${todayStr()}.json`);
+}
+/* iPad/iPhone: la descarga directa falla en la app de inicio; se guarda con la hoja de compartir */
+function saveFile(blob,name){
+  const dl=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);toast('Copia descargada ✓');};
+  const apple=/iPad|iPhone|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+  let file=null;try{file=new File([blob],name,{type:blob.type||'application/json'});if(!navigator.share||(navigator.canShare&&!navigator.canShare({files:[file]})))file=null;}catch(e){file=null;}
+  if(!apple||!file){try{dl();}catch(e){toast('No se pudo descargar la copia');}return;}
+  const kb=blob.size>1048576?(blob.size/1048576).toFixed(1)+' MB':Math.max(1,Math.round(blob.size/1024))+' KB';
+  openSheet(`<h2>Copia lista</h2><p class="muted">«${esc(name)}» (${kb}). Toca «Guardar» y elige «Guardar en Archivos» (o iCloud Drive).</p><div class="acts"><button class="btn" data-a="close">Cancelar</button><button class="btn primary" id="saveGo">Guardar</button></div>`,sh=>{
+    sh.querySelector('#saveGo').onclick=async()=>{try{await navigator.share({files:[file]});closeSheet();toast('Copia guardada ✓');}catch(e){if(e&&e.name==='AbortError'){toast('No se ha guardado. Vuelve a tocar «Guardar».');return;}closeSheet();try{dl();}catch(_){toast('No se pudo guardar la copia');}}};});
 }
 function doImport(file){
   const fr=new FileReader();fr.onload=()=>{let d;try{d=JSON.parse(fr.result);}catch(e){toast('El archivo no es una copia válida');return;}
