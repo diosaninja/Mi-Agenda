@@ -1355,7 +1355,7 @@ SCREENS.murdoku = {
     v.innerHTML = gameBar('murdoku', p, nivelSel('murdoku', NIV_MUR, p.nivel)) +
       `<div class="gwrap"><div><div id="mb"></div></div>
        <div class="gside"><div class="card" style="padding:14px"><h3 style="font-size:19px">${JP() ? '事件 · ' : ''}El caso</h3>
-         <p class="small" style="margin:0 0 6px">Hay <b>${N - 1} sospechosos</b> y <b>la víctima</b>. Cada fila y cada columna tiene <b>exactamente una persona</b>. Nadie puede estar encima de 🪴 📚 🍽️ (sí en 🪑 🛏️ y en la alfombra).</p>
+         <p class="small" style="margin:0 0 6px">Hay <b>${N - 1} sospechosos</b> y <b>la víctima</b>. Cada fila y cada columna tiene <b>exactamente una persona</b>. Nadie puede estar encima de 🪴 📚 🍽️ (sí en 🪑 🛏️ y en la alfombra). <b>«Junto a»</b> significa en la casilla de al lado (arriba, abajo, izquierda o derecha), nunca en diagonal ni encima.</p>
          <p class="small" style="margin:0">El culpable es <b>quien estaba a solas con la víctima</b> en una habitación.</p></div>
        <div class="card" style="padding:14px"><div class="small muted" style="margin-bottom:8px" id="mhelp">Toca una casilla y elige a quién pones ahí.</div><div class="people" id="pp"></div>
          <div class="row" style="margin-top:10px"><button class="ibtn" data-a="x">✕ Descartar casilla</button><button class="ibtn" data-a="del">⌫ Quitar</button></div></div>
