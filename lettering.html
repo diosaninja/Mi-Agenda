@@ -62,6 +62,8 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;heigh
 .seg button{padding:6px 10px;border-radius:8px;font-size:13px;white-space:nowrap}
 .seg button.on{background:var(--solid);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 #preview{width:150px;height:44px;flex:none}
+.bdesc{font-size:11.5px;max-width:220px;line-height:1.3;flex:none}
+@media (max-height:860px){#tools button{height:36px}}
 #selbar button{display:flex;flex-direction:column;align-items:center;font-size:11px;gap:2px;padding:2px 4px;white-space:nowrap}
 #selbar .ok{background:var(--accent);color:#fff;border-radius:10px;padding:6px 12px;font-size:14px;flex-direction:row}
 /* popover */
@@ -214,6 +216,9 @@ const ICON={
  minus:'<circle cx="11" cy="11" r="7"/><path d="M8 11h6M20 20l-4-4"/>', plus:'<circle cx="11" cy="11" r="7"/><path d="M8 11h6M11 8v6M20 20l-4-4"/>',
  dup:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h2"/>',
  trash:'<path d="M4 7h16M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+ cali:'<path d="M3 18c2.5-.3 4.4-3 5.6-6.4C9.8 8 11.2 5 13 5c1.6 0 1.6 2.4.4 5-1.3 2.8-1.6 5.4.1 6.2 2 .9 4.8-2.4 7.5-7.2"/><path d="M15 20h6"/>',
+ ink:'<path d="M9 3h6v3.5l2.5 3V19a2 2 0 01-2 2h-7a2 2 0 01-2-2V9.5L9 6.5z"/><path d="M6.5 13.5h11"/><path d="M9 6.5h6"/>',
+ mono:'<path d="M3 17c2.2 0 3.6-5 3.6-8.2 0-1.6 1-2.6 2.2-2.6 1.6 0 2 1.7 1.3 4.4L8.6 17c1.4-4.5 3.5-7.6 5.4-7.6 1.6 0 1.8 1.6 1.1 4C14.4 16 15 17 16.4 17c1.6 0 3-1.6 4.6-4"/>',
  drop:'<path d="M12 3c3.3 4.3 5.5 7 5.5 9.7a5.5 5.5 0 01-11 0C6.5 10 8.7 7.3 12 3z"/>'
 };
 const ic=n=>`<svg viewBox="0 0 24 24">${ICON[n]}</svg>`;
@@ -228,9 +233,36 @@ const TOOL_DEFS={
  hl:{n:'Subrayador',size:[8,90,30],op:.45,sm:.3},
  eraser:{n:'Goma',size:[4,140,26],op:1,sm:.2,mode:'zona'},
  lasso:{n:'Lazo'},
- picker:{n:'Cuentagotas'}
+ picker:{n:'Cuentagotas'},
+ cali:{n:'Caligrafía',size:[2,80,16],op:1,sm:.2,b:'fino',angle:30},
+ ink:{n:'Entintado',size:[1,40,6],op:1,sm:.25,b:'gpen'},
+ mono:{n:'Monoline',size:[2,60,10],op:1,sm:.45,b:'redondo'}
 };
-const TOOL_ORDER=['pencil','marker','brush','water','chalk','nib','fude','hl','|','eraser','lasso','picker'];
+const TOOL_ORDER=['pencil','marker','brush','water','chalk','nib','fude','hl','|','cali','ink','mono','|','eraser','lasso','picker'];
+/* Pinceles de letras: w=[mínimo, curva de presión] · tin/tout = afilado al empezar/terminar (en grosores) */
+const BRUSHES={
+ cali:[
+  {id:'fino',s:'Fino',n:'Brush pen fino',d:'Punta firme tipo Fudenosuke: finos muy finos y gruesos marcados',k:'round',w:[.04,1.7]},
+  {id:'grande',s:'Grande',n:'Brush pen grande',d:'Punta blanda y flexible, para letras grandes y gruesas',k:'round',w:[.2,.9],rough:.05},
+  {id:'punta',s:'Puntiaguda',n:'Pluma puntiaguda',d:'Copperplate y Spencerian: perfiles finísimos, el grueso solo al apretar',k:'round',w:[.03,2.2]},
+  {id:'paralela',s:'Paralela',n:'Pluma paralela',d:'Punta ancha tipo Pilot Parallel: itálica, gótica y uncial (ajusta el ángulo)',k:'flat',w:[.9,1]},
+  {id:'seco',s:'Seco',n:'Pincel seco',d:'Pincel con poca tinta: se abren las cerdas con textura, más al apretar poco',k:'bristle',w:[.3,1]}
+ ],
+ ink:[
+  {id:'gpen',s:'Pluma G',n:'Pluma G',d:'La clásica del manga: entra y sale afilada, engorda al apretar',k:'round',w:[.1,1.3],tin:2.5,tout:3.5},
+  {id:'maru',s:'Maru',n:'Pluma Maru',d:'Pluma fina para detalles y contornos delicados',k:'round',w:[.3,1],tin:2,tout:3},
+  {id:'pincel',s:'Pincel',n:'Pincel de tinta china',d:'Trazo vivo con borde algo irregular y puntas largas',k:'round',w:[.04,1.1],tin:3,tout:5,rough:.08},
+  {id:'fine',s:'Fineliner',n:'Fineliner',d:'Rotulador calibrado: mismo grosor siempre, ideal para repasar',k:'round',w:[.94,1]}
+ ],
+ mono:[
+  {id:'redondo',s:'Redondo',n:'Monoline redondo',d:'Mismo grosor en todo el trazo, con puntas redondas',k:'line'},
+  {id:'afilado',s:'Afilado',n:'Monoline afilado',d:'Grosor constante con entrada y salida afiladas',k:'round',w:[1,1],tin:2,tout:2},
+  {id:'contorno',s:'Contorno',n:'Monoline contorno',d:'Letra hueca: solo el borde (se ve el papel por dentro)',k:'hollow'},
+  {id:'doble',s:'Doble',n:'Monoline doble línea',d:'Dos líneas paralelas, como un raíl',k:'double'},
+  {id:'sombra',s:'Sombra',n:'Monoline con sombra',d:'Monoline con sombra suave abajo a la derecha (letra 3D)',k:'shadow'}
+ ]
+};
+const brushOf=(tool,b)=>{const L=BRUSHES[tool];return L&&(L.find(x=>x.id===b)||L[0])};
 
 function defaultPalettes(){
  const mk=(id,name,arr)=>({id,name,colors:arr.map(x=>Array.isArray(x)?{hex:x[0].toLowerCase(),name:x[1]}:{hex:x.toLowerCase()})});
@@ -258,7 +290,7 @@ const saveSettings=()=>LS.set('lt-settings',settings);
 const savePalettes=()=>{if(window.Paletas){LS.set('lt-palettes',palettes.filter(p=>DEF_IDS.has(p.id)));Paletas.setAll(palettes.filter(p=>!DEF_IDS.has(p.id)))}else LS.set('lt-palettes',palettes)};
 function ts(id=settings.tool){const d=TOOL_DEFS[id];if(!settings.tools[id])settings.tools[id]={};const t=settings.tools[id];
  if(d.size&&t.size==null)t.size=d.size[2];if(d.op!=null&&t.op==null)t.op=d.op;if(d.sm!=null&&t.sm==null)t.sm=d.sm;
- if(d.tip&&!t.tip)t.tip=d.tip;if(d.angle!=null&&t.angle==null)t.angle=d.angle;if(d.mode&&!t.mode)t.mode=d.mode;return t}
+ if(d.tip&&!t.tip)t.tip=d.tip;if(d.b&&!t.b)t.b=d.b;if(d.angle!=null&&t.angle==null)t.angle=d.angle;if(d.mode&&!t.mode)t.mode=d.mode;return t}
 
 let doc=null;                 // trabajo actual
 const LC=new Map();           // id capa -> {cv,ctx}
@@ -368,7 +400,52 @@ function renderGuides(){
 /* ---------- Motor de trazos ---------- */
 const STAMP=new Set(['pencil','brush','fude','water','chalk']);
 const GRAD_LEN=420;
+function makeLetterRenderer(s,ctx){
+ const B=brushOf(s.tool,s.b),K=B.k,rnd=mulberry32(s.seed),size=s.size;
+ let prev=null,dist=0,carry=0,pw=null;
+ const C1=hexToRgb(s.c||'#000000'),C2=s.c2?hexToRgb(s.c2):null;
+ const colAt=d=>{if(!C2)return C1;let t=(d/GRAD_LEN)%2;if(t>1)t=2-t;return[lerp(C1[0],C2[0],t),lerp(C1[1],C2[1],t),lerp(C1[2],C2[2],t)]};
+ const wf=B.w||[1,1],ease=t=>Math.sin(clamp(t,0,1)*Math.PI/2);
+ const total=s.len||0;let tIn=(B.tin||0)*size,tOut=(B.tout||0)*size;
+ if(total&&tIn+tOut>total*.9){const k=total*.9/(tIn+tOut);tIn*=k;tOut*=k}
+ const taper=d=>{let f=1;if(tIn)f=Math.min(f,.1+.9*ease(d/tIn));if(tOut&&total)f=Math.min(f,.1+.9*ease((total-d)/tOut));return f};
+ const W=(p,d)=>size*(wf[0]+(1-wf[0])*Math.pow(p,wf[1]))*taper(d);
+ const ang=(s.angle??30)*Math.PI/180,nvx=Math.cos(ang),nvy=-Math.sin(ang);
+ const NB=24,bristles=[];if(K==='bristle')for(let i=0;i<NB;i++)bristles.push({o:(i/(NB-1)-.5)*.9+(rnd()-.5)*.03,f:.006+rnd()*.016,ph:rnd()*6.28,r:.7+rnd()*.5,g:rnd()});
+ const spacing=w=>K==='bristle'?Math.max(.5,w*.05):Math.max(.45,w*.09);
+ let dirx=1,diry=0,lastSeg=null;
+ function dab(x,y,w,d,p){
+  const c=colAt(d);ctx.fillStyle=cssC(c);
+  if(K==='bristle'){const nx=-diry,ny=dirx,th=.62-p*.5;for(const b of bristles){const v=Math.sin(d*b.f+b.ph)*.6+Math.sin(d*b.f*2.3+b.ph*1.7)*.4;if(v*.5+.5<th*(.6+b.g*.8))continue;const bx=x+nx*b.o*w,by=y+ny*b.o*w,r=Math.max(.3,w*.045*b.r);ctx.beginPath();ctx.arc(bx,by,r,0,6.2832);ctx.fill()}return}
+  const r=Math.max(.3,w/2)*(B.rough?(1-B.rough/2+rnd()*B.rough):1);ctx.beginPath();ctx.arc(x,y,r,0,6.2832);ctx.fill();
+ }
+ function line(x0,y0,x1,y1,w,col,op){ctx.globalCompositeOperation=op||'source-over';ctx.strokeStyle=col;ctx.lineWidth=w;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();ctx.globalCompositeOperation='source-over'}
+ function mono(x0,y0,x1,y1,d){
+  const c=colAt(d),col=cssC(c);
+  switch(K){
+   case 'line':line(x0,y0,x1,y1,size,col);break;
+   case 'hollow':{const hw=Math.max(.5,size*.58);line(x0,y0,x1,y1,size,col);if(lastSeg)line(lastSeg[0],lastSeg[1],lastSeg[2],lastSeg[3],hw,'#000','destination-out');line(x0,y0,x1,y1,hw,'#000','destination-out');lastSeg=[x0,y0,x1,y1];break}
+   case 'double':{const L=Math.hypot(x1-x0,y1-y0)||1,nx=-(y1-y0)/L,ny=(x1-x0)/L,o=size*.5,lw=Math.max(.8,size*.22);line(x0+nx*o,y0+ny*o,x1+nx*o,y1+ny*o,lw,col);line(x0-nx*o,y0-ny*o,x1-nx*o,y1-ny*o,lw,col);break}
+   case 'shadow':{const o=Math.max(1.5,size*.42),sh=cssC([lerp(c[0],255,.62),lerp(c[1],255,.62),lerp(c[2],255,.62)]);line(x0+o,y0+o,x1+o,y1+o,size,sh,'destination-over');line(x0,y0,x1,y1,size,col);break}
+  }
+ }
+ function flat(x0,y0,x1,y1,w0,w1,d){const c=colAt(d),h0=w0/2,h1=w1/2;ctx.fillStyle=cssC(c);ctx.beginPath();ctx.moveTo(x0+nvx*h0,y0+nvy*h0);ctx.lineTo(x1+nvx*h1,y1+nvy*h1);ctx.lineTo(x1-nvx*h1,y1-nvy*h1);ctx.lineTo(x0-nvx*h0,y0-nvy*h0);ctx.closePath();ctx.fill();
+  ctx.strokeStyle=cssC(c);ctx.lineWidth=.9;ctx.lineJoin='round';ctx.stroke();ctx.lineWidth=Math.max(.8,w1*.07);ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke()}
+ const lineK=K==='line'||K==='hollow'||K==='double'||K==='shadow';
+ return{add(pt){
+  const x=pt[0],y=pt[1];
+  if(!prev){const w=W(pt[2],0);pw=w;prev={x,y,w,p:pt[2]};
+   if(lineK)mono(x,y,x+.01,y,0);else if(K==='flat')flat(x,y,x+.01,y,w,w,0);else{if(K!=='bristle')dab(x,y,w,0,pt[2]);carry=spacing(w)}return}
+  const dx=x-prev.x,dy=y-prev.y,L=Math.hypot(dx,dy);if(L<.05)return;dirx=dx/L;diry=dy/L;
+  let w=W(pt[2],dist+L);w=lerp(pw,w,.65);
+  if(lineK)mono(prev.x,prev.y,x,y,dist);
+  else if(K==='flat')flat(prev.x,prev.y,x,y,prev.w,w,dist);
+  else{let d=carry;while(d<=L){const t=d/L,sw=lerp(prev.w,w,t);dab(prev.x+dx*t,prev.y+dy*t,sw,dist+d,lerp(prev.p,pt[2],t));d+=spacing(sw)}carry=d-L}
+  dist+=L;prev={x,y,w,p:pt[2]};pw=w}};
+}
+const strokeLen=pts=>{let l=0;for(let i=1;i<pts.length;i++)l+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);return l};
 function makeRenderer(s,ctx){
+ if(BRUSHES[s.tool])return makeLetterRenderer(s,ctx);
  const rnd=mulberry32(s.seed),T=s.tool,size=s.size,soft=T==='eraser'&&s.mode==='suave';
  let prev=null,dist=0,carry=0,pw=null;
  const C1=hexToRgb(s.c||'#000000'),C2=s.c2?hexToRgb(s.c2):null;
@@ -413,7 +490,7 @@ function makeRenderer(s,ctx){
   else seg(prev.x,prev.y,x,y,prev.w,w,dist);
   dist+=L;prev={x,y,w};pw=w}};
 }
-function growBB(s,q){const m=s.size*.75+4,b=s.bb;if(q[0]-m<b[0])b[0]=q[0]-m;if(q[1]-m<b[1])b[1]=q[1]-m;if(q[0]+m>b[2])b[2]=q[0]+m;if(q[1]+m>b[3])b[3]=q[1]+m}
+function growBB(s,q){const m=s.size*(s.b==='sombra'?1.1:.75)+4,b=s.bb;if(q[0]-m<b[0])b[0]=q[0]-m;if(q[1]-m<b[1])b[1]=q[1]-m;if(q[0]+m>b[2])b[2]=q[0]+m;if(q[1]+m>b[3])b[3]=q[1]+m}
 function recomputeBB(s){if(s.tool==='img'){imgBB(s);return}s.bb=[1e9,1e9,-1e9,-1e9];for(const q of s.pts)growBB(s,q)}
 function imgBB(s){const m=s.m,cs=[[0,0],[s.w,0],[0,s.h],[s.w,s.h]].map(([x,y])=>[m[0]*x+m[2]*y+m[4],m[1]*x+m[3]*y+m[5]]);s.bb=[Math.min(...cs.map(c=>c[0])),Math.min(...cs.map(c=>c[1])),Math.max(...cs.map(c=>c[0])),Math.max(...cs.map(c=>c[1]))]}
 function clearBB(ctx,b){ctx.clearRect(b[0]-2,b[1]-2,b[2]-b[0]+4,b[3]-b[1]+4)}
@@ -513,6 +590,7 @@ function startTool(e,pt){
  if(tool==='eraser'&&t.mode==='trazo'){eraseHit={pid:e.pointerId,L,before:L.strokes.slice(),changed:false};hitErase(pt);return}
  const s={id:uid(),tool,c:settings.color,c2:(settings.grad&&tool!=='eraser')?settings.color2:null,size:t.size,op:tool==='eraser'?1:t.op,seed:(Math.random()*1e9)|0,pts:[],bb:[1e9,1e9,-1e9,-1e9]};
  if(tool==='nib')s.angle=t.angle;if(tool==='marker'){s.tip=t.tip;if(t.tip==='chisel')s.angle=45}if(tool==='hl')s.angle=90;if(tool==='eraser')s.mode=t.mode;
+ if(BRUSHES[tool]){s.b=t.b;if(brushOf(tool,t.b).k==='flat')s.angle=t.angle}
  let ctx;
  if(tool==='eraser'){ctx=LC.get(L.id).ctx;ctx.setTransform(R,0,0,R,0,0)}
  else{ctx=ov.ctx;ov.cv.style.opacity=s.op;ov.cv.style.mixBlendMode=tool==='hl'?'multiply':'normal'}
@@ -534,7 +612,9 @@ function endDrawing(){
  const d=drawing;drawing=null;
  if(d.raw&&d.s.pts.length>1&&d.smv>0){const l=d.s.pts[d.s.pts.length-1];if(Math.hypot(d.raw[0]-l[0],d.raw[1]-l[1])>.5)pushPt(d,d.raw[0],d.raw[1],l[2])}
  if(!d.s.pts.length){clearOverlayAll();return}
- if(d.s.tool!=='eraser'){compositeFrom(ov.cv,d.s,LC.get(d.L.id).ctx);clearBB(ov.ctx,d.s.bb);addRecent(d.s.c)}
+ if(d.s.tool!=='eraser'){const B=BRUSHES[d.s.tool]&&brushOf(d.s.tool,d.s.b);
+  if(B&&B.tout){d.s.len=Math.round(strokeLen(d.s.pts)*10)/10;clearBB(ov.ctx,d.s.bb);drawStroke(d.s,LC.get(d.L.id).ctx)}
+  else{compositeFrom(ov.cv,d.s,LC.get(d.L.id).ctx);clearBB(ov.ctx,d.s.bb)}addRecent(d.s.c)}
  d.L.strokes.push(d.s);pushHistory(d.L,d.before,d.L.strokes.slice());markDirty();
 }
 function cancelDrawing(){if(!drawing)return;const d=drawing;drawing=null;if(d.s.tool==='eraser')renderLayer(d.L);else clearOverlayAll()}
@@ -597,7 +677,7 @@ function transformStroke(s,M){
  if(s.tool==='img'){const n={...s,m:mulM(M,s.m)};imgBB(n);return n}
  const k=Math.hypot(M[0],M[1]),rot=Math.atan2(M[1],M[0])*180/Math.PI;
  const n={...s,pts:s.pts.map(q=>[Math.round((M[0]*q[0]+M[2]*q[1]+M[4])*10)/10,Math.round((M[1]*q[0]+M[3]*q[1]+M[5])*10)/10,q[2]]),size:Math.round(s.size*k*100)/100};
- if(s.angle!=null)n.angle=s.angle-rot;recomputeBB(n);return n;
+ if(s.angle!=null)n.angle=s.angle-rot;if(s.len)n.len=Math.round(s.len*k*10)/10;recomputeBB(n);return n;
 }
 function endSelUI(){selBoxEl.hidden=true;$('#selbar').hidden=true;$('#toolopts').hidden=false}
 function commitSel(){
@@ -669,25 +749,30 @@ function renderToolOpts(){
  const el=$('#toolopts'),id=settings.tool,d=TOOL_DEFS[id];
  if(id==='lasso'){el.innerHTML=`<span class="oname">Lazo</span><span class="cname">Rodea una palabra para moverla, girarla, cambiar su tamaño o su color (en la capa activa)</span>`;return}
  if(id==='picker'){el.innerHTML=`<span class="oname">Cuentagotas</span><span class="cname">Toca el lienzo para tomar un color</span>`;return}
- const t=ts(id);
- let h=`<span class="oname">${d.n}</span><canvas id="preview"></canvas>
+ const t=ts(id),BR=BRUSHES[id]&&brushOf(id,t.b);
+ let h=`<span class="oname" ${BR?`title="${BR.d}"`:''}>${BR?BR.n:d.n}</span><canvas id="preview"></canvas>`;
+ if(BR)h+=`<div class="seg" id="segBrush">${BRUSHES[id].map(b=>`<button data-v="${b.id}" title="${b.d}" class="${t.b===b.id?'on':''}">${b.s}</button>`).join('')}</div>`;
+ h+=`
   <div class="ctl"><span>Grosor <b id="vSize">${t.size}</b></span><input type="range" id="rSize" min="${d.size[0]}" max="${d.size[1]}" step="0.5" value="${t.size}"></div>`;
  if(id!=='eraser')h+=`<div class="ctl"><span>Opacidad <b id="vOp">${Math.round(t.op*100)}%</b></span><input type="range" id="rOp" min="0.05" max="1" step="0.01" value="${t.op}"></div>`;
  h+=`<div class="ctl"><span>Suavizado <b id="vSm">${Math.round(t.sm*100)}%</b></span><input type="range" id="rSm" min="0" max="0.9" step="0.05" value="${t.sm}"></div>`;
  if(id==='marker')h+=`<div class="seg" id="segTip"><button data-v="round" class="${t.tip==='round'?'on':''}">Redonda</button><button data-v="chisel" class="${t.tip==='chisel'?'on':''}">Biselada</button></div>`;
- if(id==='nib')h+=`<div class="ctl"><span>Ángulo <b id="vAng">${t.angle}°</b></span><input type="range" id="rAng" min="0" max="90" step="1" value="${t.angle}"></div>`;
+ if(id==='nib'||(BR&&BR.k==='flat'))h+=`<div class="ctl"><span>Ángulo <b id="vAng">${t.angle}°</b></span><input type="range" id="rAng" min="0" max="90" step="1" value="${t.angle}"></div>`;
  if(id==='eraser')h+=`<div class="seg" id="segMode"><button data-v="zona" class="${t.mode==='zona'?'on':''}">Por zonas</button><button data-v="trazo" class="${t.mode==='trazo'?'on':''}">Trazo entero</button><button data-v="suave" class="${t.mode==='suave'?'on':''}">Suave</button></div>`;
  el.innerHTML=h;
  const bind=(sel,key,fmt,label)=>{const r=el.querySelector(sel);if(!r)return;r.oninput=()=>{t[key]=parseFloat(r.value);el.querySelector(label).textContent=fmt(t[key]);saveSettings();drawPreview()}};
  bind('#rSize','size',v=>v,'#vSize');bind('#rOp','op',v=>Math.round(v*100)+'%','#vOp');bind('#rSm','sm',v=>Math.round(v*100)+'%','#vSm');bind('#rAng','angle',v=>v+'°','#vAng');
- const sg=(s,key)=>{const g=el.querySelector(s);if(g)g.onclick=e=>{const b=e.target.closest('button');if(!b)return;t[key]=b.dataset.v;saveSettings();renderToolOpts()}};sg('#segTip','tip');sg('#segMode','mode');
+ const sg=(s,key)=>{const g=el.querySelector(s);if(g)g.onclick=e=>{const b=e.target.closest('button');if(!b)return;t[key]=b.dataset.v;saveSettings();renderToolOpts()}};sg('#segTip','tip');sg('#segMode','mode');sg('#segBrush','b');
+ if(BR)el.insertAdjacentHTML('beforeend',`<span class="cname bdesc">${BR.d}</span>`);
  drawPreview();
 }
 function drawPreview(){
  const cv=$('#preview');if(!cv)return;const id=settings.tool,t=ts(id),dpr=window.devicePixelRatio||1;cv.width=150*dpr;cv.height=44*dpr;const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);
  if(id==='eraser'){c.fillStyle='#bbb';c.font='12px -apple-system';c.textAlign='center';c.fillText(t.mode==='trazo'?'borra trazos completos':t.mode==='suave'?'aclara poco a poco':'borra por donde pasas',75,26);return}
- const sz=Math.min(t.size,id==='water'?30:22);const s={tool:id,c:settings.color,c2:settings.grad?settings.color2:null,size:sz,seed:7,tip:t.tip,angle:id==='nib'?t.angle:id==='hl'?90:(t.tip==='chisel'?45:undefined)};
- const r=makeRenderer(s,c);c.globalAlpha=1;for(let i=0;i<=60;i++){const k=i/60;r.add([12+k*126,22+Math.sin(k*Math.PI*2)*9,Math.max(.15,Math.sin(k*Math.PI))])}cv.style.opacity=t.op;
+ const sz=Math.min(t.size,id==='water'?30:22);const s={tool:id,c:settings.color,c2:settings.grad?settings.color2:null,size:sz,seed:7,tip:t.tip,angle:(id==='nib'||id==='cali')?t.angle:id==='hl'?90:(t.tip==='chisel'?45:undefined),b:t.b};
+ const pp=[];for(let i=0;i<=60;i++){const k=i/60;pp.push([12+k*126,22+Math.sin(k*Math.PI*2)*9,Math.max(.15,Math.sin(k*Math.PI))])}
+ if(BRUSHES[id]){s.len=strokeLen(pp);if(id==='mono')s.size=Math.min(s.size,12)}
+ const r=makeRenderer(s,c);c.globalAlpha=1;for(const q of pp)r.add(q);cv.style.opacity=t.op;
 }
 
 /* ---------- Ventanas emergentes ---------- */
@@ -859,6 +944,7 @@ function popMenu(el){
    <li><b>Pellizcar</b> con dos dedos: zoom. <b>Arrastrar</b> con dos dedos: mover la hoja.</li>
    <li><b>Toque con dos dedos</b>: deshacer. <b>Con tres dedos</b>: rehacer.</li>
    <li>El <b>brush pen</b> y el <b>pincel japonés</b> responden a la presión: aprieta al bajar y suelta al subir.</li>
+   <li><b>Caligrafía</b>, <b>Entintado</b> y <b>Monoline</b> tienen varios pinceles: elígelos en la barra de abajo.</li>
    <li>Pulsa el <b>%</b> de arriba para ajustar la hoja a la pantalla.</li>
    <li>En el Mac: ⌘Z deshacer, ⇧⌘Z rehacer, barra espaciadora + arrastrar para moverte.</li>
   </ul>
@@ -941,7 +1027,7 @@ window.addEventListener('keydown',e=>{
  const mod=e.metaKey||e.ctrlKey;
  if(mod&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo();return}
  if(mod)return;
- const map={p:'pencil',m:'marker',b:'brush',w:'water',t:'chalk',n:'nib',f:'fude',h:'hl',e:'eraser',l:'lasso',i:'picker'};
+ const map={p:'pencil',m:'marker',b:'brush',w:'water',t:'chalk',n:'nib',f:'fude',h:'hl',c:'cali',k:'ink',o:'mono',e:'eraser',l:'lasso',i:'picker'};
  if(map[e.key])setTool(map[e.key]);
  if(e.key==='Escape'){closePop();if(sel)commitSel()}
  if(e.key==='0')fitView();
