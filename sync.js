@@ -15,6 +15,7 @@
   const MAX_BLOB = 25 * 1024 * 1024; // archivos de más de 25 MB no se sincronizan
   const BIG_STR = 150 * 1024;          // textos más largos (dibujos, fotos en texto) van en archivos aparte
   const MAX_UNIT = 30 * 1024 * 1024;
+  const NUBE = 'application/x-ma-nube'; // marca de un archivo grande que vive solo en el aparato donde se subió
   const LS = window.localStorage;
   const SP = Storage.prototype;
   const S_get = SP.getItem, S_set = SP.setItem, S_rem = SP.removeItem, S_clear = SP.clear, S_key = SP.key;
@@ -170,6 +171,13 @@
     if (typeof v !== 'object') return null;
     if (v instanceof Date) return { __d: isNaN(v) ? null : v.toISOString() };
     if (typeof Blob !== 'undefined' && v instanceof Blob) {
+      if (v.type && v.type.startsWith(NUBE)) {
+        // archivo grande que no está en este aparato: se guarda tal cual estaba, sin perderlo en el otro aparato
+        const pm = {}; v.type.split(';').slice(1).forEach(x => { const i = x.indexOf('='); if (i > 0) pm[x.slice(0, i).trim()] = x.slice(i + 1).trim(); });
+        const ref = { __blob: pm.h || null, t: pm.t || '', s: Number(pm.s) || 0 };
+        if (typeof File !== 'undefined' && v instanceof File) { ref.n = v.name; ref.lm = v.lastModified; }
+        return ref;
+      }
       const ref = { __blob: null, t: v.type || '', s: v.size };
       if (typeof File !== 'undefined' && v instanceof File) { ref.n = v.name; ref.lm = v.lastModified; }
       blobs.push({ blob: v, ref }); return ref;
@@ -194,6 +202,12 @@
     if ('__str' in v) { const d = blobMap.get(v.__str); if (!d) throw new Error('falta un trozo'); return td.decode(d); }
     if ('__blob' in v) {
       const data = blobMap.get(v.__blob);
+      if (!data && v.s > MAX_BLOB) {
+        // demasiado grande para la nube: se deja una marca vacía que recuerda el archivo original
+        const t = `${NUBE}; h=${v.__blob}; s=${v.s}; t=${v.t || ''}`;
+        if (v.n != null && typeof File !== 'undefined') return new File([], v.n, { type: t, lastModified: v.lm });
+        return new Blob([], { type: t });
+      }
       if (!data) throw new Error('falta un archivo');
       if (v.n != null && typeof File !== 'undefined') return new File([data], v.n, { type: v.t, lastModified: v.lm });
       return new Blob([data], { type: v.t });
@@ -205,6 +219,14 @@
     if ('__re' in v) return new RegExp(v.__re[0], v.__re[1]);
     if ('__o' in v) { const o = {}; for (const k of Object.keys(v.__o)) o[k] = decode(v.__o[k], blobMap); return o; }
     const o = {}; for (const k of Object.keys(v)) o[k] = decode(v[k], blobMap); return o;
+  }
+  function bigHashes(v, out) {
+    if (v && typeof v === 'object') {
+      if (Array.isArray(v)) v.forEach(x => bigHashes(x, out));
+      else if ('__blob' in v) { if (v.__blob && v.s > MAX_BLOB) out.add(v.__blob); }
+      else for (const k of Object.keys(v)) bigHashes(v[k], out);
+    }
+    return out;
   }
   function blobHashes(v, out) {
     if (v && typeof v === 'object') {
@@ -399,8 +421,10 @@
   async function fetchBlobs(path, remote, tree, cache) {
     if (remote.blobMap) return remote;
     const label = unitLabel(path), blobMap = new Map(), todo = [];
+    const big = bigHashes(remote.content, new Set());
     for (const h of remote.hashes) {
       if (cache.has(h)) blobMap.set(h, cache.get(h));
+      else if (!tree['blobs/' + h] && big.has(h)) continue; // de más de 25 MB: se queda solo en el aparato donde se subió
       else { if (!tree['blobs/' + h]) throw new Error('faltan archivos en la nube (se subirán desde el otro aparato)'); todo.push(h); }
     }
     let done = 0, next = 0;

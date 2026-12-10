@@ -1042,6 +1042,7 @@ async function openReader(src){const sh=openModal('<div id="rdBox" class="viewer
 const backBtn=o=>`<button class="vb" data-v="back">${o.backLabel||'‹ Lista'}</button>`;
 async function makeViewer(box,src,opt){box.innerHTML='<div class="empty">Cargando…</div>';const f=FILES.find(x=>x.id===src.file);
   if(!f){box.innerHTML=`<div class="viewer"><div class="vbar">${backBtn(opt)}</div><div class="empty">No encuentro este archivo. Puede que se haya borrado.</div></div>`;box.querySelector('[data-v=back]').onclick=opt.onBack;return null;}
+  if(f.blob&&f.blob.type&&f.blob.type.startsWith('application/x-ma-nube')){box.innerHTML=`<div class="viewer"><div class="vbar">${backBtn(opt)}</div><div class="empty">«${esc(f.name)}» ocupa más de 25 MB y no se sincroniza.<br>Ábrelo en el aparato donde lo subiste.</div></div>`;box.querySelector('[data-v=back]').onclick=opt.onBack;return null;}
   try{if(f.kind==='pdf')return await pdfViewer(box,f,opt);if(f.kind==='epub')return await epubViewer(box,f,opt);if(f.kind==='video')return videoViewer(box,f,opt);if(f.kind==='yt')return await ytViewer(box,f,opt);}
   catch(err){box.innerHTML=`<div class="viewer"><div class="vbar">${backBtn(opt)}</div><div class="empty">No se pudo abrir «${esc(f.name)}».<br>Para abrir PDF y EPUB la primera vez hace falta internet.</div></div>`;box.querySelector('[data-v=back]').onclick=opt.onBack;return null;}}
 async function pdfViewer(box,f,opt){
