@@ -200,7 +200,12 @@ input[type=text]{width:100%;font-size:16px;padding:11px 12px;border-radius:10px;
 .tog{min-height:38px;padding:0 14px;border-radius:19px;background:var(--seg);font-size:14px;font-weight:600;color:var(--muted)}
 .tog.on{background:var(--ink);color:var(--bg)}
 .fin{min-height:36px;padding:0 14px;border-radius:18px;background:var(--acc);color:#fff;font-weight:600;font-size:14px;flex:none}
-#pp .palette{border-top:0;padding-top:4px}
+#pp .palette{border-top:0;padding-top:4px;gap:4px}
+#pp .chip{width:50px;gap:2px}
+#pp .chip .dot{border-radius:8px;width:42px;height:42px;font-size:12px;font-weight:600}
+#pp .chip.sel .dot{box-shadow:inset 0 0 0 1px rgba(0,0,0,.12),0 0 0 2.5px var(--bg),0 0 0 5px var(--blue)}
+#pp .chip .num{font-size:15px;font-weight:700;line-height:1.1;color:var(--ink)}
+#pp .chip.done .num{color:var(--muted)}
 .chip.addc .dot{border:1.5px dashed var(--line);box-shadow:none;color:var(--muted);font-size:22px}
 </style>
 <section id="imp" class="screen">
@@ -224,7 +229,7 @@ input[type=text]{width:100%;font-size:16px;padding:11px 12px;border-radius:10px;
         <div class="legchips" id="iLeg"></div>
         <div class="hint">Toca un color para cambiarlo · ✕ para quitarlo · ＋ para añadir. El orden es el número.</div>
         <select class="selpal" id="iPalSel" hidden></select>
-        <label class="chk"><input type="checkbox" id="iCrop" checked> Quitar la leyenda del dibujo</label>
+        <label class="chk"><input type="checkbox" id="iCrop" checked> Mostrar la leyenda en la lámina (y elegir el color tocándola)</label>
         <button class="smallbtn" id="iSavePal" hidden>Guardar la leyenda como paleta</button>
         <input type="color" id="iColor" hidden></div>
       <div class="grp"><label for="iName">Nombre</label><input type="text" id="iName" maxlength="40"></div>
@@ -235,12 +240,14 @@ input[type=text]{width:100%;font-size:16px;padding:11px 12px;border-radius:10px;
 <section id="pp" class="screen">
   <div class="top">
     <button class="ib" id="ppBack" aria-label="Volver a la biblioteca"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>
-    <div class="ttl"><b id="ppName"></b><span>Lámina impresa</span></div>
+    <div class="ttl"><b id="ppName"></b><span id="ppSub">Lámina impresa</span></div>
+    <button class="ib" id="ppFind" aria-label="¿Dónde falta?" title="¿Dónde falta?"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg></button>
     <button class="ib" id="ppFit" aria-label="Ver lámina entera" title="Ver lámina entera"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     <button class="ib" id="ppUndo" aria-label="Deshacer" title="Deshacer (o toca con dos dedos)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></button>
     <button class="fin" id="ppDone">Terminar</button>
   </div>
-  <div id="ppView"><div id="ppStage"><canvas id="ppColor"></canvas><canvas id="ppStroke"></canvas><canvas id="ppLine"></canvas></div></div>
+  <div class="prog"><i id="ppProg"></i></div>
+  <div id="ppView"><div id="ppStage"><canvas id="ppColor"></canvas><canvas id="ppHl"></canvas><canvas id="ppStroke"></canvas><canvas id="ppLine"></canvas><canvas id="ppLeg"></canvas></div></div>
   <div class="tools">
     <div class="seg" id="ppTool"><button data-v="fill" class="on">Rellenar</button><button data-v="brush">Lápiz</button><button data-v="erase">Goma</button></div>
     <label class="sz" id="ppSz"><span>Grosor</span><input type="range" id="ppSize" min="2" max="70" value="16"></label>
@@ -695,9 +702,11 @@ function processPrint(img,paper,thr,crop){
   // nos quedamos con la fila (o filas) con más cajas parecidas
   cand.sort((a,b)=>a.cy-b.cy);const rows=[];for(const c of cand){const row=rows.find(rw=>Math.abs(rw[0].cy-c.cy)<Math.max(rw[0].hh,c.hh)*.6);row?row.push(c):rows.push([c])}
   const good=rows.filter(rw=>rw.length>=3);const leg=(good.length?good:rows.filter(rw=>rw.length>=2)).flatMap(rw=>rw.sort((a,b)=>a.x-b.x));
+  const boxes=leg.map(c=>[c.x,c.y,c.x1,c.y1]);let legTop=leg.length>=2?Math.min(...leg.map(c=>c.y)):0;if(legTop<h*.55)legTop=0;
   let H=h;if(crop&&leg.length>=2){const top=Math.min(...leg.map(c=>c.y));if(top>h*.55)H=Math.max(10,Math.round(top-h*.012))}
   const lv=new Uint8Array(w*H);for(let i=0;i<w*H;i++){const v=g[i];lv[i]=v>=thr+28?255:Math.max(0,Math.round(v))}
-  return{w,h:H,lv,legend:leg.map(c=>c.hex)}}
+  if(H===h)for(const[bx0,by0,bx1,by1]of boxes)for(let y=by0;y<=by1;y++)for(let x=bx0;x<=bx1;x++)lv[y*w+x]=255;
+  return{w,h:H,lv,legend:leg.map(c=>c.hex),boxes:H===h?boxes:[],legTop:H===h?legTop:0}}
 function dilate(m,w,h,it){let a=m;for(let k=0;k<it;k++){const b=new Uint8Array(a.length);
     for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;if(a[i]){b[i]=1;continue}
       b[i]=(x>0&&(a[i-1]||(y>0&&a[i-w-1])||(y<h-1&&a[i+w-1])))||(x<w-1&&(a[i+1]||(y>0&&a[i-w+1])||(y<h-1&&a[i+w+1])))||(y>0&&a[i-w])||(y<h-1&&a[i+w])?1:0}a=b}return a}
@@ -705,8 +714,44 @@ const gapIt=(gap,w,h)=>Math.round(gap*Math.max(1,Math.max(w,h)/1100));
 function lineCanvasFrom(lv,w,h){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),im=x.createImageData(w,h);
   for(let i=0;i<w*h;i++)im.data[i*4+3]=255-lv[i];x.putImageData(im,0,0);return c}
 
+/* ---------- leer los números impresos (OCR con Tesseract, solo al crear la lámina) ---------- */
+const TV='5.1.1',TCDN='https://cdn.jsdelivr.net/npm/';let tessP=null;
+function loadTess(){return tessP||(tessP=new Promise((res,rej)=>{if(window.Tesseract)return res(window.Tesseract);const sc=document.createElement('script');sc.src=TCDN+'tesseract.js@'+TV+'/dist/tesseract.min.js';
+  sc.onload=()=>res(window.Tesseract);sc.onerror=()=>{tessP=null;rej(new Error('sin conexión'))};document.head.appendChild(sc)}))}
+function printLabels(lv,w,h,thr,gap){const N=w*h,ti=new Uint8Array(N);for(let i=0;i<N;i++)ti[i]=lv[i]<thr?1:0;const dk=dilate(ti,w,h,gapIt(gap,w,h));return{ti,dk,L:label(dk,w,h)}}
+async function readNumbers(D,thr,gap,K,onp){const{w,h,lv}=D,N=w*h,{ti,dk,L}=printLabels(lv,w,h,thr,gap),lab=L.labels,n=L.n,gi=gapIt(gap,w,h);
+  const border=new Uint8Array(n);for(let x=0;x<w;x++){border[lab[x]]=1;border[lab[(h-1)*w+x]]=1}for(let y=0;y<h;y++){border[lab[y*w]]=1;border[lab[y*w+w-1]]=1}
+  const G=label(ti,w,h),gn=G.n,gx0=new Int32Array(gn).fill(1e9),gy0=new Int32Array(gn).fill(1e9),gx1=new Int32Array(gn).fill(-1),gy1=new Int32Array(gn).fill(-1);
+  for(let i=0;i<N;i++){if(!ti[i])continue;const r=G.labels[i],x=i%w,y=(i/w)|0;if(x<gx0[r])gx0[r]=x;if(x>gx1[r])gx1[r]=x;if(y<gy0[r])gy0[r]=y;if(y>gy1[r])gy1[r]=y}
+  const cand=[];for(let r=0;r<gn;r++){if(gx1[r]<0)continue;const bh=gy1[r]-gy0[r]+1,bw=gx1[r]-gx0[r]+1;
+    if(bh>=h*.006&&bh<=h*.04&&bw<=bh*1.5&&!(D.legTop&&gy0[r]>=D.legTop-2))cand.push({x0:gx0[r],y0:gy0[r],x1:gx1[r],y1:gy1[r],ids:[r]})}
+  cand.sort((p,q)=>p.x0-q.x0);const grp=[];
+  for(const c of cand){const g=grp.find(G=>{const ov=Math.min(G.y1,c.y1)-Math.max(G.y0,c.y0),hh=Math.max(G.y1-G.y0,c.y1-c.y0)+1;return ov>.5*Math.min(G.y1-G.y0,c.y1-c.y0)&&c.x0-G.x1>=-1&&c.x0-G.x1<.6*hh});
+    if(g){g.x0=Math.min(g.x0,c.x0);g.y0=Math.min(g.y0,c.y0);g.x1=Math.max(g.x1,c.x1);g.y1=Math.max(g.y1,c.y1);g.ids.push(c.ids[0])}else grp.push({...c,ids:[c.ids[0]]})}
+  const gl=G.labels,RH=60,GH=34,BATCH=120;
+  const T=await loadTess();const wk=await T.createWorker('eng',1,{workerPath:TCDN+'tesseract.js@'+TV+'/dist/worker.min.js',corePath:TCDN+'tesseract.js-core@'+TV,langPath:TCDN+'@tesseract.js-data/eng@1.0.0/4.0.0_best_int'});
+  const votes=new Map();let found=0;
+  try{await wk.setParameters({tessedit_char_whitelist:'0123456789',tessedit_pageseg_mode:'6'});
+    for(let b0=0;b0<grp.length;b0+=BATCH){const part=grp.slice(b0,b0+BATCH),cv=document.createElement('canvas');cv.width=260;cv.height=RH*part.length;const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);
+      part.forEach((g,k)=>{const bw=g.x1-g.x0+1,bh=g.y1-g.y0+1,t=document.createElement('canvas');t.width=bw;t.height=bh;const tx=t.getContext('2d'),im=tx.createImageData(bw,bh),ids=new Set(g.ids);
+        for(let y=0;y<bh;y++)for(let x=0;x<bw;x++){const i=(g.y0+y)*w+g.x0+x,o=(y*bw+x)*4,v=ti[i]&&ids.has(gl[i])?lv[i]:255;im.data[o]=im.data[o+1]=im.data[o+2]=v;im.data[o+3]=255}
+        tx.putImageData(im,0,0);const sc=GH/bh;cx.imageSmoothingQuality='high';cx.drawImage(t,30,k*RH+13,Math.min(200,Math.max(1,bw*sc)),GH)});
+      const data=(await wk.recognize(cv)).data,rows=new Map();
+      for(const wd of data.words||[]){const row=Math.floor((wd.bbox.y0+wd.bbox.y1)/2/RH);if(!rows.has(row))rows.set(row,[]);rows.get(row).push(wd)}
+      for(const[row,ws]of rows){const g=part[row];if(!g)continue;ws.sort((p,q)=>p.bbox.x0-q.bbox.x0);const tx=ws.map(x=>(x.text||'').replace(/\D/g,'')).join(''),conf=Math.min(...ws.map(x=>x.confidence));
+        if(!tx||tx.length>2||conf<70)continue;const v=+tx;if(v<1||v>K)continue;
+        const x0=g.x0-gi-3,y0=g.y0-gi-3,x1=g.x1+gi+3,y1=g.y1+gi+3,cnt=new Map();
+        const look=(x,y)=>{if(x<0||y<0||x>=w||y>=h)return;const i=y*w+x;if(dk[i])return;cnt.set(lab[i],(cnt.get(lab[i])||0)+1)};
+        for(let x=x0;x<=x1;x+=2){look(x,y0);look(x,y1)}for(let y=y0;y<=y1;y+=2){look(x0,y);look(x1,y)}
+        let br=-1,bc=0;for(const[r,c]of cnt)if(c>bc){bc=c;br=r}if(br<0||border[br])continue;
+        if(!votes.has(br))votes.set(br,new Map());const vm=votes.get(br);vm.set(v,(vm.get(v)||0)+1);found++}
+      if(onp)onp(Math.min(1,(b0+BATCH)/grp.length))}}
+  finally{wk.terminate()}
+  const num=new Int8Array(n);for(const[r,vm]of votes){const a=[...vm].sort((p,q)=>q[1]-p[1]);if(a.length>1&&a[0][1]===a[1][1])continue;num[r]=a[0][0]}
+  return{n,num,found}}
+
 /* ---------- pantalla de importar ---------- */
-let iImg=null,iPaper=0,iData=null,iLeg=[],iNames=[],iTimer=null,iEdit=-1;
+let iBoxes=[],iImg=null,iPaper=0,iData=null,iLeg=[],iNames=[],iTimer=null,iEdit=-1;
 function openImport(){show('imp');iImg=null;iData=null;iLeg=[];iNames=[];$('#iGo').disabled=true;$('#iPh').style.display='';$('#iPrev').style.display='none';$('#iInfo').textContent='';$('#iPickTxt').textContent='Elegir lámina';
   $('#iName').value='Lámina · '+new Date().toLocaleDateString('es-ES',{day:'numeric',month:'short'});$('#iThrV').textContent=$('#iThr').value;renderLeg();fillPalSel()}
 function fillPalSel(){const s=$('#iPalSel');if(!HASPAL){s.hidden=true;return}const l=Paletas.list().filter(p=>p.colors.length);s.hidden=!l.length;
@@ -716,9 +761,9 @@ function renderLeg(){const el=$('#iLeg');
   el.innerHTML=iLeg.map((h,i)=>`<div class="lc"><button class="dot" data-i="${i}" style="background:${h};color:${lum(hex2rgb(h))>150?'#1d1d1f':'#fff'}">${i+1}</button><button class="x" data-x="${i}" aria-label="Quitar">✕</button></div>`).join('')+'<div class="lc add"><button class="dot" data-add aria-label="Añadir color">＋</button></div>';
   $('#iLegN').textContent=iLeg.length?iLeg.length+' colores':'sin colores';$('#iSavePal').hidden=!HASPAL||!iLeg.length}
 $('#iLeg').onclick=e=>{const t=e.target.closest('button');if(!t)return;
-  if(t.dataset.x!=null){iLeg.splice(+t.dataset.x,1);iNames.splice(+t.dataset.x,1);renderLeg();return}
+  if(t.dataset.x!=null){iLeg.splice(+t.dataset.x,1);iNames.splice(+t.dataset.x,1);iBoxes.splice(+t.dataset.x,1);renderLeg();return}
   iEdit=t.hasAttribute('data-add')?iLeg.length:+t.dataset.i;$('#iColor').value=iLeg[iEdit]||'#e05a47';$('#iColor').click()};
-$('#iColor').addEventListener('change',e=>{if(iEdit<0)return;if(iEdit>=iLeg.length){iLeg.push(e.target.value);iNames.push('')}else{iLeg[iEdit]=e.target.value;iNames[iEdit]=''}iEdit=-1;renderLeg()});
+$('#iColor').addEventListener('change',e=>{if(iEdit<0)return;if(iEdit>=iLeg.length){iLeg.push(e.target.value);iNames.push('');iBoxes.push(null)}else{iLeg[iEdit]=e.target.value;iNames[iEdit]=''}iEdit=-1;renderLeg()});
 $('#iSavePal').onclick=()=>savePalette($('#iName').value.trim()||'Leyenda',iLeg,iNames);
 $$('#iSrc button').forEach(b=>b.onclick=()=>{iPaper=+b.dataset.v;$$('#iSrc button').forEach(x=>x.classList.toggle('on',x===b));$('#iThr').value=iPaper?195:215;$('#iThrV').textContent=$('#iThr').value;iRegen(false)});
 $('#iThr').oninput=e=>{$('#iThrV').textContent=e.target.value;iRegen(false)};
@@ -729,8 +774,9 @@ $('#iFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f
     if(nm&&!/^(IMG|image|DSC|PXL)[-_ ]?\d/i.test(nm)&&nm.length<40)$('#iName').value=nm.replace(/[_-]+/g,' ');iRegen(true)}
   catch(err){$('#iInfo').textContent='No he podido abrir esa imagen. Prueba con otra (JPG o PNG).'}};
 function iRegen(newImg){if(!iImg)return;clearTimeout(iTimer);$('#iInfo').textContent='Buscando zonas y colores…';
-  iTimer=setTimeout(()=>{const thr=+$('#iThr').value;iData=processPrint(iImg,iPaper,thr,$('#iCrop').checked);iData.thr=thr;
-    if(newImg){iLeg=iData.legend.slice();iNames=iLeg.map(()=>'');renderLeg()}
+  iTimer=setTimeout(()=>{const thr=+$('#iThr').value;iData=processPrint(iImg,iPaper,thr,!$('#iCrop').checked);iData.thr=thr;
+    if(newImg||iBoxes.length!==iData.boxes.length&&iLeg.length===iData.legend.length){if(newImg){iLeg=iData.legend.slice();iNames=iLeg.map(()=>'');renderLeg()}iBoxes=iData.boxes.slice()}
+    else if(!iData.boxes.length)iBoxes=iBoxes.map(()=>null);else iBoxes=iLeg.map((_,i)=>iData.boxes[i]||null);
     let ink=new Uint8Array(iData.w*iData.h);for(let i=0;i<ink.length;i++)ink[i]=iData.lv[i]<thr?1:0;ink=dilate(ink,iData.w,iData.h,gapIt(+$('#iGap').value,iData.w,iData.h));
     const L=label(ink,iData.w,iData.h);let zones=0;const seen=new Uint8Array(L.n);for(let i=0;i<ink.length;i++)if(!ink[i]&&!seen[L.labels[i]]){seen[L.labels[i]]=1;if(L.sizes[L.labels[i]]>=40)zones++}
     const cv=$('#iPrev');cv.width=iData.w;cv.height=iData.h;const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.drawImage(lineCanvasFrom(iData.lv,iData.w,iData.h),0,0);
@@ -739,15 +785,21 @@ function iRegen(newImg){if(!iImg)return;clearTimeout(iTimer);$('#iInfo').textCon
 $('#iBack').onclick=()=>{show('lib');renderLib()};
 $('#iGo').onclick=async()=>{if(!iData)return;if(!iLeg.length){toast('Añade al menos un color a la leyenda');return}$('#iGo').disabled=true;
   const now=Date.now(),id=now.toString(36)+Math.random().toString(36).slice(2,6);
-  const m={id,name:$('#iName').value.trim()||'Lámina',mode:'print',w:iData.w,h:iData.h,thr:iData.thr,gap:+$('#iGap').value,palette:iLeg.slice(),names:iNames.some(Boolean)?iNames.slice():null,time:0,created:now,updated:now,done:false};
+  const m={id,name:$('#iName').value.trim()||'Lámina',mode:'print',w:iData.w,h:iData.h,thr:iData.thr,gap:+$('#iGap').value,palette:iLeg.slice(),names:iNames.some(Boolean)?iNames.slice():null,boxes:iBoxes.slice(),time:0,created:now,updated:now,done:false,doneRegs:[]};
+  const btn=$('#iGo');btn.textContent='Leyendo los números…';
+  try{const r=await readNumbers(iData,m.thr,m.gap,iLeg.length,pr=>btn.textContent='Leyendo los números… '+Math.round(pr*100)+'%');m.nReg=r.n;m.num=rle(Array.from(r.num,v=>v));m.found=r.found;
+    if(!r.found)toast('No he podido leer los números: podrás pintar libremente')}
+  catch(err){toast('No he podido leer los números (¿sin conexión?): podrás pintar libremente')}
+  btn.textContent='Empezar a pintar';
   try{await IDB.put({id,line:await toBlob(lineCanvasFrom(iData.lv,iData.w,iData.h)),color:null});saveMeta(m);openPrint(m)}catch(err){toast('No he podido guardar la lámina');$('#iGo').disabled=false}};
 
 /* ---------- pintar la lámina impresa ---------- */
-let GROW=2,stamp=null,stampN=0,M=null,REC=null,PRG=null,ink=null,cctx,sctx,mask,mctx,qz=1,qx=0,qy=0,qmin=.1,qmax=8,qsel=0,tool='fill',clipOn=true,undoS=[],group=null,stroke=null,qt0=0,qSaveT=null,qPen=false;
+let PN=null,regDone=null,ptot=null,pcnt=null,hctx,gctx,pHint=0,GROW=2,stamp=null,stampN=0,M=null,REC=null,PRG=null,ink=null,cctx,sctx,mask,mctx,qz=1,qx=0,qy=0,qmin=.1,qmax=8,qsel=0,tool='fill',clipOn=true,undoS=[],group=null,stroke=null,qt0=0,qSaveT=null,qPen=false;
 const ppView=$('#ppView'),ppStage=$('#ppStage');
 async function openPrint(m){M=m;REC=await IDB.get(m.id);if(!REC){toast('No encuentro esta lámina en este aparato todavía');return}
   const{w,h}=m;ppStage.style.width=w+'px';ppStage.style.height=h+'px';
-  for(const id of['#ppColor','#ppStroke','#ppLine']){const c=$(id);c.width=w;c.height=h}
+  for(const id of['#ppColor','#ppHl','#ppStroke','#ppLine','#ppLeg']){const c=$(id);c.width=w;c.height=h}
+  hctx=$('#ppHl').getContext('2d');gctx=$('#ppLeg').getContext('2d');
   cctx=$('#ppColor').getContext('2d',{willReadFrequently:true});sctx=$('#ppStroke').getContext('2d');cctx.clearRect(0,0,w,h);sctx.clearRect(0,0,w,h);
   if(REC.color)cctx.drawImage(await createImageBitmap(REC.color),0,0);
   const lc=$('#ppLine').getContext('2d',{willReadFrequently:true});lc.clearRect(0,0,w,h);lc.drawImage(await createImageBitmap(REC.line),0,0);
@@ -757,13 +809,32 @@ async function openPrint(m){M=m;REC=await IDB.get(m.id);if(!REC){toast('No encue
   for(let i=0;i<w*h;i++){const r=lab[i],x=i%w,y=(i/w)|0;start[r+1]++;if(x<bx0[r])bx0[r]=x;if(x>bx1[r])bx1[r]=x;if(y<by0[r])by0[r]=y;if(y>by1[r])by1[r]=y}
   for(let r=0;r<n;r++)start[r+1]+=start[r];const pos=start.slice(0,n),list=new Int32Array(w*h);for(let i=0;i<w*h;i++)list[pos[lab[i]]++]=i;
   PRG={lab,start,list,bx0,by0,bx1,by1};mask=document.createElement('canvas');mask.width=w;mask.height=h;mctx=mask.getContext('2d');
-  undoS=[];qsel=Math.min(m.sel||0,m.palette.length-1);$('#ppName').textContent=m.name;buildPPal();setTool(tool);
+  PN=null;if(m.num&&m.nReg===n){PN=new Int8Array(n);const u=unrle(m.num,n);for(let r=0;r<n;r++)PN[r]=u[r]}
+  regDone=new Uint8Array(n);(m.doneRegs||[]).forEach(r=>{if(r<n)regDone[r]=1});
+  ptot=new Int32Array(m.palette.length+2);pcnt=new Int32Array(m.palette.length+2);if(PN)for(let r=0;r<n;r++)if(PN[r]>0){ptot[PN[r]]++;if(regDone[r])pcnt[PN[r]]++}
+  undoS=[];qsel=Math.min(m.sel||0,m.palette.length-1);if(PN&&pcnt[qsel+1]>=ptot[qsel+1]){const k=nextLeft(qsel);if(k>=0)qsel=k}
+  $('#ppName').textContent=m.name;buildPPal();setTool(PN?'fill':tool);drawHl();drawLeg();pProg();
   $('#ppSize').value=prefs.bsize||16;$('#ppClip').classList.toggle('on',clipOn);show('pp');requestAnimationFrame(()=>qfit(false));qt0=Date.now()}
-function buildPPal(){const el=$('#ppPal');el.innerHTML='';M.palette.forEach((hx,i)=>{const b=document.createElement('button');b.className='chip'+(i===qsel?' sel':'');
-    b.innerHTML=`<span class="dot" style="background:${hx};color:${lum(hex2rgb(hx))>150?'#1d1d1f':'#fff'}">${numTxt(i+1)}</span><span class="cnt">${M.names&&M.names[i]?esc(M.names[i].split(' ')[0]):''}</span>`;
-    b.onclick=()=>{qsel=i;$$('#ppPal .chip').forEach((c,j)=>c.classList.toggle('sel',j===i));if(tool==='erase')setTool('fill');if(M.names&&M.names[i])toast(numTxt(i+1)+' · '+M.names[i])};el.appendChild(b)});
+function buildPPal(){const el=$('#ppPal');el.innerHTML='';M.palette.forEach((hx,i)=>{const b=document.createElement('button');b.className='chip';b.setAttribute('aria-label','Color '+(i+1));
+    b.innerHTML=`<span class="dot" style="background:${hx};color:${lum(hex2rgb(hx))>150?'#1d1d1f':'#fff'}"></span><span class="num">${numTxt(i+1)}</span>`;
+    b.onclick=()=>pickColor(i,true);el.appendChild(b);pChip(i)});
   const add=document.createElement('button');add.className='chip addc';add.innerHTML='<span class="dot">＋</span><span class="cnt">otro</span>';add.onclick=()=>{$('#ppColorIn').value=M.palette[qsel]||'#e05a47';$('#ppColorIn').click()};el.appendChild(add)}
-$('#ppColorIn').addEventListener('change',e=>{M.palette.push(e.target.value);if(M.names)M.names.push('');qsel=M.palette.length-1;buildPPal();qSave()});
+$('#ppColorIn').addEventListener('change',e=>{M.palette.push(e.target.value);if(M.names)M.names.push('');const t=ptot,c=pcnt;ptot=new Int32Array(M.palette.length+2);pcnt=new Int32Array(M.palette.length+2);ptot.set(t.subarray(0,Math.min(t.length,ptot.length)));pcnt.set(c.subarray(0,Math.min(c.length,pcnt.length)));buildPPal();pickColor(M.palette.length-1,false);qSave()});
+function pChip(i){const b=$('#ppPal').children[i];if(!b)return;const left=PN?ptot[i+1]-pcnt[i+1]:0,done=PN&&ptot[i+1]>0&&left===0;
+  b.classList.toggle('sel',i===qsel);b.classList.toggle('done',!!done);b.querySelector('.dot').textContent=done?'✓':left?left:''}
+function pickColor(i,say){const prev=qsel;qsel=i;pChip(prev);pChip(i);if(tool==='erase')setTool('fill');drawHl();drawLeg();
+  const b=$('#ppPal').children[i];b&&b.scrollIntoView({inline:'nearest',block:'nearest',behavior:'smooth'});if(say&&M.names&&M.names[i])toast(numTxt(i+1)+' · '+M.names[i])}
+function nextLeft(c){const K=M.palette.length;for(let k=1;k<=K;k++){const j=(c+k)%K;if(ptot[j+1]>pcnt[j+1])return j}return-1}
+function drawHl(){hctx.clearRect(0,0,M.w,M.h);if(!PN)return;const v=qsel+1;if(!ptot[v])return;const im=hctx.createImageData(M.w,M.h),d=im.data,L=PRG.list;
+  for(let r=0;r<PN.length;r++){if(PN[r]!==v||regDone[r])continue;for(let k=PRG.start[r];k<PRG.start[r+1];k++){const o=L[k]*4;d[o]=118;d[o+1]=128;d[o+2]=152;d[o+3]=78}}hctx.putImageData(im,0,0)}
+function hlClear(r){const[bx,by,bw,bh]=rbox(r,0),im=hctx.getImageData(bx,by,bw,bh),w=M.w,L=PRG.list;for(let k=PRG.start[r];k<PRG.start[r+1];k++){const p=L[k];im.data[(((p/w)|0)-by)*bw*4+(p%w-bx)*4+3]=0}hctx.putImageData(im,bx,by)}
+function drawLeg(){gctx.clearRect(0,0,M.w,M.h);(M.boxes||[]).forEach((b,i)=>{if(!b||!M.palette[i])return;const[x0,y0,x1,y1]=b,bw=x1-x0+1,bh=y1-y0+1,rr=Math.min(bw,bh)*.16;
+  gctx.fillStyle=M.palette[i];gctx.beginPath();gctx.roundRect?gctx.roundRect(x0,y0,bw,bh,rr):gctx.rect(x0,y0,bw,bh);gctx.fill();
+  if(i===qsel){const lw=Math.max(3,Math.min(bw,bh)*.09);gctx.strokeStyle='#0a84ff';gctx.lineWidth=lw;gctx.beginPath();gctx.roundRect?gctx.roundRect(x0-lw,y0-lw,bw+2*lw,bh+2*lw,rr+lw):gctx.rect(x0-lw,y0-lw,bw+2*lw,bh+2*lw);gctx.stroke()}})}
+function hitLeg(p){const B=M.boxes||[];for(let i=0;i<B.length;i++){const b=B[i];if(b&&M.palette[i]&&p.x>=b[0]-4&&p.x<=b[2]+4&&p.y>=b[1]-4&&p.y<=b[3]+4)return i}return-1}
+function pProg(){if(!PN){$('#ppSub').textContent='Lámina impresa · pintura libre';$('#ppProg').style.width='0';return}
+  let t=0,c=0;for(let v=1;v<ptot.length;v++){t+=ptot[v];c+=pcnt[v]}const pct=t?Math.floor(c/t*100):0;$('#ppSub').textContent=`${pct}% · ${c} de ${t} zonas`;$('#ppProg').style.width=pct+'%';return t&&c===t}
+function revertGroup(g){g.slice().reverse().forEach(e=>{cctx.putImageData(e.im,e.x,e.y);if(e.r!=null&&PN&&!e.wd&&regDone[e.r]){regDone[e.r]=0;pcnt[PN[e.r]]--;pChip(PN[e.r]-1)}});if(g.some(e=>e.r!=null))drawHl();pProg()}
 function setTool(t){tool=t;$$('#ppTool button').forEach(b=>b.classList.toggle('on',b.dataset.v===t));$('#ppSz').style.visibility=t==='fill'?'hidden':'';$('#ppClip').style.visibility=t==='fill'?'hidden':''}
 $$('#ppTool button').forEach(b=>b.onclick=()=>setTool(b.dataset.v));
 $('#ppSize').oninput=e=>{prefs.bsize=+e.target.value;LS.set('pxn_prefs',prefs)};
@@ -777,9 +848,17 @@ function regionPixels(r,cb){const w=M.w,h=M.h,L=PRG.list,id=++stampN;let q=[];
 function rbox(r,pad){pad=GROW+1;const w=M.w,h=M.h,x=Math.max(0,PRG.bx0[r]-pad),y=Math.max(0,PRG.by0[r]-pad);return[x,y,Math.min(w,PRG.bx1[r]+pad+1)-x,Math.min(h,PRG.by1[r]+pad+1)-y]}
 function snap(x,y,w,h){x=Math.max(0,Math.floor(x));y=Math.max(0,Math.floor(y));w=Math.min(M.w-x,Math.ceil(w));h=Math.min(M.h-y,Math.ceil(h));if(w<=0||h<=0)return null;return{x,y,im:cctx.getImageData(x,y,w,h)}}
 function pushUndo(e){if(!e)return;if(group)group.push(e);else{undoS.push([e]);if(undoS.length>25)undoS.shift()}}
-function fillAt(ix,iy){const r=pickRegion(ix,iy);if(r<0||ink[PRG.list[PRG.start[r]]]||(group&&group.done&&group.done.has(r)))return;if(group){group.done=group.done||new Set();group.done.add(r)}
+let lastWrongP=0;
+function fillAt(ix,iy,tap){const r=pickRegion(ix,iy);if(r<0||ink[PRG.list[PRG.start[r]]]||(group&&group.done&&group.done.has(r)))return;
+  if(PN&&PN[r]>0){if(regDone[r])return;if(PN[r]!==qsel+1){if(tap&&Date.now()-lastWrongP>500){lastWrongP=Date.now();const k=PN[r]-1;toast('Esta zona es el color '+numTxt(PN[r]));
+      const b=$('#ppPal').children[k];if(b){b.classList.remove('flash');void b.offsetWidth;b.classList.add('flash');b.scrollIntoView({inline:'nearest',block:'nearest',behavior:'smooth'})}}return}}
+  if(group){group.done=group.done||new Set();group.done.add(r)}
   const[bx,by,bw,bh]=rbox(r,2),im=cctx.getImageData(bx,by,bw,bh),before=new ImageData(new Uint8ClampedArray(im.data),bw,bh),c=hex2rgb(M.palette[qsel]),d=im.data,w=M.w;
-  regionPixels(r,p=>{const o=(((p/w)|0)-by)*bw*4+(p%w-bx)*4;d[o]=c[0];d[o+1]=c[1];d[o+2]=c[2];d[o+3]=255});cctx.putImageData(im,bx,by);pushUndo({x:bx,y:by,im:before})}
+  regionPixels(r,p=>{const o=(((p/w)|0)-by)*bw*4+(p%w-bx)*4;d[o]=c[0];d[o+1]=c[1];d[o+2]=c[2];d[o+3]=255});cctx.putImageData(im,bx,by);
+  pushUndo({x:bx,y:by,im:before,r,wd:regDone[r]});
+  if(PN&&PN[r]>0){regDone[r]=1;const v=PN[r];pcnt[v]++;hlClear(r);pChip(v-1);const all=pProg();
+    if(all)setTimeout(()=>{toast('¡Lámina completada! 完成');M.done=true;pSave().then(()=>{const m=M;M=null;showDonePrint(m,false)})},400);
+    else if(pcnt[v]>=ptot[v])setTimeout(()=>{if(!M||qsel!==v-1)return;const k=nextLeft(v-1);toast('¡Color '+numTxt(v)+' completado!');if(k>=0)pickColor(k,false)},150)}}
 function buildMask(r){mctx.clearRect(0,0,M.w,M.h);if(r<0)return null;const[bx,by,bw,bh]=rbox(r,2),im=mctx.createImageData(bw,bh),w=M.w;
   regionPixels(r,p=>{im.data[(((p/w)|0)-by)*bw*4+(p%w-bx)*4+3]=255});mctx.putImageData(im,bx,by);return[bx,by,bw,bh]}
 function strokeStart(p,pr){const r=clipOn?pickRegion(p.x,p.y):-1;const mb=clipOn&&r>=0?buildMask(r):null;
@@ -794,9 +873,9 @@ function strokeSeg(a,b,pr){if(!stroke)return;const lw=(+$('#ppSize').value)*(qPe
 function strokeEnd(cancel){if(!stroke)return;const[x0,y0,x1,y1]=stroke.box,s=snap(x0,y0,x1-x0,y1-y0);
   if(s&&!cancel){pushUndo(s);cctx.save();cctx.globalCompositeOperation=stroke.erase?'destination-out':'source-over';cctx.drawImage($('#ppStroke'),s.x,s.y,s.im.width,s.im.height,s.x,s.y,s.im.width,s.im.height);cctx.restore()}
   sctx.clearRect(0,0,M.w,M.h);stroke=null;if(!cancel)qSave()}
-function pUndo(){const g=undoS.pop();if(!g){toast('Nada que deshacer');return}g.slice().reverse().forEach(e=>cctx.putImageData(e.im,e.x,e.y));qSave()}
+function pUndo(){const g=undoS.pop();if(!g){toast('Nada que deshacer');return}revertGroup(g);qSave()}
 function qSave(){clearTimeout(qSaveT);qSaveT=setTimeout(pSave,1200)}
-async function pSave(){if(!M)return;clearTimeout(qSaveT);const now=Date.now();M.time=(M.time||0)+(qt0?now-qt0:0);qt0=now;M.updated=now;M.sel=qsel;
+async function pSave(){if(!M)return;clearTimeout(qSaveT);if(regDone){const a=[];for(let r=0;r<regDone.length;r++)if(regDone[r])a.push(r);M.doneRegs=a}const now=Date.now();M.time=(M.time||0)+(qt0?now-qt0:0);qt0=now;M.updated=now;M.sel=qsel;
   try{REC.color=await toBlob($('#ppColor'));await IDB.put(REC)}catch(e){toast('No he podido guardar')}saveMeta(M)}
 /* zoom y gestos */
 function qapply(anim){ppStage.style.transition=anim?'transform .35s ease':'none';ppStage.style.transform=`translate(${qx}px,${qy}px) scale(${qz})`}
@@ -808,8 +887,9 @@ const qimg=p=>({x:(p.x-qx)/qz,y:(p.y-qy)/qz});
 function qStartPinch(){const[a,b]=[...qp.values()];qpinch={mx:(a.x+b.x)/2,my:(a.y+b.y)/2,d:Math.hypot(a.x-b.x,a.y-b.y)||1,z:qz,x:qx,y:qy}}
 ppView.addEventListener('pointerdown',e=>{if(e.pointerType==='pen')qPen=true;try{ppView.setPointerCapture(e.pointerId)}catch(_){}const p=qpos(e);qp.set(e.pointerId,p);
   if(qp.size===1){if(e.button===1||e.button===2||e.altKey||(qPen&&e.pointerType==='touch')){qg='pan';qlast=p;return}
-    qT=Date.now();qlast=p;const ip=qimg(p);if(tool==='fill'){qg='fill';group=[];fillAt(ip.x,ip.y)}else{qg='stroke';strokeStart(ip,e.pressure)}}
-  else if(qp.size===2){if(qg==='fill'){const g=group;group=null;if(Date.now()-qT<350){g.slice().reverse().forEach(x=>cctx.putImageData(x.im,x.x,x.y))}else if(g.length){undoS.push(g)}}
+    qT=Date.now();qlast=p;const ip=qimg(p),li=hitLeg(ip);if(li>=0){qg='none';pickColor(li,true);return}
+    if(tool==='fill'){qg='fill';group=[];fillAt(ip.x,ip.y,true)}else{qg='stroke';strokeStart(ip,e.pressure)}}
+  else if(qp.size===2){if(qg==='fill'){const g=group;group=null;if(Date.now()-qT<350)revertGroup(g);else if(g.length){undoS.push(g)}}
     else if(qg==='stroke')strokeEnd(Date.now()-qT<350);qg='pinch';qStartPinch();qtwo={t:Date.now(),moved:0}}});
 ppView.addEventListener('pointermove',e=>{if(!qp.has(e.pointerId))return;const p=qpos(e),prev=qp.get(e.pointerId);qp.set(e.pointerId,p);
   if(qg==='fill'){const a=qimg(qlast),b=qimg(p),n=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/3));for(let i=1;i<=n;i++)fillAt(a.x+(b.x-a.x)*i/n,a.y+(b.y-a.y)*i/n);qlast=p}
@@ -821,19 +901,26 @@ function qend(e){if(!qp.has(e.pointerId))return;qp.delete(e.pointerId);
   if(qg==='fill'&&qp.size===0){if(group&&group.length){undoS.push(group);if(undoS.length>25)undoS.shift();qSave()}group=null;qg=null}
   else if(qg==='stroke'&&qp.size===0){strokeEnd(false);qg=null}
   else if(qg==='pinch'&&qp.size===0){if(qtwo&&Date.now()-qtwo.t<300&&qtwo.moved<14)pUndo();qtwo=null;qg=null}
-  else if(qg==='pan'&&qp.size===0)qg=null}
+  else if((qg==='pan'||qg==='none')&&qp.size===0)qg=null}
 ppView.addEventListener('pointerup',qend);ppView.addEventListener('pointercancel',qend);ppView.addEventListener('contextmenu',e=>e.preventDefault());
 ppView.addEventListener('wheel',e=>{e.preventDefault();const p=qpos(e);if(e.ctrlKey||e.metaKey){const nz=Math.min(qmax,Math.max(qmin,qz*Math.exp(-e.deltaY*.012))),ix=(p.x-qx)/qz,iy=(p.y-qy)/qz;qz=nz;qx=p.x-ix*qz;qy=p.y-iy*qz}else{qx-=e.deltaX;qy-=e.deltaY}qclamp();qapply()},{passive:false});
 addEventListener('resize',()=>{if(M&&$('#pp').classList.contains('on'))qfit(false)});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&M)pSave();else qt0=Date.now()});
-$('#ppUndo').onclick=pUndo;$('#ppFit').onclick=()=>qfit(true);
+$('#ppUndo').onclick=pUndo;
+$('#ppFind').onclick=()=>{if(!PN){toast('En esta lámina no he podido leer los números');return}let v=qsel+1;
+  if(pcnt[v]>=ptot[v]){const k=nextLeft(qsel);if(k<0)return;pickColor(k,false);v=k+1}
+  const list=[];for(let r=0;r<PN.length;r++)if(PN[r]===v&&!regDone[r])list.push(r);list.sort((a,b)=>PRG.by0[a]-PRG.by0[b]||PRG.bx0[a]-PRG.bx0[b]);const r=list[pHint++%list.length];
+  const cx=(PRG.bx0[r]+PRG.bx1[r])/2,cy=(PRG.by0[r]+PRG.by1[r])/2,sz=Math.max(PRG.bx1[r]-PRG.bx0[r],PRG.by1[r]-PRG.by0[r],8),vw=ppView.clientWidth,vh=ppView.clientHeight;
+  qz=Math.min(qmax,Math.max(qz,Math.min(vw,vh)*.35/sz));qx=vw/2-cx*qz;qy=vh/2-cy*qz;qapply(true);
+  const d=Math.max(46,sz*qz*1.4),el=document.createElement('div');el.className='ring';Object.assign(el.style,{width:d+'px',height:d+'px',left:vw/2-d/2+'px',top:vh/2-d/2+'px'});
+  setTimeout(()=>{ppView.appendChild(el);setTimeout(()=>el.remove(),1400)},330);if(list.length>1)toast(`Quedan ${list.length} del color ${numTxt(v)}`)};$('#ppFit').onclick=()=>qfit(true);
 $('#ppBack').onclick=async()=>{await pSave();M=null;show('lib');renderLib()};
 $('#ppDone').onclick=async()=>{M.done=true;await pSave();const m=M;M=null;showDonePrint(m,false)};
 async function showDonePrint(m,fromGallery){const c=await printComposite(m);if(!c)return;dP=m;dR=null;$('#dImg').src=c.toDataURL('image/png');$('#dImg').style.visibility='';$('#dCv').style.display='none';
   dBlob=null;c.toBlob(b=>dBlob=b,'image/png');$('#dInfo').textContent=`${m.name} · ${fmtT(m.time||0)} · ${m.palette.length} colores`;
   $('#dReplay').style.display='none';$('#dPal').style.display=HASPAL?'':'none';$('#dAgain').style.display='';$('.dbtns').classList.remove('solo');$('#dAgain').textContent=fromGallery?'Pintar otra vez':'Seguir pintando';$('#done').classList.add('on')}
 async function againPrint(m,keep){if(keep){m.done=false;saveMeta(m);openPrint(m);return}const rec=await IDB.get(m.id);if(!rec)return;const now=Date.now(),id=now.toString(36)+Math.random().toString(36).slice(2,6);
-  const n=Object.assign({},m,{id,time:0,created:now,updated:now,done:false,sel:0});await IDB.put({id,line:rec.line,color:null});saveMeta(n);openPrint(n)}
+  const n=Object.assign({},m,{id,time:0,created:now,updated:now,done:false,sel:0,doneRegs:[]});await IDB.put({id,line:rec.line,color:null});saveMeta(n);openPrint(n)}
 
 renderLib();
 }
