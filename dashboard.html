@@ -756,10 +756,10 @@ const MOODS=[[1,'😢','Muy mal'],[2,'😕','Regular'],[3,'😐','Normal'],[4,'�
 const CALI=['Calentamiento: óvalos y bucles, 3 filas','Trazos básicos: verticales, horizontales y diagonales','Hiragana: fila あ (あいうえお) ×5','Hiragana: fila か ×5','Hiragana: fila さ ×5',
 'Katakana: fila ア ×5','Katakana: fila カ ×5','El kanji del día ×10 en la cuadrícula','Tu nombre en tres estilos de letra','Minúsculas cursivas: a – m','Minúsculas cursivas: n – z',
 'Mayúsculas decorativas: A – I','Números 0 – 9 con tu mejor letra','Una frase de gratitud bonita','Una palabra N5 en japonés ×5 (ありがとう, おはよう…)','Cenefa de trazos curvos y ondas',
-'Repasa una ficha del Cuaderno de tinta','Escribe la fecha de hoy en japonés: '+'今日'];
+'Escribe la fecha de hoy en japonés: '+'今日'];
 const dayIndex=(ds,n)=>{const d=fromYmd(ds);const s=Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5;return((Math.floor(s)%n)+n)%n;};
 const APPS=[['calendario.html','📅','Calendario'],['kanji.html','漢','Kanji'],['silabarios.html','あ','Silabarios'],['libreta-japones.html','練','Libreta japonés'],['caligrafia.html','✒️','Caligrafía'],
-['cuaderno.html','📓','Cuaderno de tinta'],['lettering.html','🖌️','Lettering'],['libreta.html','📝','Mi Libreta'],['ocio.html','📚','Estantería'],['lector.html','📖','Mi Lector'],['bujo.html','•','Bullet journal'],['../colorear/?v=13','🎨','Colorear'],['patrones.html','🧵','Patrones'],['pintar.html','🔢','Pintar por números'],['cuentas.html','💶','Cuentas'],['documentos.html','📂','Documentos'],['enlaces.html','🔗','Enlaces'],['viajes.html','✈️','Viajes'],['pasatiempos.html','🧩','Pasatiempos'],['musica.html','🎵','Música'],['index.html?biblioteca','🗂️','Biblioteca']];
+['lettering.html','🖌️','Lettering'],['libreta.html','📝','Mi Libreta'],['ocio.html','📚','Estantería'],['lector.html','📖','Mi Lector'],['../colorear/?v=13','🎨','Colorear'],['patrones.html','🧵','Patrones'],['pintar.html','🔢','Pintar por números'],['cuentas.html','💶','Cuentas'],['documentos.html','📂','Documentos'],['enlaces.html','🔗','Enlaces'],['viajes.html','✈️','Viajes'],['pasatiempos.html','🧩','Pasatiempos'],['musica.html','🎵','Música'],['index.html?biblioteca','🗂️','Biblioteca']];
 </script>
 <script>
 /* ---------- navegación ---------- */
@@ -1148,7 +1148,7 @@ function lCali(){
   const pics=ses.filter(s=>s.img);const wk=ses.filter(s=>s.date>=addDays(t,-6)).reduce((a,s)=>a+(+s.min||0),0);
   return`<div class="grid">
   <section class="card c6"><h3>✒️ Ficha del día</h3><p style="font-size:18px;margin:4px 0 14px">${esc(CALI[dayIndex(t,CALI.length)])}</p>
-    <div class="row wrap"><a class="btn small" href="caligrafia.html">Caligrafía</a><a class="btn small" href="cuaderno.html">Cuaderno de tinta</a><a class="btn small" href="lettering.html">🖌️ Lettering</a><a class="btn small" href="kanji.html">Kanji</a></div>
+    <div class="row wrap"><a class="btn small" href="caligrafia.html">Caligrafía</a><a class="btn small" href="lettering.html">🖌️ Lettering</a><a class="btn small" href="kanji.html">Kanji</a></div>
     ${(()=>{const lt=letteringInfo();return lt?`<p class="small muted" style="margin:10px 0 0">Lettering: reto de hoy ${lt.retoDone?'<b style="color:var(--sage-d)">hecho ✓</b>':'pendiente'} · racha de retos <b style="color:var(--ink)">🔥 ${lt.retoStreak}</b> · ${lt.streak===1?'1 día practicando':lt.streak+' días seguidos practicando'} · ${lt.works} ${lt.works===1?'trabajo':'trabajos'}${lt.last?' · último: '+esc(lt.last):''}</p>`:'';})()}
     <p class="small muted" style="margin:12px 0 0">Esta semana: <b style="color:var(--ink)">${fmtMin(wk)}</b> · ${ses.filter(s=>s.date>=addDays(t,-6)).length} sesiones</p></section>
   <section class="card c6"><h3>Registrar sesión</h3><form data-f="cali"><div class="two"><div><label class="l">Minutos</label><input class="f" type="number" name="min" min="1" max="600" value="20"></div><div><label class="l">Fecha</label><input class="f" type="date" name="date" value="${t}"></div></div>
