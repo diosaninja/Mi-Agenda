@@ -1,0 +1,1406 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<script src="sync.js"></script>
+<script src="tiempo.js" data-area="japones" data-app="memoriza"></script>
+<script src="reproductor.js" data-boton="si" data-abajo="150"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Memoriza">
+<title>暗記 Memoriza · Mi Agenda</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&display=swap" rel="stylesheet">
+<script src="memoriza-mazos.js"></script>
+<style>
+:root{
+  --paper:#faf7f2; --card:#fff; --ink:#2b2a28; --soft:#8a857d; --line:#e6e0d6; --line2:#ddd3c4;
+  --accent:#c8553d; --accent-soft:#f6e3dd; --ok:#5f8f6b; --ok-soft:#e3efe5; --ko:#b84a4a; --ko-soft:#f7e1e1;
+  --blue:#3d5a80; --blue-soft:#e1e8f2; --gold:#c99a4b; --gold-soft:#f6ecd9;
+  --l0:#d8d2c8; --l1:#e0a27a; --l2:#7fa3c9; --l3:#6f9b78;
+  --kfont:"Klee One","Hiragino Mincho ProN","Hiragino Kaku Gothic ProN","Yu Mincho",serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--paper);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;
+  -webkit-tap-highlight-color:transparent}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);-webkit-user-select:none;user-select:none}
+input,textarea,select{-webkit-user-select:text;user-select:text}
+button,select,input,textarea{font:inherit;touch-action:manipulation}
+button{cursor:pointer;color:inherit}
+[hidden]{display:none!important}
+.jp{font-family:var(--kfont)}
+ruby rt{font-size:.42em;color:var(--soft);font-family:var(--kfont)}
+
+header.top{display:flex;align-items:center;gap:10px;padding:14px 18px 8px;flex-wrap:wrap;max-width:1100px;margin:0 auto}
+.back{color:var(--soft);text-decoration:none;font-size:15px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card)}
+h1{font-family:var(--kfont);font-weight:600;font-size:25px;margin:0;flex:1;letter-spacing:.02em}
+@media (max-width:560px){h1 small{display:none}h1{font-size:22px}}
+h1 small{font-size:14px;color:var(--soft);font-weight:400;margin-left:6px;font-family:-apple-system,sans-serif}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:9px 14px;font-size:15px;display:inline-flex;align-items:center;gap:6px;line-height:1.1}
+.btn:active{transform:scale(.97)}
+.btn.pri{background:var(--ink);border-color:var(--ink);color:#fff}
+.btn.acc{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.ghost{background:none;border-color:transparent}
+.btn.sm{padding:6px 10px;font-size:14px;border-radius:10px}
+.btn.danger{color:var(--ko);border-color:#efcaca}
+.ico{width:40px;height:40px;padding:0;justify-content:center;font-size:18px}
+main{max-width:1100px;margin:0 auto;padding:4px 18px 120px}
+
+/* Para hoy */
+.hoy{display:flex;align-items:center;gap:18px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px 20px;margin:6px 0 18px}
+.hoy .big{font-family:var(--kfont);font-size:42px;line-height:1;font-weight:600;color:var(--accent)}
+.hoy .txt{flex:1;min-width:200px}
+.hoy .txt b{font-size:18px}
+.hoy .txt p{margin:4px 0 0;color:var(--soft);font-size:14px}
+.racha{display:flex;flex-direction:column;align-items:center;font-size:13px;color:var(--soft);padding:0 6px}
+.racha b{font-size:24px;color:var(--ink)}
+.acciones{display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 14px}
+
+/* Carpetas y mazos */
+.carpeta{margin:22px 0 8px;display:flex;align-items:center;gap:10px}
+.carpeta h2{margin:0;font-size:19px;flex:1;display:flex;align-items:center;gap:8px}
+.carpeta h2 .ic{font-size:20px;width:34px;height:34px;display:grid;place-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;font-family:var(--kfont)}
+.carpeta small{color:var(--soft);font-weight:400;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.mazo{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 14px 12px;text-align:left;display:flex;flex-direction:column;gap:6px;position:relative;min-height:112px}
+.mazo:active{transform:scale(.985)}
+.mazo .n{font-weight:600;font-size:16px;padding-right:58px}
+.mazo .j{font-family:var(--kfont);color:var(--soft);font-size:14px}
+.mazo .m{color:var(--soft);font-size:13px;margin-top:auto}
+.mazo .badge{position:absolute;top:12px;right:12px;background:var(--accent);color:#fff;border-radius:20px;font-size:12px;padding:3px 8px;font-weight:600}
+.mazo .badge.nw{background:var(--blue)}
+.mazo.virtual{background:var(--gold-soft);border-color:#ead8b5}
+.mazo.vacio{border-style:dashed;align-items:center;justify-content:center;color:var(--soft);background:none;text-align:center}
+.barra{display:flex;height:7px;border-radius:5px;overflow:hidden;background:var(--l0)}
+.barra i{display:block;height:100%}
+.leyenda{display:flex;gap:12px;flex-wrap:wrap;font-size:12.5px;color:var(--soft);margin:6px 0}
+.leyenda span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;background:var(--c)}
+
+/* Vista de mazo */
+.mhead{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap;margin:6px 0 12px}
+.mhead h2{margin:0;font-size:23px}
+.mhead .j{font-family:var(--kfont);color:var(--soft);font-size:16px}
+.modos{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:12px 0 16px}
+.modo{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;text-align:left;display:flex;flex-direction:column;gap:4px}
+.modo b{font-size:16px}
+.modo small{color:var(--soft);font-size:12.5px;line-height:1.3}
+.modo .e{font-size:24px}
+.modo:active{transform:scale(.97)}
+.modo.hl{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.opciones{display:flex;gap:10px 16px;flex-wrap:wrap;align-items:center;font-size:14px;color:var(--soft);margin:0 0 12px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
+.seg button{border:0;background:none;padding:6px 11px;font-size:14px;color:var(--soft)}
+.seg button.on{background:var(--ink);color:#fff}
+.lista{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.fila{display:flex;align-items:center;gap:12px;padding:10px 14px;border-top:1px solid var(--line)}
+.fila:first-child{border-top:0}
+.fila .f{flex:1.1;font-size:18px;min-width:0;overflow-wrap:anywhere}
+.fila .b{flex:1.4;color:#5b5750;font-size:14.5px;min-width:0;overflow-wrap:anywhere}
+.fila .dot{width:9px;height:9px;border-radius:50%;flex:none}
+.fila button{border:0;background:none;font-size:17px;padding:4px 6px;color:var(--soft)}
+.fila .star.on{color:var(--gold)}
+.fila img.mini{width:44px;height:34px;object-fit:cover;border-radius:6px;border:1px solid var(--line)}
+.buscar{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:16px;background:var(--card);margin-bottom:10px}
+
+/* Estudio (pantalla completa) */
+#estudio{position:fixed;inset:0;background:var(--paper);z-index:50;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.ebar{display:flex;align-items:center;gap:10px;padding:12px 16px}
+.ebar .t{flex:1;font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prog{height:5px;background:var(--line);border-radius:4px;margin:0 16px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--accent);transition:width .25s}
+.ebody{flex:1;overflow:auto;display:flex;flex-direction:column;align-items:center;padding:16px 16px 24px;gap:14px}
+.ecount{font-size:13px;color:var(--soft)}
+
+.tarjeta{width:min(640px,100%);min-height:min(340px,46vh);perspective:1400px;cursor:pointer;position:relative}
+.tarjeta .in{position:relative;width:100%;min-height:inherit;transition:transform .45s;transform-style:preserve-3d}
+.tarjeta.flip .in{transform:rotateY(180deg)}
+.cara{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:0 6px 24px rgba(60,40,20,.07);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:26px 22px;text-align:center;overflow:auto}
+.cara.tras{transform:rotateY(180deg)}
+.cara .lado{position:absolute;top:12px;left:16px;font-size:11.5px;color:var(--soft);letter-spacing:.06em;text-transform:uppercase}
+.q-ja{font-family:var(--kfont);font-size:clamp(40px,9vw,76px);line-height:1.25;font-weight:600}
+.q-ja.largo{font-size:clamp(26px,5.5vw,40px)}
+.q-es{font-size:clamp(22px,4.2vw,32px);line-height:1.3;font-weight:500}
+.lect{font-family:var(--kfont);color:var(--soft);font-size:20px;margin-top:6px}
+.nota{color:var(--soft);font-size:14.5px;margin-top:12px;white-space:pre-line;line-height:1.5;font-family:var(--kfont)}
+.cara img.cimg,.panel img.cimg{max-width:100%;max-height:30vh;border-radius:12px;margin-bottom:10px}
+.voz{border:1px solid var(--line);background:var(--paper);border-radius:50%;width:40px;height:40px;font-size:17px;display:inline-grid;place-items:center;padding:0}
+.cara .voz{position:absolute;top:10px;right:12px}
+
+.panel{width:min(640px,100%);background:var(--card);border:1px solid var(--line);border-radius:22px;padding:24px 22px;text-align:center;box-shadow:0 6px 24px rgba(60,40,20,.07);position:relative}
+.panel .voz{position:absolute;top:10px;right:12px}
+.panel hr{border:0;border-top:1px dashed var(--line2);margin:16px 0}
+.panel .resp{animation:fade .25s}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+.botones{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;width:min(640px,100%)}
+.botones .btn{flex:1;justify-content:center;padding:14px 10px;font-size:16px;min-width:110px}
+.notas4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:min(640px,100%)}
+.notas4 button{border:1px solid var(--line);border-radius:14px;padding:12px 6px;background:var(--card);display:flex;flex-direction:column;align-items:center;gap:3px;font-size:15px;font-weight:600}
+.notas4 small{font-weight:400;color:var(--soft);font-size:12px}
+.notas4 .g0{border-color:#ecc5c5;color:var(--ko)}
+.notas4 .g1{border-color:#ecd5bd;color:#b0703a}
+.notas4 .g2{border-color:#c9dfcd;color:var(--ok)}
+.notas4 .g3{border-color:#c9d6e8;color:var(--blue)}
+.kbd{font-size:11px;color:var(--soft);margin-top:-6px}
+
+.opc{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:min(640px,100%)}
+@media (max-width:520px){.opc{grid-template-columns:1fr}}
+.opc button{border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:16px 12px;font-size:17px;text-align:left;min-height:62px}
+.opc button.ok{border-color:var(--ok);background:var(--ok-soft)}
+.opc button.ko{border-color:var(--ko);background:var(--ko-soft)}
+.opc .jp{font-size:22px}
+.escribe{width:min(640px,100%);display:flex;gap:8px}
+.escribe input{flex:1;border:1.5px solid var(--line);border-radius:14px;padding:14px;font-size:19px;background:var(--card)}
+.escribe input.ok{border-color:var(--ok);background:var(--ok-soft)}
+.escribe input.ko{border-color:var(--ko);background:var(--ko-soft)}
+.veredicto{font-weight:600;font-size:16px}
+.veredicto.ok{color:var(--ok)} .veredicto.ko{color:var(--ko)}
+
+/* Pizarra para el Apple Pencil */
+.pizarra{width:min(640px,100%);background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;position:relative}
+.pizarra canvas{display:block;width:100%;height:240px;touch-action:none;background:
+  linear-gradient(#efe9df 1px,transparent 1px) 0 0/100% 60px}
+.pizarra .pt{position:absolute;right:8px;top:8px;display:flex;gap:6px}
+.pizarra .pt button{border:1px solid var(--line);background:#fffc;border-radius:10px;padding:5px 9px;font-size:13px}
+.pizarra .hint{position:absolute;left:12px;top:10px;font-size:12px;color:var(--soft);pointer-events:none}
+
+/* Emparejar */
+.match{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;width:min(820px,100%)}
+@media (max-width:640px){.match{grid-template-columns:repeat(3,1fr)}}
+.match button{border:1.5px solid var(--line);background:var(--card);border-radius:14px;min-height:96px;padding:10px;font-size:15px;line-height:1.25;transition:opacity .25s,transform .15s}
+.match button .jp{font-size:24px}
+.match button.sel{border-color:var(--blue);background:var(--blue-soft)}
+.match button.bad{border-color:var(--ko);background:var(--ko-soft);animation:shake .3s}
+.match button.done{opacity:0;pointer-events:none;transform:scale(.9)}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.reloj{font-variant-numeric:tabular-nums;font-size:22px;font-weight:600}
+
+/* Imagen tapada */
+.occ{position:relative;display:inline-block;max-width:100%;line-height:0}
+.occ img{max-width:100%;max-height:52vh;border-radius:10px;-webkit-user-drag:none;user-select:none}
+.occ .bx{position:absolute;background:#d9cbb6;border:2px solid #b9a78c;border-radius:6px}
+.occ .bx.tgt{background:var(--accent);border-color:#9c3f2c}
+.occ .bx.show{background:rgba(255,255,255,.9);border-color:var(--ok);display:flex;align-items:center;justify-content:center;line-height:1.1;font-size:13px;font-weight:600;color:var(--ok);padding:2px;text-align:center}
+.occ-ed{position:relative;display:inline-block;line-height:0;touch-action:none;max-width:100%}
+.occ-ed img{max-width:100%;max-height:50vh;-webkit-user-drag:none;user-select:none;border-radius:8px}
+.occ-ed .bx{position:absolute;background:rgba(200,85,61,.35);border:2px solid var(--accent);border-radius:6px;color:#fff;font-size:12px;font-weight:700;line-height:1;display:flex;align-items:flex-start;justify-content:flex-start;padding:3px}
+.occ-ed .bx.on{background:rgba(61,90,128,.4);border-color:var(--blue)}
+
+/* Resultados */
+.res{text-align:center}
+.res .grande{font-size:54px;font-weight:700;font-family:var(--kfont)}
+.res ul{text-align:left;padding-left:18px;color:#5b5750;line-height:1.6}
+
+/* Diálogos */
+#dlg{position:fixed;inset:0;background:rgba(40,30,20,.35);z-index:80;display:flex;align-items:center;justify-content:center;padding:16px}
+#dlg .box{background:var(--paper);border-radius:20px;max-width:620px;width:100%;max-height:92vh;overflow:auto;padding:20px 20px 18px;box-shadow:0 20px 60px rgba(0,0,0,.2)}
+#dlg h3{margin:0 0 12px;font-size:19px}
+.campo{display:flex;flex-direction:column;gap:5px;margin:0 0 12px;font-size:13.5px;color:var(--soft)}
+.campo input,.campo textarea,.campo select{border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:16px;background:var(--card);color:var(--ink)}
+.campo textarea{min-height:78px;resize:vertical;line-height:1.4}
+.campo .jp-in{font-family:var(--kfont);font-size:20px}
+.fila2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pie{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px}
+.chk{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--ink);margin:6px 0}
+.chk input{width:19px;height:19px;accent-color:var(--accent)}
+.tabs{display:flex;gap:4px;margin:0 0 14px;overflow-x:auto}
+.tabs button{border:0;background:none;padding:7px 12px;border-radius:10px;color:var(--soft);font-size:14.5px;white-space:nowrap}
+.tabs button.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.ayuda{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13.5px;color:#5b5750;line-height:1.5;margin-bottom:12px}
+.ayuda ol{margin:4px 0 0;padding-left:20px}
+table.prev{width:100%;border-collapse:collapse;font-size:14px;background:var(--card);border-radius:10px;overflow:hidden}
+table.prev td{border-top:1px solid var(--line);padding:6px 8px;vertical-align:top}
+.dias{display:flex;align-items:flex-end;gap:4px;height:110px;margin:10px 0 4px}
+.dias div{flex:1;background:var(--accent);border-radius:4px 4px 0 0;min-height:2px;position:relative}
+.dias div.cero{background:var(--line)}
+.stat{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:8px 0 14px}
+.stat div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center}
+.stat b{display:block;font-size:24px}
+.stat small{color:var(--soft);font-size:12.5px}
+
+#toast{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:14px;font-size:14.5px;opacity:0;transition:all .25s;z-index:99;pointer-events:none;max-width:90vw;text-align:center}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.vacio-txt{color:var(--soft);text-align:center;padding:26px 10px;font-size:15px}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="back" href="index.html">‹ Biblioteca</a>
+  <h1>暗記 Memoriza <small>tarjetas de estudio</small></h1>
+  <button class="btn ico" id="bStats" title="Estadísticas">📊</button>
+  <button class="btn ico" id="bAjustes" title="Ajustes">⚙︎</button>
+</header>
+<main id="main"></main>
+<div id="estudio" hidden></div>
+<div id="dlg" hidden><div class="box" id="dlgBox"></div></div>
+<div id="toast"></div>
+
+<script>
+'use strict';
+/* =========================================================
+   暗記 Memoriza · tarjetas de estudio tipo Quizlet para Mi Agenda
+   Datos: localStorage «memoriza-v1» (se sincroniza con sync.js)
+   Imágenes: IndexedDB «memoriza-img» (también se sincroniza)
+   ========================================================= */
+const KEY = 'memoriza-v1';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const pad2 = n => String(n).padStart(2, '0');
+const ymd = (d = new Date()) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+const dnum = (d = new Date()) => Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const hasKanji = s => /[㐀-鿿々]/.test(s || '');
+const isJa = s => /[぀-ヿ㐀-鿿]/.test(s || '');
+
+function blank() {
+  return {
+    v: 1,
+    folders: [
+      { id: 'japones', name: 'Japonés', ic: 'あ', area: 'japones' },
+      { id: 'cardio', name: 'Cardiología', ic: '🫀', area: 'medicina' }
+    ],
+    decks: [], cards: {}, log: {}, best: {}, presets: [], fails: {},
+    set: { newDay: 15, furi: true, voz: false, mano: false, soloLapiz: true },
+    sum: {}
+  };
+}
+let S;
+try { S = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { S = null; }
+if (!S || !S.v) S = blank();
+for (const [k, v] of Object.entries(blank())) if (S[k] === undefined) S[k] = v;
+S.set = Object.assign(blank().set, S.set || {});
+
+function installPresets(ids) {
+  const list = (window.MEMORIZA_MAZOS || []).filter(p => ids ? ids.includes(p.id) : !S.presets.includes(p.id));
+  for (const p of list) {
+    if (!S.decks.some(d => d.id === p.id)) {
+      S.decks.push({ id: p.id, name: p.name, jp: p.jp || '', folder: p.folder, lang: p.lang || 'ja', kana: !!p.kana, dir: 'fb', preset: 1, t: Date.now() });
+      S.cards[p.id] = p.cards.map(c => Object.assign({ id: uid() }, c));
+    }
+    if (!S.presets.includes(p.id)) S.presets.push(p.id);
+  }
+  return list.length;
+}
+if (!S.presets.length && installPresets()) save(true);
+
+/* ---------- guardar ---------- */
+function save(quiet) {
+  S.sum = resumen();
+  try { localStorage.setItem(KEY, JSON.stringify(S, (k, v) => k === '_d' ? undefined : v)); }
+  catch (e) { if (!quiet) toast('No se pudo guardar: el iPad va justo de espacio'); }
+}
+function resumen() {
+  const t = dnum(); let due = 0, nuevas = 0;
+  for (const d of S.decks) for (const c of S.cards[d.id] || []) { if (c.s && c.s.due <= t) due++; else if (!c.s) nuevas++; }
+  const hoyN = (S.log[ymd()] || {}).n || 0;
+  return { d: ymd(), due, nw: Math.min(nuevas, Math.max(0, S.set.newDay - hoyN)), racha: racha(), hoy: (S.log[ymd()] || {}).r || 0 };
+}
+function racha() {
+  let n = 0; const d = new Date();
+  if (!(S.log[ymd(d)] || {}).r) d.setDate(d.getDate() - 1);
+  while ((S.log[ymd(d)] || {}).r) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+function logRev(isNew, ok) {
+  const l = S.log[ymd()] || (S.log[ymd()] = { r: 0, n: 0, ok: 0, ko: 0 });
+  l.r++; if (isNew) l.n++; if (ok) l.ok++; else l.ko++;
+  const keys = Object.keys(S.log).sort(); while (keys.length > 400) delete S.log[keys.shift()];
+}
+
+/* ---------- utilidades de interfaz ---------- */
+let toastT;
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2400); }
+function dialog(html, onOpen) {
+  $('#dlgBox').innerHTML = html; $('#dlg').hidden = false;
+  $('#dlgBox').querySelectorAll('[data-close]').forEach(b => b.onclick = closeDlg);
+  if (onOpen) onOpen($('#dlgBox'));
+}
+function closeDlg() { $('#dlg').hidden = true; $('#dlgBox').innerHTML = ''; }
+$('#dlg').addEventListener('pointerdown', e => { if (e.target.id === 'dlg') closeDlg(); });
+function confirmar(msg, okTxt, fn) {
+  dialog(`<h3>${esc(msg)}</h3><div class="pie"><button class="btn" data-close>Cancelar</button><button class="btn acc" id="cOk">${esc(okTxt)}</button></div>`,
+    b => b.querySelector('#cOk').onclick = () => { closeDlg(); fn(); });
+}
+const folderOf = id => S.folders.find(f => f.id === id) || { id, name: 'Otros', ic: '📁', area: 'otro' };
+const deckOf = id => S.decks.find(d => d.id === id);
+const cardsOf = id => S.cards[id] || (S.cards[id] = []);
+
+/* ---------- voz ---------- */
+let voces = [];
+function cargarVoces() { try { voces = speechSynthesis.getVoices(); } catch (e) { } }
+if ('speechSynthesis' in window) { cargarVoces(); speechSynthesis.onvoiceschanged = cargarVoces; }
+function hablar(txt, lang) {
+  if (!('speechSynthesis' in window) || !txt) return;
+  txt = String(txt).replace(/\(.*?\)|（.*?）|〜|~/g, '').split(/\s*[/／]\s*/)[0];
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(txt);
+    u.lang = lang === 'ja' ? 'ja-JP' : 'es-ES';
+    const v = voces.find(v => v.lang && v.lang.replace('_', '-').startsWith(u.lang)) || voces.find(v => v.lang && v.lang.startsWith(lang));
+    if (v) u.voice = v;
+    u.rate = lang === 'ja' ? 0.85 : 1;
+    speechSynthesis.speak(u);
+  } catch (e) { }
+}
+
+/* ---------- imágenes (IndexedDB) ---------- */
+let idb;
+function db() {
+  if (idb) return idb;
+  idb = new Promise((res, rej) => {
+    const r = indexedDB.open('memoriza-img', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('img');
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+  return idb;
+}
+async function imgPut(blob) {
+  const id = 'i' + uid(); const d = await db();
+  await new Promise((res, rej) => { const tx = d.transaction('img', 'readwrite'); tx.objectStore('img').put(blob, id); tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
+  return id;
+}
+const urlCache = {};
+async function imgUrl(id) {
+  if (!id) return '';
+  if (urlCache[id]) return urlCache[id];
+  try {
+    const d = await db();
+    const b = await new Promise(res => { const r = d.transaction('img').objectStore('img').get(id); r.onsuccess = () => res(r.result); r.onerror = () => res(null); });
+    if (!b) return '';
+    return urlCache[id] = URL.createObjectURL(b);
+  } catch (e) { return ''; }
+}
+async function imgDel(id) {
+  try { const d = await db(); d.transaction('img', 'readwrite').objectStore('img').delete(id); } catch (e) { }
+}
+function hydrate(root) {
+  (root || document).querySelectorAll('img[data-img]').forEach(async el => {
+    const u = await imgUrl(el.dataset.img); if (u) el.src = u; el.removeAttribute('data-img');
+  });
+}
+/* Reduce la foto (máx. 1600 px, JPEG) para no llenar el iPad */
+function reducir(file) {
+  return new Promise(res => {
+    const u = URL.createObjectURL(file), im = new Image();
+    im.onload = () => {
+      const k = Math.min(1, 1600 / Math.max(im.width, im.height));
+      const c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(u);
+      c.toBlob(b => res(b || file), 'image/jpeg', .86);
+    };
+    im.onerror = () => { URL.revokeObjectURL(u); res(file); };
+    im.src = u;
+  });
+}
+function elegirFoto() {
+  return new Promise(res => {
+    const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*';
+    i.onchange = async () => { const f = i.files[0]; res(f ? await reducir(f) : null); };
+    i.click();
+  });
+}
+
+/* =========================================================
+   Repaso espaciado (tipo Anki)
+   g: 0 Otra vez · 1 Difícil · 2 Bien · 3 Fácil
+   ========================================================= */
+function programar(c, g, sim) {
+  const s = Object.assign({ iv: 0, ef: 2.5, reps: 0, lap: 0 }, c.s || {});
+  const t = dnum();
+  if (g === 0) { if (s.reps > 0) s.lap++; s.reps = 0; s.iv = 0; s.ef = Math.max(1.3, s.ef - .2); s.due = t; }
+  else {
+    let iv;
+    if (s.reps === 0) iv = g === 3 ? 4 : 1;
+    else if (s.reps === 1) iv = g === 1 ? 2 : g === 2 ? 3 : 7;
+    else iv = g === 1 ? Math.max(s.iv + 1, Math.round(s.iv * 1.2)) : g === 2 ? Math.max(s.iv + 1, Math.round(s.iv * s.ef)) : Math.max(s.iv + 2, Math.round(s.iv * s.ef * 1.3));
+    if (g === 1) s.ef = Math.max(1.3, s.ef - .15);
+    if (g === 3) s.ef += .15;
+    s.iv = Math.min(iv, 3650); s.reps++; s.due = t + s.iv;
+  }
+  s.last = t;
+  if (!sim) c.s = s;
+  return s;
+}
+function txtIv(s) {
+  if (!s.iv) return 'hoy';
+  if (s.iv === 1) return '1 día';
+  if (s.iv < 31) return s.iv + ' días';
+  if (s.iv < 365) return Math.round(s.iv / 30) + ' mes' + (Math.round(s.iv / 30) > 1 ? 'es' : '');
+  return (s.iv / 365).toFixed(1).replace('.0', '') + ' años';
+}
+function nivel(c) { if (!c.s) return 0; if (c.s.reps === 0) return 1; if (c.s.iv >= 21) return 3; return 2; }
+const NIV = ['Nueva', 'Aprendiendo', 'Repasando', 'Dominada'];
+const NIVC = ['var(--l0)', 'var(--l1)', 'var(--l2)', 'var(--l3)'];
+function contar(cards) {
+  const n = [0, 0, 0, 0]; let due = 0; const t = dnum();
+  for (const c of cards) { n[nivel(c)]++; if (c.s && c.s.due <= t) due++; }
+  return { n, due, total: cards.length };
+}
+function barra(cn) {
+  if (!cn.total) return '<div class="barra"></div>';
+  return '<div class="barra">' + [3, 2, 1].map(i => cn.n[i] ? `<i style="width:${cn.n[i] / cn.total * 100}%;background:${NIVC[i]}"></i>` : '').join('') + '</div>';
+}
+
+/* =========================================================
+   Caras de la tarjeta
+   ========================================================= */
+function deckLang(d) { return d && d.lang === 'es' ? 'es' : d && d.lang === 'none' ? 'none' : 'ja'; }
+function jaHTML(c, conLect) {
+  const f = esc(c.f);
+  if (conLect && c.r && !c.kj && hasKanji(c.f)) return `<ruby>${f}<rt>${esc(c.r)}</rt></ruby>`;
+  return f;
+}
+/* Devuelve la pregunta y la respuesta según la dirección ('fb' frente→reverso, 'bf' al revés) */
+function caras(c, dir, deck) {
+  const L = deckLang(deck);
+  const furi = S.set.furi;
+  const occ = c.occ;
+  if (occ) {
+    return {
+      q: occHTML(occ, false), a: occHTML(occ, true) + `<div class="q-es" style="margin-top:10px">${esc(c.b)}</div>`,
+      qTxt: '', aTxt: c.b, aLang: 'es', resp: c.b, respAlt: c.acc || '', respJa: false
+    };
+  }
+  const img = c.img ? `<img class="cimg" data-img="${esc(c.img)}" alt="">` : '';
+  const frenteJa = L === 'ja' && isJa(c.f);
+  const fClase = frenteJa ? ('q-ja' + ((c.f || '').length > 6 ? ' largo' : '')) : 'q-es';
+  const lectAparte = c.r && (c.kj || !furi || !hasKanji(c.f));
+  const frente = `<div class="${fClase}">${frenteJa ? jaHTML(c, furi) : esc(c.f)}</div>`;
+  const reverso = `<div class="q-es">${esc(c.b)}</div>`;
+  const nota = c.n ? `<div class="nota">${esc(c.n)}</div>` : '';
+  const vozF = L === 'none' ? 'none' : (frenteJa ? 'ja' : L);
+  const vozB = L === 'none' ? 'none' : (isJa(c.b) ? 'ja' : 'es');
+  if (dir === 'bf') {
+    return {
+      q: reverso,
+      a: img + `<div class="${fClase}">${frenteJa ? jaHTML(c, true) : esc(c.f)}</div>` + (c.r && (c.kj || !hasKanji(c.f)) ? `<div class="lect">${esc(c.r)}</div>` : '') + nota,
+      qTxt: c.b, qLang: vozB, aTxt: c.r && !c.kj ? c.r : c.f, aLang: vozF,
+      resp: c.f, respAlt: [c.r, c.acc].filter(Boolean).join(','), respJa: frenteJa
+    };
+  }
+  return {
+    q: img + frente,
+    a: (lectAparte ? `<div class="lect" style="margin:0 0 10px">${esc(c.r)}</div>` : '') + reverso + nota,
+    qTxt: frenteJa && c.r && !c.kj ? c.r : c.f, qLang: vozF, aTxt: c.b, aLang: vozB,
+    resp: c.b, respAlt: c.acc || '', respJa: isJa(c.b)
+  };
+}
+function occHTML(o, revelar) {
+  return `<div class="occ"><img data-img="${esc(o.img)}" alt="">` + o.boxes.map((b, i) => {
+    const st = `left:${b.x * 100}%;top:${b.y * 100}%;width:${b.w * 100}%;height:${b.h * 100}%`;
+    if (i === o.i && revelar) return `<div class="bx show" style="${st}">${esc(b.label)}</div>`;
+    return `<div class="bx${i === o.i ? ' tgt' : ''}" style="${st}"></div>`;
+  }).join('') + '</div>';
+}
+function dirDe(deck, modo) {
+  const d = (deck && deck.dir) || 'fb';
+  if (d === 'mix') return Math.random() < .5 ? 'fb' : 'bf';
+  return d;
+}
+
+/* ---------- comprobar respuestas escritas ---------- */
+function kataHira(s) { return s.replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60)); }
+function norm(s) {
+  s = String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').normalize('NFC').toLowerCase();
+  s = kataHira(s).replace(/[「」『』（）()\[\]【】・、。,.!?¡¿〜~'"“”«»\-–—_:;\s]/g, '');
+  return s;
+}
+function alternativas(resp, extra) {
+  const out = new Set();
+  const add = x => { const n = norm(x); if (n) out.add(n); };
+  for (const base of [resp, ...(extra ? String(extra).split(',') : [])]) {
+    if (!base) continue;
+    add(base);
+    const sinPar = String(base).replace(/\(.*?\)|（.*?）/g, '');
+    add(sinPar);
+    for (const p of sinPar.split(/[,;/／・、]|\so\s|\sy\s/)) add(p);
+  }
+  return out;
+}
+function lev(a, b) {
+  if (Math.abs(a.length - b.length) > 1) return 2;
+  const m = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) m[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
+    m[i][j] = Math.min(m[i - 1][j] + 1, m[i][j - 1] + 1, m[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return m[a.length][b.length];
+}
+function corregir(input, cara) {
+  const n = norm(input); if (!n) return 0;
+  const alts = alternativas(cara.resp, cara.respAlt);
+  if (alts.has(n)) return 2;
+  if (!cara.respJa && n.length >= 5) for (const a of alts) if (lev(n, a) <= 1) return 1;
+  return 0;
+}
+
+/* =========================================================
+   Pizarra para el Apple Pencil
+   ========================================================= */
+function pizarra(cont) {
+  cont.innerHTML = `<div class="pizarra"><span class="hint">✍️ Escribe aquí tu respuesta</span><canvas class="pad"></canvas>
+    <div class="pt"><button data-p="undo">↶</button><button data-p="clear">Borrar</button></div></div>`;
+  const cv = cont.querySelector('canvas'), ctx = cv.getContext('2d'), hint = cont.querySelector('.hint');
+  let trazos = [], cur = null, dpr = window.devicePixelRatio || 1;
+  function size() { const r = cv.getBoundingClientRect(); cv.width = r.width * dpr; cv.height = r.height * dpr; draw(); }
+  function draw() {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#243a5e';
+    for (const t of trazos) for (let i = 1; i < t.length; i++) {
+      ctx.lineWidth = 1.5 + t[i][2] * 5; ctx.beginPath(); ctx.moveTo(t[i - 1][0], t[i - 1][1]); ctx.lineTo(t[i][0], t[i][1]); ctx.stroke();
+    }
+    hint.hidden = trazos.length > 0;
+  }
+  const pt = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top, e.pointerType === 'pen' ? (e.pressure || .5) : .45]; };
+  cv.addEventListener('pointerdown', e => {
+    if (S.set.soloLapiz && e.pointerType === 'touch' && hayLapiz) return;
+    if (e.pointerType === 'pen') hayLapiz = true;
+    cv.setPointerCapture(e.pointerId); cur = [pt(e)]; trazos.push(cur); e.preventDefault();
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!cur) return;
+    const ev = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+    for (const x of ev) cur.push(pt(x));
+    draw();
+  });
+  const fin = () => { cur = null; };
+  cv.addEventListener('pointerup', fin); cv.addEventListener('pointercancel', fin);
+  cont.querySelector('[data-p=undo]').onclick = () => { trazos.pop(); draw(); };
+  cont.querySelector('[data-p=clear]').onclick = () => { trazos = []; draw(); };
+  requestAnimationFrame(size);
+  return { vacio: () => !trazos.length };
+}
+let hayLapiz = false;
+
+/* =========================================================
+   Pantalla principal
+   ========================================================= */
+let vista = { p: 'inicio' };
+function render() {
+  if (vista.p === 'mazo') return renderMazo();
+  const m = $('#main');
+  const sum = resumen();
+  const total = sum.due + sum.nw;
+  let h = `<section class="hoy">
+    <div class="big">${total}</div>
+    <div class="txt"><b>${total ? 'Tarjetas para hoy' : '¡Al día! 🎉'}</b>
+      <p>${sum.due} por repasar · ${sum.nw} nuevas${sum.hoy ? ` · hoy llevas ${sum.hoy}` : ''}</p></div>
+    <div class="racha"><b>🔥 ${sum.racha}</b>${sum.racha === 1 ? 'día' : 'días'}</div>
+    <button class="btn acc" id="bHoy" ${total ? '' : 'disabled style="opacity:.5"'}>▶ Repasar todo</button>
+  </section>
+  <div class="acciones">
+    <button class="btn" id="bNuevo">＋ Mazo</button>
+    <button class="btn" id="bImport">⬇︎ Importar de Quizlet</button>
+    <button class="btn" id="bCarpeta">📁 Carpeta</button>
+  </div>
+  <div class="leyenda">${NIV.map((n, i) => `<span style="--c:${NIVC[i]}">${n}</span>`).join('')}</div>`;
+
+  const allCards = S.decks.flatMap(d => cardsOf(d.id));
+  const favs = allCards.filter(c => c.star), fallos = allCards.filter(c => S.fails[c.id]);
+  if (favs.length || fallos.length) {
+    h += `<div class="carpeta"><h2><span class="ic">★</span>Repaso especial</h2></div><div class="grid">`;
+    if (fallos.length) h += `<button class="mazo virtual" data-v="fallos"><span class="n">Mis fallos</span><span class="j">間違い</span><span class="m">${fallos.length} tarjetas que se te resisten</span></button>`;
+    if (favs.length) h += `<button class="mazo virtual" data-v="favs"><span class="n">Favoritas</span><span class="j">お気に入り</span><span class="m">${favs.length} tarjetas con ★</span></button>`;
+    h += `</div>`;
+  }
+  for (const f of S.folders) {
+    const ds = S.decks.filter(d => d.folder === f.id);
+    const cs = ds.flatMap(d => cardsOf(d.id)); const cn = contar(cs);
+    h += `<div class="carpeta"><h2><span class="ic">${esc(f.ic)}</span>${esc(f.name)} <small>${ds.length} mazos · ${cs.length} tarjetas</small></h2>
+      ${cn.due ? `<button class="btn sm" data-fhoy="${f.id}">▶ Repasar (${cn.due})</button>` : ''}
+      <button class="btn sm ghost" data-fed="${f.id}">✎</button></div><div class="grid">`;
+    for (const d of ds) {
+      const c = contar(cardsOf(d.id));
+      const nw = Math.min(c.n[0], Math.max(0, S.set.newDay - ((S.log[ymd()] || {}).n || 0)));
+      h += `<button class="mazo" data-d="${d.id}">
+        ${c.due ? `<span class="badge">${c.due}</span>` : nw && c.n[0] === c.total ? `<span class="badge nw">nuevo</span>` : ''}
+        <span class="n">${esc(d.name)}</span>${d.jp ? `<span class="j">${esc(d.jp)}</span>` : ''}
+        <span class="m">${c.total} tarjetas · ${c.n[3]} dominadas</span>${barra(c)}</button>`;
+    }
+    h += `<button class="mazo vacio" data-nuevo="${f.id}">＋ Nuevo mazo${ds.length ? '' : `<br><small>${f.id === 'cardio' ? 'Créalo tú o tráelo de Quizlet' : 'Esta carpeta está vacía'}</small>`}</button></div>`;
+  }
+  m.innerHTML = h;
+  m.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { vista = { p: 'mazo', id: b.dataset.d }; render(); scrollTo(0, 0); });
+  m.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { vista = { p: 'mazo', id: b.dataset.v }; render(); scrollTo(0, 0); });
+  m.querySelectorAll('[data-nuevo]').forEach(b => b.onclick = () => nuevoMazo(b.dataset.nuevo));
+  m.querySelectorAll('[data-fhoy]').forEach(b => b.onclick = () => aprender({ folder: b.dataset.fhoy }));
+  m.querySelectorAll('[data-fed]').forEach(b => b.onclick = () => editarCarpeta(b.dataset.fed));
+  $('#bHoy').onclick = () => aprender({});
+  $('#bNuevo').onclick = () => nuevoMazo();
+  $('#bImport').onclick = () => importar();
+  $('#bCarpeta').onclick = () => editarCarpeta();
+}
+
+/* ---------- mazos virtuales ---------- */
+function mazoVirtual(id) {
+  const all = S.decks.flatMap(d => cardsOf(d.id).map(c => (c._d = d.id, c)));
+  if (id === 'fallos') return { id, name: 'Mis fallos', jp: '間違い', virtual: true, cards: all.filter(c => S.fails[c.id]) };
+  if (id === 'favs') return { id, name: 'Favoritas', jp: 'お気に入り', virtual: true, cards: all.filter(c => c.star) };
+  return null;
+}
+const deckDeCarta = c => deckOf(c._d) || S.decks.find(d => cardsOf(d.id).includes(c));
+
+/* ---------- vista de un mazo ---------- */
+let filtro = '';
+function renderMazo() {
+  const v = mazoVirtual(vista.id);
+  const d = v || deckOf(vista.id);
+  if (!d) { vista = { p: 'inicio' }; return render(); }
+  const cards = v ? v.cards : cardsOf(d.id);
+  const cn = contar(cards);
+  const f = v ? { ic: '★', name: 'Repaso especial' } : folderOf(d.folder);
+  const m = $('#main');
+  const dir = d.dir || 'fb';
+  let h = `<div class="mhead"><button class="btn sm" id="bVolver">‹ Mazos</button><div style="flex:1;min-width:200px">
+      <div style="font-size:13px;color:var(--soft)">${esc(f.ic)} ${esc(f.name)}</div>
+      <h2>${esc(d.name)}</h2>${d.jp ? `<div class="j">${esc(d.jp)}</div>` : ''}</div>
+      ${v ? '' : `<button class="btn sm" id="bMenu">⋯ Opciones</button>`}</div>
+    ${barra(cn)}
+    <div class="leyenda">${NIV.map((n, i) => `<span style="--c:${NIVC[i]}">${n} ${cn.n[i]}</span>`).join('')}${cn.due ? `<span style="color:var(--accent);font-weight:600">· ${cn.due} para repasar hoy</span>` : ''}</div>
+    <div class="modos">
+      <button class="modo" data-m="flip"><span class="e">🃏</span><b>Tarjetas</b><small>Gira la tarjeta y di si la sabes</small></button>
+      ${v ? '' : `<button class="modo hl" data-m="learn"><span class="e">🧠</span><b>Aprender</b><small>Repaso espaciado: cada tarjeta vuelve cuando toca</small></button>`}
+      <button class="modo" data-m="test"><span class="e">📝</span><b>Test</b><small>Opción múltiple, verdadero/falso y escribir</small></button>
+      <button class="modo" data-m="match"><span class="e">⏱️</span><b>Emparejar</b><small>Une las parejas contra reloj${S.best[d.id] ? ` · récord ${S.best[d.id].toFixed(1)} s` : ''}</small></button>
+    </div>
+    <div class="opciones">
+      ${v ? '' : `<span>Preguntar por:</span><span class="seg" id="segDir">
+        <button data-dir="fb" class="${dir === 'fb' ? 'on' : ''}">${deckLang(d) === 'ja' ? '日本語 → Español' : 'Frente → Reverso'}</button>
+        <button data-dir="bf" class="${dir === 'bf' ? 'on' : ''}">${deckLang(d) === 'ja' ? 'Español → 日本語' : 'Reverso → Frente'}</button>
+        <button data-dir="mix" class="${dir === 'mix' ? 'on' : ''}">Mezclado</button></span>`}
+      <label class="chk" style="margin:0"><input type="checkbox" id="cFuri" ${S.set.furi ? 'checked' : ''}>Furigana</label>
+      <label class="chk" style="margin:0"><input type="checkbox" id="cMano" ${S.set.mano ? 'checked' : ''}>✍️ Responder a mano</label>
+    </div>`;
+  if (!v) h += `<div class="acciones"><button class="btn" id="bAdd">＋ Tarjeta</button><button class="btn" id="bOcc">🖼️ Imagen tapada</button><button class="btn" id="bImpHere">⬇︎ Pegar de Quizlet</button></div>`;
+  h += `<input class="buscar" id="busca" placeholder="Buscar en ${cards.length} tarjetas…" value="${esc(filtro)}">
+    <div class="lista" id="lista"></div>`;
+  m.innerHTML = h;
+  pintarLista(d, cards, v);
+  $('#busca').oninput = e => { filtro = e.target.value; pintarLista(d, cards, v); };
+  $('#bVolver').onclick = () => { vista = { p: 'inicio' }; filtro = ''; render(); };
+  m.querySelectorAll('[data-m]').forEach(b => b.onclick = () => {
+    const mm = b.dataset.m, src = v ? { cards, name: d.name, virtual: true, id: d.id } : { deck: d.id };
+    if (mm === 'flip') flipMode(src); else if (mm === 'learn') aprender(src); else if (mm === 'test') testConfig(src); else matchMode(src);
+  });
+  m.querySelectorAll('[data-dir]').forEach(b => b.onclick = () => { d.dir = b.dataset.dir; save(); renderMazo(); });
+  $('#cFuri').onchange = e => { S.set.furi = e.target.checked; save(); pintarLista(d, cards, v); };
+  $('#cMano').onchange = e => { S.set.mano = e.target.checked; save(); };
+  if (!v) {
+    $('#bMenu').onclick = () => menuMazo(d);
+    $('#bAdd').onclick = () => editarCarta(d);
+    $('#bOcc').onclick = () => editarOcc(d);
+    $('#bImpHere').onclick = () => importar(d.id);
+  }
+}
+function pintarLista(d, cards, v) {
+  const q = norm(filtro);
+  const list = q ? cards.filter(c => norm([c.f, c.r, c.b, c.n].join(' ')).includes(q)) : cards;
+  const el = $('#lista'); if (!el) return;
+  if (!cards.length) { el.innerHTML = `<div class="vacio-txt">Este mazo está vacío.<br>Añade tarjetas con «＋ Tarjeta» o pégalas desde Quizlet.</div>`; return; }
+  if (!list.length) { el.innerHTML = `<div class="vacio-txt">No hay tarjetas con «${esc(filtro)}».</div>`; return; }
+  const max = 400;
+  el.innerHTML = list.slice(0, max).map(c => {
+    const dd = v ? deckDeCarta(c) : d;
+    const L = deckLang(dd);
+    const fr = c.occ ? `<img class="mini" data-img="${esc(c.occ.img)}" alt=""> <small style="color:var(--soft)">zona ${c.occ.i + 1}</small>`
+      : (c.img ? `<img class="mini" data-img="${esc(c.img)}" alt=""> ` : '') + `<span class="${L === 'ja' && isJa(c.f) ? 'jp' : ''}">${L === 'ja' && isJa(c.f) ? jaHTML(c, S.set.furi) : esc(c.f)}</span>`;
+    return `<div class="fila" data-c="${c.id}"><span class="dot" title="${NIV[nivel(c)]}" style="background:${NIVC[nivel(c)]}"></span>
+      <div class="f">${fr}${c.kj && c.r ? `<div style="font-size:12px;color:var(--soft)" class="jp">${esc(c.r)}</div>` : ''}</div>
+      <div class="b">${esc(c.b)}${S.fails[c.id] ? ' <span title="Fallos" style="color:var(--ko)">●</span>' : ''}</div>
+      ${L !== 'none' && !c.occ ? `<button data-a="voz" title="Escuchar">🔊</button>` : ''}
+      <button class="star ${c.star ? 'on' : ''}" data-a="star" title="Favorita">${c.star ? '★' : '☆'}</button>
+      <button data-a="ed" title="Editar">✎</button></div>`;
+  }).join('') + (list.length > max ? `<div class="vacio-txt">… y ${list.length - max} más (usa el buscador)</div>` : '');
+  hydrate(el);
+  el.querySelectorAll('.fila').forEach(row => {
+    const c = list.find(x => x.id === row.dataset.c);
+    row.querySelectorAll('[data-a]').forEach(b => b.onclick = () => {
+      const dd = v ? deckDeCarta(c) : d;
+      if (b.dataset.a === 'star') { c.star = !c.star; save(); b.classList.toggle('on', c.star); b.textContent = c.star ? '★' : '☆'; }
+      else if (b.dataset.a === 'voz') { const k = caras(c, 'fb', dd); hablar(k.qTxt, k.qLang); }
+      else if (c.occ) editarOcc(dd, c);
+      else editarCarta(dd, c);
+    });
+  });
+}
+
+/* ---------- carpetas ---------- */
+function editarCarpeta(id) {
+  const f = id ? S.folders.find(x => x.id === id) : null;
+  const vacia = f && !S.decks.some(d => d.folder === f.id);
+  dialog(`<h3>${f ? 'Editar carpeta' : 'Nueva carpeta'}</h3>
+    <div class="fila2"><label class="campo">Nombre<input id="fN" value="${esc(f ? f.name : '')}" placeholder="Ej.: Farmacología"></label>
+    <label class="campo">Icono (emoji o letra)<input id="fI" value="${esc(f ? f.ic : '📚')}" maxlength="4"></label></div>
+    <label class="campo">Cuenta como tiempo de estudio de…<select id="fA">
+      ${[['japones', 'Japonés'], ['medicina', 'Medicina'], ['lectura', 'Lectura'], ['otro', 'Otro']].map(([k, n]) => `<option value="${k}" ${(f ? f.area : 'medicina') === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+    <div class="pie">${f ? `<button class="btn danger" id="fDel" style="margin-right:auto" ${vacia ? '' : 'disabled title="Mueve o borra antes sus mazos"'}>Borrar carpeta</button>` : ''}
+    <button class="btn" data-close>Cancelar</button><button class="btn acc" id="fOk">Guardar</button></div>`, b => {
+    b.querySelector('#fOk').onclick = () => {
+      const name = b.querySelector('#fN').value.trim(); if (!name) return toast('Ponle un nombre');
+      const o = f || { id: 'f' + uid() };
+      o.name = name; o.ic = b.querySelector('#fI').value.trim() || '📁'; o.area = b.querySelector('#fA').value;
+      if (!f) S.folders.push(o);
+      save(); closeDlg(); render();
+    };
+    const del = b.querySelector('#fDel');
+    if (del) del.onclick = () => { S.folders = S.folders.filter(x => x !== f); save(); closeDlg(); render(); };
+  });
+}
+
+/* ---------- crear y editar mazos ---------- */
+function opcionesCarpeta(sel) { return S.folders.map(f => `<option value="${f.id}" ${f.id === sel ? 'selected' : ''}>${esc(f.ic)} ${esc(f.name)}</option>`).join(''); }
+function opcionesVoz(sel) { return [['ja', 'Japonés (el frente en japonés)'], ['es', 'Español'], ['none', 'Sin voz']].map(([k, n]) => `<option value="${k}" ${k === sel ? 'selected' : ''}>${n}</option>`).join(''); }
+function nuevoMazo(folder) {
+  folder = folder || S.folders[0].id;
+  dialog(`<h3>Nuevo mazo</h3>
+    <label class="campo">Nombre<input id="dN" placeholder="${folder === 'cardio' ? 'Ej.: Antiarrítmicos' : 'Ej.: Vocabulario del anime'}"></label>
+    <div class="fila2"><label class="campo">Subtítulo en japonés (opcional)<input id="dJ" class="jp-in"></label>
+    <label class="campo">Carpeta<select id="dF">${opcionesCarpeta(folder)}</select></label></div>
+    <label class="campo">Voz<select id="dL">${opcionesVoz(folder === 'japones' ? 'ja' : 'es')}</select></label>
+    <div class="pie"><button class="btn" data-close>Cancelar</button><button class="btn acc" id="dOk">Crear mazo</button></div>`, b => {
+    b.querySelector('#dF').onchange = e => { b.querySelector('#dL').value = folderOf(e.target.value).area === 'japones' ? 'ja' : 'es'; };
+    b.querySelector('#dN').focus();
+    b.querySelector('#dOk').onclick = () => {
+      const name = b.querySelector('#dN').value.trim(); if (!name) return toast('Ponle un nombre al mazo');
+      const d = { id: 'd' + uid(), name, jp: b.querySelector('#dJ').value.trim(), folder: b.querySelector('#dF').value, lang: b.querySelector('#dL').value, dir: 'fb', t: Date.now() };
+      S.decks.push(d); S.cards[d.id] = []; save(); closeDlg();
+      vista = { p: 'mazo', id: d.id }; render(); scrollTo(0, 0);
+    };
+  });
+}
+function menuMazo(d) {
+  dialog(`<h3>${esc(d.name)}</h3>
+    <label class="campo">Nombre<input id="dN" value="${esc(d.name)}"></label>
+    <div class="fila2"><label class="campo">Subtítulo en japonés<input id="dJ" class="jp-in" value="${esc(d.jp || '')}"></label>
+    <label class="campo">Carpeta<select id="dF">${opcionesCarpeta(d.folder)}</select></label></div>
+    <label class="campo">Voz<select id="dL">${opcionesVoz(deckLang(d))}</select></label>
+    <div class="pie" style="justify-content:flex-start"><button class="btn sm" id="dExp">📋 Copiar para Quizlet</button><button class="btn sm" id="dTxt">⬇︎ Descargar .txt</button>
+      <button class="btn sm" id="dReset">↺ Reiniciar progreso</button><button class="btn sm danger" id="dDel">🗑 Borrar mazo</button></div>
+    <div class="pie"><button class="btn" data-close>Cerrar</button><button class="btn acc" id="dOk">Guardar</button></div>`, b => {
+    b.querySelector('#dOk').onclick = () => {
+      d.name = b.querySelector('#dN').value.trim() || d.name; d.jp = b.querySelector('#dJ').value.trim();
+      d.folder = b.querySelector('#dF').value; d.lang = b.querySelector('#dL').value; save(); closeDlg(); renderMazo();
+    };
+    const texto = () => cardsOf(d.id).filter(c => !c.occ).map(c => (c.r && !c.kj && c.r !== c.f ? `${c.f} (${c.r})` : c.f) + '\t' + String(c.b).replace(/\n/g, ' ')).join('\n');
+    b.querySelector('#dExp').onclick = async () => { try { await navigator.clipboard.writeText(texto()); toast('Copiado: en Quizlet usa «Importar» y pégalo'); } catch (e) { toast('No se pudo copiar'); } };
+    b.querySelector('#dTxt').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([texto()], { type: 'text/plain' })); a.download = d.name.replace(/[^\p{L}\p{N} _-]/gu, '') + '.txt'; a.click(); };
+    b.querySelector('#dReset').onclick = () => confirmar('¿Reiniciar el progreso de este mazo? Todas sus tarjetas volverán a ser nuevas.', 'Reiniciar', () => { for (const c of cardsOf(d.id)) { delete c.s; delete S.fails[c.id]; } save(); renderMazo(); toast('Progreso reiniciado'); });
+    b.querySelector('#dDel').onclick = () => confirmar(`¿Borrar «${d.name}» y sus ${cardsOf(d.id).length} tarjetas? No se puede deshacer.`, 'Borrar mazo', () => {
+      for (const c of cardsOf(d.id)) { delete S.fails[c.id]; if (c.img) imgDel(c.img); }
+      const imgs = new Set(cardsOf(d.id).filter(c => c.occ).map(c => c.occ.img)); imgs.forEach(imgDel);
+      S.decks = S.decks.filter(x => x !== d); delete S.cards[d.id]; delete S.best[d.id]; save();
+      vista = { p: 'inicio' }; render(); toast('Mazo borrado' + (d.preset ? ' (puedes recuperarlo en Importar → Mazos preparados)' : ''));
+    });
+  });
+}
+
+/* ---------- crear y editar tarjetas ---------- */
+function editarCarta(d, c) {
+  const L = deckLang(d);
+  let img = c ? c.img || '' : '';
+  dialog(`<h3>${c ? 'Editar tarjeta' : 'Nueva tarjeta'}</h3>
+    <label class="campo">Frente ${L === 'ja' ? '(japonés)' : '(pregunta)'}<input id="cF" class="${L === 'ja' ? 'jp-in' : ''}" value="${esc(c ? c.f : '')}"></label>
+    ${L === 'ja' ? `<label class="campo">Lectura en kana (furigana)<input id="cR" class="jp-in" value="${esc(c ? c.r || '' : '')}" placeholder="ej.: にほんご"></label>` : ''}
+    <label class="campo">Reverso ${L === 'ja' ? '(español)' : '(respuesta)'}<textarea id="cB">${esc(c ? c.b : '')}</textarea></label>
+    <label class="campo">Notas o ejemplos (opcional)<textarea id="cN" style="min-height:56px">${esc(c ? c.n || '' : '')}</textarea></label>
+    <label class="campo">Otras respuestas válidas al escribir (separadas por comas)<input id="cA" value="${esc(c ? c.acc || '' : '')}"></label>
+    <div class="campo">Imagen (opcional)<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap" id="cImgBox"></div></div>
+    <div class="pie">${c ? `<button class="btn danger" id="cDel" style="margin-right:auto">Borrar</button>` : ''}
+      <button class="btn" data-close>Cancelar</button>${c ? '' : `<button class="btn" id="cOtra">Guardar y otra</button>`}<button class="btn acc" id="cOk">Guardar</button></div>`, b => {
+    const box = b.querySelector('#cImgBox');
+    const pintaImg = () => {
+      box.innerHTML = (img ? `<img data-img="${esc(img)}" style="max-height:90px;border-radius:8px;border:1px solid var(--line)"> <button class="btn sm" id="iQuita">Quitar</button>` : '') + `<button class="btn sm" id="iPon">🖼️ ${img ? 'Cambiar' : 'Añadir'} imagen</button>`;
+      hydrate(box);
+      box.querySelector('#iPon').onclick = async () => { const bl = await elegirFoto(); if (!bl) return; try { img = await imgPut(bl); pintaImg(); } catch (e) { toast('No se pudo guardar la imagen'); } };
+      const q = box.querySelector('#iQuita'); if (q) q.onclick = () => { img = ''; pintaImg(); };
+    };
+    pintaImg();
+    b.querySelector('#cF').focus();
+    const guardar = otra => {
+      const f = b.querySelector('#cF').value.trim(), bb = b.querySelector('#cB').value.trim();
+      if (!f && !img) return toast('Escribe el frente de la tarjeta');
+      if (!bb) return toast('Escribe la respuesta');
+      const o = c || { id: uid() };
+      if (c && c.img && c.img !== img) imgDel(c.img);
+      o.f = f; o.b = bb; o.n = b.querySelector('#cN').value.trim(); o.acc = b.querySelector('#cA').value.trim();
+      const r = b.querySelector('#cR'); if (r) o.r = r.value.trim();
+      if (img) o.img = img; else delete o.img;
+      if (!c) cardsOf(d.id).push(o);
+      save();
+      if (otra) { editarCarta(d); toast('Guardada ✓'); } else closeDlg();
+      renderMazo();
+    };
+    b.querySelector('#cOk').onclick = () => guardar(false);
+    const ot = b.querySelector('#cOtra'); if (ot) ot.onclick = () => guardar(true);
+    const del = b.querySelector('#cDel');
+    if (del) del.onclick = () => confirmar('¿Borrar esta tarjeta?', 'Borrar', () => {
+      S.cards[d.id] = cardsOf(d.id).filter(x => x !== c); delete S.fails[c.id]; if (c.img) imgDel(c.img); save(); renderMazo();
+    });
+  });
+}
+
+/* ---------- imagen tapada (image occlusion) ---------- */
+function editarOcc(d, c) {
+  const grupo = c ? cardsOf(d.id).filter(x => x.occ && x.occ.g === c.occ.g) : [];
+  let img = c ? c.occ.img : '', boxes = c ? c.occ.boxes.map(b => Object.assign({}, b)) : [], sel = -1;
+  dialog(`<h3>🖼️ Imagen tapada</h3>
+    <div class="ayuda">Sube un esquema o una foto (corazón, ECG…) y <b>arrastra con el dedo o el lápiz</b> para tapar cada zona. Escribe qué hay debajo: cada zona será una tarjeta.</div>
+    <div id="oZona" style="text-align:center;margin-bottom:10px"></div>
+    <div id="oLista"></div>
+    <label class="campo">Título o pregunta (opcional)<input id="oT" value="${esc(c ? c.occ.t || '' : '')}" placeholder="Ej.: Cámaras del corazón"></label>
+    <div class="pie">${c ? `<button class="btn danger" id="oDel" style="margin-right:auto">Borrar todo</button>` : ''}<button class="btn" data-close>Cancelar</button><button class="btn acc" id="oOk">Guardar</button></div>`, b => {
+    const zona = b.querySelector('#oZona'), lista = b.querySelector('#oLista');
+    async function pinta() {
+      if (!img) { zona.innerHTML = `<button class="btn pri" id="oFoto">📷 Elegir imagen</button>`; zona.querySelector('#oFoto').onclick = async () => { const bl = await elegirFoto(); if (!bl) return; try { img = await imgPut(bl); pinta(); } catch (e) { toast('No se pudo guardar la imagen'); } }; lista.innerHTML = ''; return; }
+      zona.innerHTML = `<div class="occ-ed" id="oEd"><img src="${await imgUrl(img)}" draggable="false">` + boxes.map((x, i) => `<div class="bx${i === sel ? ' on' : ''}" style="left:${x.x * 100}%;top:${x.y * 100}%;width:${x.w * 100}%;height:${x.h * 100}%">${i + 1}</div>`).join('') + `</div>`;
+      lista.innerHTML = boxes.length ? boxes.map((x, i) => `<div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><b style="width:22px">${i + 1}</b><input data-l="${i}" value="${esc(x.label)}" placeholder="¿Qué hay debajo?" style="flex:1;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:16px"><button class="btn sm" data-x="${i}">✕</button></div>`).join('') : `<p style="color:var(--soft);font-size:14px;text-align:center">Arrastra sobre la imagen para tapar la primera zona.</p>`;
+      lista.querySelectorAll('[data-l]').forEach(inp => { inp.oninput = () => { boxes[+inp.dataset.l].label = inp.value; }; inp.onfocus = () => { sel = +inp.dataset.l; zona.querySelectorAll('.bx').forEach((e, i) => e.classList.toggle('on', i === sel)); }; });
+      lista.querySelectorAll('[data-x]').forEach(bt => bt.onclick = () => { boxes.splice(+bt.dataset.x, 1); sel = -1; pinta(); });
+      const ed = zona.querySelector('#oEd');
+      let st = null, el = null;
+      ed.addEventListener('pointerdown', e => {
+        const r = ed.getBoundingClientRect(); st = [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height];
+        el = document.createElement('div'); el.className = 'bx on'; ed.appendChild(el); ed.setPointerCapture(e.pointerId); e.preventDefault();
+      });
+      ed.addEventListener('pointermove', e => {
+        if (!st) return; const r = ed.getBoundingClientRect();
+        const x = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), y = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height));
+        const bx = { x: Math.min(st[0], x), y: Math.min(st[1], y), w: Math.abs(x - st[0]), h: Math.abs(y - st[1]) };
+        Object.assign(el.style, { left: bx.x * 100 + '%', top: bx.y * 100 + '%', width: bx.w * 100 + '%', height: bx.h * 100 + '%' }); el._b = bx;
+      });
+      const fin = () => {
+        if (!st) return; st = null;
+        if (el && el._b && el._b.w > .02 && el._b.h > .02) { boxes.push(Object.assign(el._b, { label: '' })); sel = boxes.length - 1; pinta().then(() => { const i = lista.querySelector(`[data-l="${sel}"]`); if (i) i.focus(); }); }
+        else if (el) el.remove();
+      };
+      ed.addEventListener('pointerup', fin); ed.addEventListener('pointercancel', fin);
+    }
+    pinta();
+    b.querySelector('#oOk').onclick = () => {
+      if (!img) return toast('Elige una imagen');
+      if (!boxes.length) return toast('Tapa al menos una zona');
+      if (boxes.some(x => !x.label.trim())) return toast('Escribe qué hay debajo de cada zona');
+      const g = c ? c.occ.g : uid(), t = b.querySelector('#oT').value.trim();
+      const arr = cardsOf(d.id);
+      const pos = c ? arr.indexOf(grupo[0]) : arr.length;
+      const viejas = new Map(grupo.map(x => [x.occ.i, x]));
+      const nuevas = boxes.map((bx, i) => {
+        const prev = viejas.get(i);
+        const o = prev && prev.b === bx.label.trim() ? prev : { id: uid() };
+        o.f = t || 'Imagen'; o.b = bx.label.trim(); o.occ = { img, g, i, t, boxes: boxes.map(x => ({ x: +x.x.toFixed(4), y: +x.y.toFixed(4), w: +x.w.toFixed(4), h: +x.h.toFixed(4), label: x.label.trim() })) };
+        return o;
+      });
+      S.cards[d.id] = arr.filter(x => !grupo.includes(x));
+      S.cards[d.id].splice(c ? Math.max(0, pos) : S.cards[d.id].length, 0, ...nuevas);
+      save(); closeDlg(); renderMazo(); toast(`${nuevas.length} tarjeta${nuevas.length > 1 ? 's' : ''} con imagen tapada ✓`);
+    };
+    const del = b.querySelector('#oDel');
+    if (del) del.onclick = () => confirmar(`¿Borrar la imagen y sus ${grupo.length} tarjetas?`, 'Borrar', () => {
+      S.cards[d.id] = cardsOf(d.id).filter(x => !grupo.includes(x)); imgDel(img); save(); renderMazo();
+    });
+  });
+}
+
+/* =========================================================
+   Modos de estudio
+   ========================================================= */
+const E = () => $('#estudio');
+let teclas = null;
+function abrirEstudio(titulo, area) {
+  E().hidden = false; document.body.style.overflow = 'hidden';
+  E().innerHTML = `<div class="ebar"><button class="btn sm" id="eX">✕ Salir</button><div class="t">${esc(titulo)}</div><span class="ecount" id="eC"></span></div>
+    <div class="prog"><i id="eP" style="width:0"></i></div><div class="ebody" id="eB"></div>`;
+  $('#eX').onclick = cerrarEstudio;
+  try { if (window.MiAgendaTiempo && MiAgendaTiempo.setArea) MiAgendaTiempo.setArea(area || 'otro'); } catch (e) { }
+}
+function cerrarEstudio() {
+  E().hidden = true; E().innerHTML = ''; document.body.style.overflow = ''; teclas = null;
+  try { speechSynthesis.cancel(); } catch (e) { }
+  save(); render();
+}
+document.addEventListener('keydown', e => {
+  if (E().hidden || !teclas || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+  if (e.key === 'Escape') return cerrarEstudio();
+  if (teclas(e.key)) e.preventDefault();
+});
+function progreso(i, n) { $('#eP').style.width = (n ? i / n * 100 : 0) + '%'; $('#eC').textContent = n ? `${Math.min(i + 1, n)} / ${n}` : ''; }
+function fuente(src) {
+  if (src.cards) return { cards: src.cards.filter(c => c), name: src.name, area: 'otro', deck: null };
+  const d = deckOf(src.deck);
+  return { cards: cardsOf(d.id), name: d.name, area: folderOf(d.folder).area, deck: d };
+}
+const deckDe = (c, f) => f.deck || deckDeCarta(c);
+function btnVoz(txt, lang) { return lang && lang !== 'none' && txt ? `<button class="voz" data-voz="${esc(txt)}" data-lang="${lang}" title="Escuchar">🔊</button>` : ''; }
+function enlazarVoz(root) { root.querySelectorAll('[data-voz]').forEach(b => b.onclick = e => { e.stopPropagation(); hablar(b.dataset.voz, b.dataset.lang); }); }
+function fallo(c, ok) {
+  if (ok) { if (S.fails[c.id]) { S.fails[c.id]--; if (S.fails[c.id] <= 0) delete S.fails[c.id]; } }
+  else S.fails[c.id] = Math.min(3, (S.fails[c.id] || 0) + 2);
+}
+
+/* ---------- 🃏 Tarjetas ---------- */
+function flipMode(src, sub) {
+  const f = fuente(src);
+  let lista = sub || f.cards.slice();
+  if (!lista.length) return toast('No hay tarjetas');
+  let barajar = !!S.set.barajar; if (barajar && !sub) lista = shuffle(lista);
+  let i = 0, si = [], no = [];
+  abrirEstudio('🃏 ' + f.name, f.area);
+  function paso() {
+    if (i >= lista.length) return fin();
+    progreso(i, lista.length);
+    const c = lista[i], d = deckDe(c, f), k = caras(c, dirDe(d), d);
+    $('#eB').innerHTML = `<div class="tarjeta" id="tj"><div class="in">
+        <div class="cara"><span class="lado">Pregunta</span>${btnVoz(k.qTxt, k.qLang)}${k.q}</div>
+        <div class="cara tras"><span class="lado">Respuesta</span>${btnVoz(k.aTxt, k.aLang)}${k.a}</div></div></div>
+      <div class="ecount">Toca la tarjeta para girarla</div>
+      <div class="botones"><button class="btn" id="bNo" style="color:var(--ko)">✗ Aún no</button><button class="btn" id="bSi" style="color:var(--ok)">✓ La sé</button></div>
+      <div class="botones" style="margin-top:-4px"><button class="btn sm ghost" id="bAtras" ${i ? '' : 'disabled'}>‹ Anterior</button>
+        <button class="btn sm ghost" id="bBar">${barajar ? '🔀 Barajadas' : '➡︎ En orden'}</button>
+        <button class="btn sm ghost" id="bStar">${c.star ? '★ Favorita' : '☆ Favorita'}</button></div>`;
+    hydrate($('#eB')); enlazarVoz($('#eB'));
+    const tj = $('#tj');
+    let swiped = false;
+    tj.onclick = () => { if (swiped) { swiped = false; return; } tj.classList.toggle('flip'); if (tj.classList.contains('flip') && S.set.voz) hablar(k.aTxt, k.aLang); };
+    if (S.set.voz) hablar(k.qTxt, k.qLang);
+    let x0 = null;
+    tj.addEventListener('pointerdown', e => { x0 = e.clientX; });
+    tj.addEventListener('pointerup', e => { if (x0 !== null && Math.abs(e.clientX - x0) > 80) { swiped = true; marcar(e.clientX > x0); } x0 = null; });
+    $('#bSi').onclick = () => marcar(true); $('#bNo').onclick = () => marcar(false);
+    $('#bAtras').onclick = () => { i = Math.max(0, i - 1); si = si.filter(x => x !== lista[i]); no = no.filter(x => x !== lista[i]); paso(); };
+    $('#bBar').onclick = () => { barajar = !barajar; S.set.barajar = barajar; const resto = lista.slice(i); lista = lista.slice(0, i).concat(barajar ? shuffle(resto) : f.cards.filter(x => resto.includes(x))); paso(); };
+    $('#bStar').onclick = () => { c.star = !c.star; save(); $('#bStar').textContent = c.star ? '★ Favorita' : '☆ Favorita'; };
+    teclas = key => { if (key === ' ') { tj.click(); return 1; } if (key === 'ArrowRight') { marcar(true); return 1; } if (key === 'ArrowLeft') { marcar(false); return 1; } };
+  }
+  function marcar(ok) { (ok ? si : no).push(lista[i]); if (!ok) fallo(lista[i], false); i++; paso(); }
+  function fin() {
+    progreso(lista.length, lista.length); save();
+    $('#eB').innerHTML = `<div class="panel res"><div class="grande">${si.length} / ${lista.length}</div><p>Te sabes <b>${si.length}</b> y te quedan <b>${no.length}</b> por afianzar.</p>
+      <div class="botones">${no.length ? `<button class="btn acc" id="rNo">Repasar las ${no.length} que no sabías</button>` : ''}<button class="btn" id="rOtra">Empezar de nuevo</button><button class="btn" id="rSal">Salir</button></div></div>`;
+    const rn = $('#rNo'); if (rn) rn.onclick = () => flipMode(src, no.slice());
+    $('#rOtra').onclick = () => flipMode(src); $('#rSal').onclick = cerrarEstudio;
+    teclas = null;
+  }
+  paso();
+}
+
+/* ---------- 🧠 Aprender (repaso espaciado) ---------- */
+function aprender(src) {
+  const t = dnum();
+  let pool, nombre, area = 'otro';
+  if (src.deck) { const d = deckOf(src.deck); pool = cardsOf(d.id).map(c => (c._d = d.id, c)); nombre = d.name; area = folderOf(d.folder).area; }
+  else if (src.folder) { const fo = folderOf(src.folder); pool = S.decks.filter(d => d.folder === fo.id).flatMap(d => cardsOf(d.id).map(c => (c._d = d.id, c))); nombre = fo.name; area = fo.area; }
+  else { pool = S.decks.flatMap(d => cardsOf(d.id).map(c => (c._d = d.id, c))); nombre = 'Repaso de hoy'; area = 'otro'; }
+  const due = pool.filter(c => c.s && c.s.due <= t).sort((a, b) => a.s.due - b.s.due);
+  const libres = Math.max(0, S.set.newDay - ((S.log[ymd()] || {}).n || 0));
+  const nuevas = pool.filter(c => !c.s).slice(0, libres);
+  let cola = due.concat(nuevas);
+  if (!cola.length) {
+    const prox = pool.filter(c => c.s).map(c => c.s.due).sort((a, b) => a - b)[0];
+    const quedan = pool.filter(c => !c.s).length;
+    return dialog(`<h3>¡Todo al día! 🎉</h3><p>${quedan && !libres ? `Ya has aprendido tus ${S.set.newDay} tarjetas nuevas de hoy (puedes subir el número en ⚙︎ Ajustes).` : 'No hay tarjetas pendientes aquí.'}
+      ${prox ? `<br>Las próximas tocan ${prox - t === 1 ? 'mañana' : `dentro de ${prox - t} días`}.` : ''}</p>
+      <div class="pie">${quedan && !libres ? `<button class="btn" id="aMas">Aprender 10 nuevas más</button>` : ''}<button class="btn acc" data-close>Vale</button></div>`, b => {
+      const m = b.querySelector('#aMas'); if (m) m.onclick = () => { closeDlg(); S.set.newDay += 10; save(); aprender(src); toast('Hoy: +10 nuevas'); };
+    });
+  }
+  const total = cola.length; let hechas = 0;
+  abrirEstudio('🧠 ' + nombre, area);
+  // si hay de varias áreas, el tiempo va a la del mazo de cada tarjeta
+  function paso() {
+    if (!cola.length) return fin();
+    const c = cola[0], d = deckOf(c._d) || deckDeCarta(c);
+    if (!src.deck && !src.folder) try { MiAgendaTiempo.setArea(folderOf(d.folder).area); } catch (e) { }
+    const k = caras(c, dirDe(d), d);
+    progreso(hechas, total);
+    $('#eC').textContent = `${cola.length} pendientes`;
+    const etiqueta = !c.s ? '<span style="color:var(--blue)">Nueva</span>' : c.s.reps === 0 ? '<span style="color:#b0703a">Aprendiendo</span>' : '<span style="color:var(--soft)">Repaso</span>';
+    $('#eB').innerHTML = `<div class="ecount">${etiqueta}${src.deck ? '' : ' · ' + esc(d.name)}</div>
+      <div class="panel" id="pn">${btnVoz(k.qTxt, k.qLang)}${k.q}<div id="resp" hidden><hr><div class="resp">${btnVoz(k.aTxt, k.aLang).replace('class="voz"', 'class="voz" style="position:static;margin-bottom:6px"')}${k.a}</div></div></div>
+      <div id="mano" style="width:min(640px,100%)" ${S.set.mano ? '' : 'hidden'}></div>
+      <div class="botones" id="bMos"><button class="btn pri" id="bShow">Mostrar respuesta</button></div>
+      <div class="notas4" id="notas" hidden>${[0, 1, 2, 3].map(g => `<button class="g${g}" data-g="${g}">${['Otra vez', 'Difícil', 'Bien', 'Fácil'][g]}<small>${txtIv(programar(c, g, true))}</small></button>`).join('')}</div>
+      <div class="kbd">Teclado: espacio = mostrar · 1 2 3 4 = calificar</div>`;
+    hydrate($('#eB')); enlazarVoz($('#eB'));
+    if (S.set.mano) pizarra($('#mano'));
+    if (S.set.voz) hablar(k.qTxt, k.qLang);
+    const mostrar = () => { if (c.occ) { $('#pn').innerHTML = k.a; hydrate($('#pn')); } else $('#resp').hidden = false; $('#bMos').hidden = true; $('#notas').hidden = false; if (S.set.voz) hablar(k.aTxt, k.aLang); };
+    $('#bShow').onclick = mostrar;
+    $('#eB').querySelectorAll('[data-g]').forEach(b => b.onclick = () => calificar(+b.dataset.g));
+    teclas = key => { if (key === ' ' || key === 'Enter') { if ($('#notas').hidden) mostrar(); else calificar(2); return 1; } if (/^[1-4]$/.test(key) && !$('#notas').hidden) { calificar(+key - 1); return 1; } };
+  }
+  function calificar(g) {
+    const c = cola.shift(); const eraNueva = !c.s;
+    programar(c, g); logRev(eraNueva, g > 0); fallo(c, g > 0);
+    if (g === 0) cola.splice(Math.min(cola.length, 3 + Math.floor(Math.random() * 3)), 0, c);
+    else hechas++;
+    save(); paso();
+  }
+  function fin() {
+    progreso(total, total); $('#eC').textContent = '';
+    const r = racha();
+    $('#eB').innerHTML = `<div class="panel res"><div class="grande">お疲れ様！</div><p>Has repasado <b>${total}</b> tarjeta${total === 1 ? '' : 's'}.<br>🔥 Racha: <b>${r}</b> día${r === 1 ? '' : 's'}</p>
+      <div class="botones"><button class="btn acc" id="rSal">Terminar</button></div></div>`;
+    $('#rSal').onclick = cerrarEstudio; teclas = null;
+  }
+  paso();
+}
+
+/* ---------- 📝 Test ---------- */
+function testConfig(src) {
+  const f = fuente(src);
+  if (f.cards.length < 2) return toast('Hacen falta al menos 2 tarjetas');
+  const t = S.set.test || { n: 10, mc: true, vf: true, es: true };
+  dialog(`<h3>📝 Test · ${esc(f.name)}</h3>
+    <label class="campo">Número de preguntas<select id="tN">${[10, 20, 30, 0].map(n => `<option value="${n}" ${t.n === n ? 'selected' : ''}>${n ? n : 'Todas (' + f.cards.length + ')'}</option>`).join('')}</select></label>
+    <div class="campo">Tipos de pregunta</div>
+    <label class="chk"><input type="checkbox" id="tMc" ${t.mc ? 'checked' : ''}>Opción múltiple</label>
+    <label class="chk"><input type="checkbox" id="tVf" ${t.vf ? 'checked' : ''}>Verdadero o falso</label>
+    <label class="chk"><input type="checkbox" id="tEs" ${t.es ? 'checked' : ''}>Escribir la respuesta ${S.set.mano ? '(a mano con el lápiz, te corriges tú)' : '(con el teclado)'}</label>
+    <div class="pie"><button class="btn" data-close>Cancelar</button><button class="btn acc" id="tOk">Empezar</button></div>`, b => {
+    b.querySelector('#tOk').onclick = () => {
+      const o = { n: +b.querySelector('#tN').value, mc: b.querySelector('#tMc').checked, vf: b.querySelector('#tVf').checked, es: b.querySelector('#tEs').checked };
+      if (!o.mc && !o.vf && !o.es) return toast('Elige al menos un tipo');
+      S.set.test = o; save(); closeDlg(); testMode(src, o);
+    };
+  });
+}
+function testMode(src, o, sub) {
+  const f = fuente(src);
+  let lista = shuffle(sub || f.cards); if (o.n && !sub) lista = lista.slice(0, o.n);
+  const tipos = [o.mc && 'mc', o.vf && 'vf', o.es && 'es'].filter(Boolean);
+  let i = 0, bien = 0; const mal = [];
+  abrirEstudio('📝 Test · ' + f.name, f.area);
+  function otras(c, k, dir, n) {
+    const base = (f.deck ? f.cards : f.cards.filter(x => deckDe(x, f) === deckDe(c, f))).filter(x => x !== c);
+    const pool = base.length >= 3 ? base : f.cards.filter(x => x !== c);
+    const vistos = new Set([norm(k.resp)]), out = [];
+    for (const x of shuffle(pool)) { const kx = caras(x, dir, deckDe(x, f)); const nn = norm(kx.resp); if (!nn || vistos.has(nn)) continue; vistos.add(nn); out.push(kx); if (out.length >= n) break; }
+    return out;
+  }
+  const respHTML = (k, dir) => k.respJa ? `<span class="jp">${esc(k.resp)}</span>` : esc(k.resp);
+  function paso() {
+    if (i >= lista.length) return fin();
+    progreso(i, lista.length);
+    const c = lista[i], d = deckDe(c, f), dir = c.occ ? 'fb' : dirDe(d), k = caras(c, dir, d);
+    let tipo = tipos[Math.floor(Math.random() * tipos.length)];
+    const opciones = otras(c, k, dir, 3);
+    if ((tipo === 'mc' || tipo === 'vf') && !opciones.length) tipo = tipos.includes('es') ? 'es' : tipo;
+    let h = `<div class="panel">${btnVoz(k.qTxt, k.qLang)}${k.q}</div>`;
+    if (tipo === 'mc') {
+      const ops = shuffle([k, ...opciones]);
+      h += `<div class="opc">${ops.map((x, j) => `<button data-o="${j}">${respHTML(x, dir)}</button>`).join('')}</div>`;
+      $('#eB').innerHTML = h;
+      $('#eB').querySelectorAll('[data-o]').forEach(b => b.onclick = () => {
+        const ok = ops[+b.dataset.o] === k;
+        $('#eB').querySelectorAll('[data-o]').forEach(x => { x.disabled = true; if (ops[+x.dataset.o] === k) x.classList.add('ok'); });
+        if (!ok) b.classList.add('ko');
+        resultado(c, ok, k);
+      });
+      teclas = key => { const b = $('#eB').querySelector(`[data-o="${+key - 1}"]`); if (b && !b.disabled) { b.click(); return 1; } };
+    } else if (tipo === 'vf') {
+      const verdad = Math.random() < .5 || !opciones.length;
+      const mostrada = verdad ? k : opciones[0];
+      h += `<div class="panel" style="padding:16px"><div style="font-size:13px;color:var(--soft);margin-bottom:6px">¿Es esta la respuesta?</div><div class="${mostrada.respJa ? 'q-ja largo' : 'q-es'}">${esc(mostrada.resp)}</div></div>
+        <div class="botones"><button class="btn" data-vf="1" style="color:var(--ok)">✓ Verdadero</button><button class="btn" data-vf="0" style="color:var(--ko)">✗ Falso</button></div>`;
+      $('#eB').innerHTML = h;
+      $('#eB').querySelectorAll('[data-vf]').forEach(b => b.onclick = () => {
+        $('#eB').querySelectorAll('[data-vf]').forEach(x => x.disabled = true);
+        const ok = (b.dataset.vf === '1') === verdad;
+        b.style.background = ok ? 'var(--ok-soft)' : 'var(--ko-soft)';
+        resultado(c, ok, k, !verdad);
+      });
+      teclas = key => { if (key === 'v' || key === 'ArrowLeft') { $('[data-vf="1"]').click(); return 1; } if (key === 'f' || key === 'ArrowRight') { $('[data-vf="0"]').click(); return 1; } };
+    } else if (S.set.mano) {
+      h += `<div id="mano" style="width:min(640px,100%)"></div><div class="botones" id="bComp"><button class="btn pri" id="bVer">Comprobar</button></div>`;
+      $('#eB').innerHTML = h; pizarra($('#mano'));
+      $('#bVer').onclick = () => {
+        $('#bComp').outerHTML = `<div class="panel resp" style="padding:16px"><div style="font-size:13px;color:var(--soft)">Respuesta correcta</div><div class="${k.respJa ? 'q-ja' : 'q-es'}">${esc(k.resp)}</div></div>
+          <div class="botones" id="auto"><button class="btn" id="mMal" style="color:var(--ko)">✗ Me he equivocado</button><button class="btn" id="mBien" style="color:var(--ok)">✓ La tenía bien</button></div>`;
+        $('#mMal').onclick = () => { $('#auto').remove(); resultado(c, false, k, false, true); };
+        $('#mBien').onclick = () => { $('#auto').remove(); resultado(c, true, k, false, true); };
+      };
+      teclas = null;
+    } else {
+      h += `<form class="escribe" id="fEs" autocomplete="off"><input id="iEs" placeholder="${k.respJa ? 'Escribe en japonés (kana o kanji)…' : 'Escribe la respuesta…'}" autocapitalize="off" autocorrect="off" spellcheck="false" lang="${k.respJa ? 'ja' : 'es'}"><button class="btn pri">OK</button></form>
+        <button class="btn sm ghost" id="bNose">No lo sé</button>`;
+      $('#eB').innerHTML = h;
+      const inp = $('#iEs'); setTimeout(() => inp.focus(), 50);
+      $('#fEs').onsubmit = e => {
+        e.preventDefault(); if (inp.disabled) return;
+        const r = corregir(inp.value, k); inp.disabled = true; inp.classList.add(r ? 'ok' : 'ko');
+        $('#bNose').remove(); $('#fEs').querySelector('button').remove();
+        resultado(c, r > 0, k, false, false, r === 1, inp.value);
+      };
+      $('#bNose').onclick = () => { inp.value = ''; inp.disabled = true; inp.classList.add('ko'); $('#bNose').remove(); $('#fEs').querySelector('button').remove(); resultado(c, false, k); };
+      teclas = null;
+    }
+    hydrate($('#eB')); enlazarVoz($('#eB'));
+    if (S.set.voz) hablar(k.qTxt, k.qLang);
+  }
+  function resultado(c, ok, k, eraFalsa, manual, casi, escrito) {
+    if (ok) bien++; else mal.push(c);
+    fallo(c, ok); logRev(false, ok);
+    const div = document.createElement('div');
+    div.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:10px;width:100%';
+    div.innerHTML = `<div class="veredicto ${ok ? 'ok' : 'ko'}">${ok ? (casi ? '✓ ¡Bien! (casi exacto)' : '✓ ¡Correcto!') : '✗ No era esa'}</div>
+      ${!ok || casi || eraFalsa ? `<div class="panel resp" style="padding:14px"><div style="font-size:13px;color:var(--soft)">Respuesta correcta</div><div class="${k.respJa ? 'q-ja largo' : 'q-es'}">${esc(k.resp)}</div></div>` : ''}
+      <div class="botones">${!ok && escrito ? `<button class="btn sm ghost" id="bRazon">Tenía razón</button>` : ''}<button class="btn pri" id="bSig">Siguiente ›</button></div>`;
+    $('#eB').appendChild(div);
+    if (S.set.voz && k.aTxt) hablar(k.aTxt, k.aLang);
+    const sig = () => { i++; paso(); };
+    $('#bSig').onclick = sig;
+    const rz = $('#bRazon'); if (rz) rz.onclick = () => { bien++; mal.pop(); fallo(c, true); fallo(c, true); sig(); };
+    setTimeout(() => $('#bSig') && $('#bSig').focus(), 30);
+    teclas = key => { if (key === 'Enter' || key === ' ') { sig(); return 1; } };
+    save();
+  }
+  function fin() {
+    progreso(lista.length, lista.length); teclas = null;
+    const pct = Math.round(bien / lista.length * 100);
+    $('#eB').innerHTML = `<div class="panel res"><div class="grande">${pct}%</div><p><b>${bien}</b> de ${lista.length} correctas ${pct >= 90 ? '🌸' : pct >= 60 ? '👍' : '💪'}</p>
+      ${mal.length ? `<ul>${mal.slice(0, 12).map(c => { const k = caras(c, 'fb', deckDe(c, f)); return `<li>${c.occ ? esc(c.b) : `<span class="jp">${esc(c.f)}</span> → ${esc(c.b)}`}</li>`; }).join('')}${mal.length > 12 ? '<li>…</li>' : ''}</ul>` : ''}
+      <div class="botones">${mal.length ? `<button class="btn acc" id="rMal">Repetir las ${mal.length} falladas</button>` : ''}<button class="btn" id="rOtra">Otro test</button><button class="btn" id="rSal">Salir</button></div></div>`;
+    const rm = $('#rMal'); if (rm) rm.onclick = () => testMode(src, o, mal.slice());
+    $('#rOtra').onclick = () => testMode(src, o); $('#rSal').onclick = cerrarEstudio;
+  }
+  paso();
+}
+
+/* ---------- ⏱️ Emparejar ---------- */
+function matchMode(src) {
+  const f = fuente(src);
+  const elegibles = f.cards.filter(c => !c.occ && c.f && c.b && String(c.b).length < 60);
+  if (elegibles.length < 3) return toast('Hacen falta al menos 3 tarjetas de texto');
+  const key = f.deck ? f.deck.id : src.id;
+  abrirEstudio('⏱️ Emparejar · ' + f.name, f.area);
+  let t0, timer, extra = 0, sel = null, quedan;
+  function empezar() {
+    const set = shuffle(elegibles).slice(0, 6);
+    const usados = new Set(); const pares = [];
+    for (const c of set) { const n = norm(c.b); if (usados.has(n)) continue; usados.add(n); pares.push(c); }
+    quedan = pares.length; extra = 0; sel = null;
+    const tiles = shuffle(pares.flatMap(c => {
+      const d = deckDe(c, f), ja = deckLang(d) === 'ja' && isJa(c.f);
+      return [{ c, h: ja ? `<span class="jp">${jaHTML(c, S.set.furi)}</span>` : esc(c.f) }, { c, h: esc(c.b) }];
+    }));
+    $('#eB').innerHTML = `<div class="reloj" id="rel">0.0 s</div><div class="match">${tiles.map((x, j) => `<button data-t="${j}">${x.h}</button>`).join('')}</div>
+      <div class="ecount">${S.best[key] ? `Récord: ${S.best[key].toFixed(1)} s · ` : ''}Cada error suma 1 segundo</div>`;
+    $('#eP').style.width = '0'; $('#eC').textContent = '';
+    t0 = performance.now(); clearInterval(timer);
+    timer = setInterval(() => { const r = $('#rel'); if (!r) return clearInterval(timer); r.textContent = ((performance.now() - t0) / 1000 + extra).toFixed(1) + ' s'; }, 100);
+    $('#eB').querySelectorAll('[data-t]').forEach(b => b.onclick = () => {
+      const x = tiles[+b.dataset.t];
+      if (!sel) { sel = { b, x }; b.classList.add('sel'); return; }
+      if (sel.b === b) { b.classList.remove('sel'); sel = null; return; }
+      if (sel.x.c === x.c) {
+        sel.b.classList.add('done'); b.classList.add('done'); sel = null; quedan--;
+        $('#eP').style.width = ((pares.length - quedan) / pares.length * 100) + '%';
+        if (!quedan) fin();
+      } else {
+        extra += 1; const a = sel.b; a.classList.remove('sel'); a.classList.add('bad'); b.classList.add('bad');
+        setTimeout(() => { a.classList.remove('bad'); b.classList.remove('bad'); }, 350); sel = null;
+      }
+    });
+  }
+  function fin() {
+    clearInterval(timer);
+    const s = (performance.now() - t0) / 1000 + extra;
+    const record = !S.best[key] || s < S.best[key];
+    if (record) S.best[key] = s;
+    logRev(false, true); save();
+    setTimeout(() => {
+      $('#eB').innerHTML = `<div class="panel res"><div class="grande">${s.toFixed(1)} s</div><p>${record ? '🏆 ¡Nuevo récord!' : `Récord: ${S.best[key].toFixed(1)} s`}</p>
+        <div class="botones"><button class="btn acc" id="rOtra">Jugar otra vez</button><button class="btn" id="rSal">Salir</button></div></div>`;
+      $('#rOtra').onclick = empezar; $('#rSal').onclick = () => { clearInterval(timer); cerrarEstudio(); };
+    }, 300);
+  }
+  $('#eX').onclick = () => { clearInterval(timer); cerrarEstudio(); };
+  empezar();
+}
+
+/* =========================================================
+   Importar (Quizlet, archivo, app Kanji, mazos preparados)
+   ========================================================= */
+function partir(txt, sepT, sepF) {
+  const filas = sepF === '\n' ? txt.split(/\r?\n/) : txt.split(sepF);
+  const out = [];
+  for (let fila of filas) {
+    fila = fila.replace(/\r/g, '');
+    if (!fila.trim()) continue;
+    let i = sepT === 'auto' ? -1 : fila.indexOf(sepT);
+    let sep = sepT;
+    if (sepT === 'auto') { for (const s of ['\t', ' - ', ' – ', ';', ',', ':']) { i = fila.indexOf(s); if (i > 0) { sep = s; break; } } }
+    if (i < 0) continue;
+    out.push([fila.slice(0, i).trim(), fila.slice(i + sep.length).trim().replace(/\\n/g, '\n')]);
+  }
+  return out;
+}
+function aCarta(t, d, opt) {
+  let [f, b] = opt.inv ? [t[1], t[0]] : [t[0], t[1]];
+  const c = { id: uid(), f, b };
+  if (opt.lect) {
+    const m = f.match(/^(.+?)\s*[（(【\[]\s*([぀-ヿー・\s]+)\s*[）)】\]]\s*$/);
+    if (m) { c.f = m[1].trim(); c.r = m[2].trim(); }
+    else { const m2 = b.match(/^\s*[（(【\[]?\s*([぀-ヿー・]+)\s*[）)】\]]?\s*[\n,;·:-]+\s*(.+)$/s); if (m2 && hasKanji(f)) { c.r = m2[1].trim(); c.b = m2[2].trim(); } }
+  }
+  return c;
+}
+function importar(destino, tab) {
+  tab = tab || 'quizlet';
+  const tabs = [['quizlet', 'Quizlet o texto'], ['kanji', 'Desde mi app Kanji'], ['pre', 'Mazos preparados'], ['copia', 'Copia de seguridad']];
+  const cab = `<h3>⬇︎ Importar</h3><div class="tabs">${tabs.map(([k, n]) => `<button data-tab="${k}" class="${k === tab ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+  const enlazarTabs = b => b.querySelectorAll('[data-tab]').forEach(x => x.onclick = () => importar(destino, x.dataset.tab));
+  if (tab === 'quizlet') {
+    const d0 = destino && deckOf(destino);
+    dialog(cab + `<div class="ayuda"><b>Para traer un mazo de Quizlet:</b><ol>
+        <li>Abre el mazo en quizlet.com (en Safari, no hace falta la app).</li>
+        <li>Toca <b>⋯</b> → <b>Exportar</b> y luego <b>Copiar texto</b>.</li>
+        <li>Pégalo aquí abajo. Deja «Tabulación» y «Nueva línea», que son las opciones de Quizlet.</li></ol></div>
+      <label class="campo">Pega aquí tus tarjetas<textarea id="iT" style="min-height:140px;font-family:var(--kfont)" placeholder="日本語	japonés&#10;猫 (ねこ)	gato&#10;Digoxina	Inhibe la Na⁺/K⁺-ATPasa…"></textarea></label>
+      <div style="margin:-6px 0 12px"><button class="btn sm" id="iFile">📄 Abrir archivo .txt o .csv</button></div>
+      <div class="fila2"><label class="campo">Entre término y definición<select id="iS1"><option value="\t">Tabulación</option><option value="auto">Detectar</option><option value=",">Coma</option><option value=" - ">Guion ( - )</option><option value=";">Punto y coma</option></select></label>
+      <label class="campo">Entre tarjetas<select id="iS2"><option value="\n">Nueva línea</option><option value=";">Punto y coma</option></select></label></div>
+      <label class="chk"><input type="checkbox" id="iL" checked>Si el término lleva la lectura entre paréntesis — 猫 (ねこ) — usarla como furigana</label>
+      <label class="chk"><input type="checkbox" id="iInv">Dar la vuelta (la definición va delante)</label>
+      <div id="iPrev" style="margin:10px 0"></div>
+      <div class="campo">¿Dónde las pongo?</div>
+      <div class="seg" id="iDest" style="margin-bottom:10px"><button data-dd="nuevo" class="${d0 ? '' : 'on'}">En un mazo nuevo</button><button data-dd="exist" class="${d0 ? 'on' : ''}">En un mazo que ya tengo</button></div>
+      <div id="iNuevo" ${d0 ? 'hidden' : ''}><label class="campo">Nombre del mazo<input id="iN" placeholder="Ej.: Fármacos cardiológicos"></label>
+        <div class="fila2"><label class="campo">Carpeta<select id="iF">${opcionesCarpeta('cardio')}</select></label><label class="campo">Voz<select id="iV">${opcionesVoz('es')}</select></label></div></div>
+      <div id="iExist" ${d0 ? '' : 'hidden'}><label class="campo">Mazo<select id="iD">${S.decks.map(d => `<option value="${d.id}" ${d0 === d ? 'selected' : ''}>${esc(folderOf(d.folder).ic)} ${esc(d.name)}</option>`).join('')}</select></label></div>
+      <div class="pie"><button class="btn" data-close>Cancelar</button><button class="btn acc" id="iOk">Importar</button></div>`, b => {
+      enlazarTabs(b);
+      let modo = d0 ? 'exist' : 'nuevo';
+      const prev = () => {
+        const filas = partir(b.querySelector('#iT').value, b.querySelector('#iS1').value, b.querySelector('#iS2').value);
+        const opt = { lect: b.querySelector('#iL').checked, inv: b.querySelector('#iInv').checked };
+        const cs = filas.map(t => aCarta(t, null, opt));
+        b.querySelector('#iPrev').innerHTML = cs.length ? `<div style="font-size:13.5px;color:var(--ok);font-weight:600;margin-bottom:6px">✓ ${cs.length} tarjetas detectadas${cs.length > 5 ? ' (te enseño las 5 primeras)' : ''}</div>
+          <table class="prev">${cs.slice(0, 5).map(c => `<tr><td class="${isJa(c.f) ? 'jp' : ''}">${hasKanji(c.f) && c.r ? `<ruby>${esc(c.f)}<rt>${esc(c.r)}</rt></ruby>` : esc(c.f)}</td><td>${esc(c.b)}</td></tr>`).join('')}</table>`
+          : (b.querySelector('#iT').value.trim() ? `<div style="font-size:13.5px;color:var(--ko)">No encuentro tarjetas: prueba otro separador o «Detectar».</div>` : '');
+        if (cs.length && !b.querySelector('#iN').value) {
+          const ja = cs.filter(c => isJa(c.f)).length > cs.length / 2;
+          b.querySelector('#iF').value = ja ? 'japones' : (S.folders.some(f => f.id === 'cardio') ? 'cardio' : S.folders[0].id);
+          b.querySelector('#iV').value = ja ? 'ja' : 'es';
+        }
+        return cs;
+      };
+      ['#iT', '#iS1', '#iS2', '#iL', '#iInv'].forEach(s => b.querySelector(s).addEventListener(s === '#iT' ? 'input' : 'change', prev));
+      b.querySelectorAll('[data-dd]').forEach(x => x.onclick = () => { modo = x.dataset.dd; b.querySelectorAll('[data-dd]').forEach(y => y.classList.toggle('on', y === x)); b.querySelector('#iNuevo').hidden = modo !== 'nuevo'; b.querySelector('#iExist').hidden = modo !== 'exist'; });
+      b.querySelector('#iFile').onclick = () => {
+        const i = document.createElement('input'); i.type = 'file'; i.accept = '.txt,.csv,.tsv,text/plain,text/csv';
+        i.onchange = async () => {
+          const fl = i.files[0]; if (!fl) return; const t = await fl.text(); b.querySelector('#iT').value = t;
+          b.querySelector('#iS1').value = t.includes('\t') ? '\t' : 'auto';
+          if (!b.querySelector('#iN').value) b.querySelector('#iN').value = fl.name.replace(/\.[^.]+$/, '');
+          prev();
+        };
+        i.click();
+      };
+      b.querySelector('#iOk').onclick = () => {
+        const cs = prev(); if (!cs.length) return toast('No hay tarjetas que importar');
+        let d;
+        if (modo === 'exist') { d = deckOf(b.querySelector('#iD').value); if (!d) return toast('Elige un mazo'); }
+        else {
+          const name = b.querySelector('#iN').value.trim(); if (!name) return toast('Ponle nombre al mazo');
+          d = { id: 'd' + uid(), name, jp: '', folder: b.querySelector('#iF').value, lang: b.querySelector('#iV').value, dir: 'fb', t: Date.now() };
+          S.decks.push(d); S.cards[d.id] = [];
+        }
+        cardsOf(d.id).push(...cs); save(); closeDlg();
+        vista = { p: 'mazo', id: d.id }; render(); scrollTo(0, 0); toast(`✓ ${cs.length} tarjetas importadas en «${d.name}»`);
+      };
+    });
+  } else if (tab === 'kanji') {
+    let K = null; try { K = JSON.parse(localStorage.getItem('kanji-v1') || 'null'); } catch (e) { }
+    const mk = (() => { const d = new Date(); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`; })();
+    const listas = [];
+    if (K) {
+      const mes = (K.month || {})[mk] || [];
+      if (mes.length) listas.push({ name: 'Kanji del mes · ' + new Date().toLocaleDateString('es-ES', { month: 'long', year: 'numeric' }), ks: mes });
+      for (const m of K.mine || []) if (m.ks && m.ks.length) listas.push({ name: m.name, ks: m.ks });
+      const fall = Object.keys(K.fails || {}).filter(k => K.fails[k] > 0);
+      if (fall.length) listas.push({ name: 'Kanji que fallas en la app Kanji', ks: fall });
+    }
+    dialog(cab + (listas.length ? `<div class="ayuda">Crea un mazo con los kanji de tus listas de la app <b>Kanji</b> (significado, lecturas y ejemplos).</div>` + listas.map((l, j) => `<div class="fila" style="background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:8px"><div class="f jp">${esc(l.ks.slice(0, 12).join(''))}${l.ks.length > 12 ? '…' : ''}</div><div class="b"><b>${esc(l.name)}</b><br>${l.ks.length} kanji</div><button class="btn sm" data-k="${j}">Crear mazo</button></div>`).join('')
+      : `<div class="vacio-txt">No encuentro listas en tu app Kanji (kanji del mes o listas propias).<br>Cuando las tengas, aparecerán aquí.</div>`) + `<div class="pie"><button class="btn" data-close>Cerrar</button></div>`, b => {
+      enlazarTabs(b);
+      b.querySelectorAll('[data-k]').forEach(x => x.onclick = () => {
+        const l = listas[+x.dataset.k], KI = window.MEMORIZA_KANJI || {};
+        const cs = l.ks.map(k => { const v = KI[k]; if (!v) return { id: uid(), f: k, b: '(añade el significado)', kj: 1 }; return { id: uid(), f: k, r: [v[2], v[3]].filter(Boolean).join(' · '), b: v[1], n: (v[4] || []).filter(e => e.length >= 3).map(e => `${e[0]}（${e[1]}）${e[2]}`).join('\n'), kj: 1 }; });
+        const d = { id: 'd' + uid(), name: l.name, jp: '漢字', folder: 'japones', lang: 'ja', dir: 'fb', t: Date.now() };
+        if (!S.folders.some(f => f.id === 'japones')) d.folder = S.folders[0].id;
+        S.decks.push(d); S.cards[d.id] = cs; save(); closeDlg(); vista = { p: 'mazo', id: d.id }; render(); toast(`✓ Mazo con ${cs.length} kanji`);
+      });
+    });
+  } else if (tab === 'pre') {
+    const P = window.MEMORIZA_MAZOS || [];
+    dialog(cab + `<div class="ayuda">Mazos de japonés que te he preparado. Si borras alguno, puedes volver a añadirlo aquí (empieza sin progreso).</div>` +
+      P.map(p => { const ya = S.decks.some(d => d.id === p.id); return `<div class="fila" style="background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:6px"><div class="f" style="font-size:15px"><b>${esc(p.name)}</b> <span class="jp" style="color:var(--soft)">${esc(p.jp || '')}</span></div><div class="b" style="flex:.5">${p.cards.length} tarjetas</div>${ya ? '<span style="color:var(--ok);font-size:14px">✓ Lo tienes</span>' : `<button class="btn sm" data-p="${p.id}">Añadir</button>`}</div>`; }).join('') +
+      `<div class="pie"><button class="btn" data-close>Cerrar</button></div>`, b => {
+      enlazarTabs(b);
+      b.querySelectorAll('[data-p]').forEach(x => x.onclick = () => { installPresets([x.dataset.p]); save(); importar(destino, 'pre'); render(); toast('Mazo añadido ✓'); });
+    });
+  } else {
+    dialog(cab + `<div class="ayuda">Tus tarjetas ya se sincronizan solas entre el iPad, el iPhone y el Mac. Además, puedes guardar una copia en un archivo (sin las imágenes).</div>
+      <div class="pie" style="justify-content:flex-start"><button class="btn" id="bkD">⬇︎ Descargar copia</button><button class="btn" id="bkR">⬆︎ Restaurar una copia</button></div>
+      <div class="pie"><button class="btn" data-close>Cerrar</button></div>`, b => {
+      enlazarTabs(b);
+      b.querySelector('#bkD').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: 'memoriza', v: 1, fecha: new Date().toISOString(), datos: S })], { type: 'application/json' })); a.download = `memoriza-copia-${ymd()}.json`; a.click(); };
+      b.querySelector('#bkR').onclick = () => {
+        const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json';
+        i.onchange = async () => {
+          try { const j = JSON.parse(await i.files[0].text()); if (j.app !== 'memoriza' || !j.datos) throw 0;
+            confirmar('¿Restaurar esta copia? Sustituirá todas tus tarjetas actuales.', 'Restaurar', () => { S = j.datos; save(); render(); toast('Copia restaurada ✓'); });
+          } catch (e) { toast('Ese archivo no es una copia de Memoriza'); }
+        };
+        i.click();
+      };
+    });
+  }
+}
+
+/* =========================================================
+   Ajustes y estadísticas
+   ========================================================= */
+$('#bAjustes').onclick = () => {
+  const st = S.set;
+  dialog(`<h3>⚙︎ Ajustes</h3>
+    <label class="campo">Tarjetas nuevas al día (en Aprender)<select id="aN">${[5, 10, 15, 20, 30, 50].map(n => `<option ${st.newDay === n ? 'selected' : ''}>${n}</option>`).join('')}${[5, 10, 15, 20, 30, 50].includes(st.newDay) ? '' : `<option selected>${st.newDay}</option>`}</select></label>
+    <label class="chk"><input type="checkbox" id="aF" ${st.furi ? 'checked' : ''}>Mostrar furigana sobre los kanji</label>
+    <label class="chk"><input type="checkbox" id="aV" ${st.voz ? 'checked' : ''}>Leer en voz alta automáticamente</label>
+    <label class="chk"><input type="checkbox" id="aM" ${st.mano ? 'checked' : ''}>✍️ Responder a mano con el Apple Pencil (en Aprender y Test)</label>
+    <label class="chk"><input type="checkbox" id="aL" ${st.soloLapiz ? 'checked' : ''}>En la pizarra, escribir solo con el lápiz (el dedo no pinta)</label>
+    <div class="pie"><button class="btn" id="aProbar" style="margin-right:auto">🔊 Probar la voz</button><button class="btn" data-close>Cancelar</button><button class="btn acc" id="aOk">Guardar</button></div>`, b => {
+    b.querySelector('#aProbar').onclick = () => hablar('こんにちは、よろしくおねがいします', 'ja');
+    b.querySelector('#aOk').onclick = () => {
+      st.newDay = +b.querySelector('#aN').value; st.furi = b.querySelector('#aF').checked; st.voz = b.querySelector('#aV').checked;
+      st.mano = b.querySelector('#aM').checked; st.soloLapiz = b.querySelector('#aL').checked; save(); closeDlg(); render();
+    };
+  });
+};
+$('#bStats').onclick = () => {
+  const dias = []; const d = new Date(); d.setDate(d.getDate() - 20);
+  for (let i = 0; i < 21; i++) { dias.push([ymd(d), (S.log[ymd(d)] || {}).r || 0]); d.setDate(d.getDate() + 1); }
+  const max = Math.max(1, ...dias.map(x => x[1]));
+  const tot = Object.values(S.log).reduce((a, l) => a + (l.r || 0), 0);
+  const ok = Object.values(S.log).reduce((a, l) => a + (l.ok || 0), 0);
+  dialog(`<h3>📊 Estadísticas</h3>
+    <div class="stat"><div><b>🔥 ${racha()}</b><small>días de racha</small></div><div><b>${(S.log[ymd()] || {}).r || 0}</b><small>repasos hoy</small></div><div><b>${tot ? Math.round(ok / tot * 100) : 0}%</b><small>aciertos</small></div></div>
+    <div style="font-size:13.5px;color:var(--soft)">Repasos de las últimas 3 semanas</div>
+    <div class="dias">${dias.map(([k, n]) => `<div class="${n ? '' : 'cero'}" title="${k}: ${n}" style="height:${n / max * 100}%"></div>`).join('')}</div>
+    ${S.folders.map(f => { const cs = S.decks.filter(x => x.folder === f.id).flatMap(x => cardsOf(x.id)); const cn = contar(cs); return cs.length ? `<div style="margin:14px 0 4px;font-weight:600">${esc(f.ic)} ${esc(f.name)} <span style="color:var(--soft);font-weight:400;font-size:13px">${cs.length} tarjetas</span></div>${barra(cn)}<div class="leyenda">${NIV.map((n, i) => `<span style="--c:${NIVC[i]}">${n} ${cn.n[i]}</span>`).join('')}</div>` : ''; }).join('')}
+    <div class="pie"><button class="btn acc" data-close>Cerrar</button></div>`);
+};
+
+/* ---------- arranque ---------- */
+if (location.hash.startsWith('#mazo=')) { const id = decodeURIComponent(location.hash.slice(6)); if (deckOf(id)) vista = { p: 'mazo', id }; }
+render();
+if (location.search.includes('hoy')) setTimeout(() => aprender({}), 300);
+window.addEventListener('pageshow', e => { if (e.persisted) render(); });
+</script>
+</body>
+</html>

@@ -503,6 +503,10 @@ function kanjiInfo(){
   return{started:ks.length,dom:ks.filter(k=>srs[k]&&srs[k].iv>=21).length,streak:streakDays(S.days),today:(S.days||[]).includes(todayStr()),
     month:((S.month||{})[monthKey()]||[]).length};
 }
+function memorizaInfo(){
+  const S=readJSON('memoriza-v1');if(!S||!S.sum)return null;const m=S.sum,hoy=m.d===todayStr();
+  return{pend:hoy?(m.due||0)+(m.nw||0):null,streak:m.racha||0,today:!!((S.log||{})[todayStr()]||{}).r};
+}
 function docsCard(){
   const a=readJSON('misdocs_avisos');if(!Array.isArray(a)||!a.length)return '';
   const h=new Date();h.setHours(0,0,0,0);
@@ -758,7 +762,7 @@ const CALI=['Calentamiento: óvalos y bucles, 3 filas','Trazos básicos: vertica
 'Mayúsculas decorativas: A – I','Números 0 – 9 con tu mejor letra','Una frase de gratitud bonita','Una palabra N5 en japonés ×5 (ありがとう, おはよう…)','Cenefa de trazos curvos y ondas',
 'Escribe la fecha de hoy en japonés: '+'今日'];
 const dayIndex=(ds,n)=>{const d=fromYmd(ds);const s=Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5;return((Math.floor(s)%n)+n)%n;};
-const APPS=[['calendario.html','📅','Calendario'],['kanji.html','漢','Kanji'],['silabarios.html','あ','Silabarios'],['libreta-japones.html','練','Libreta japonés'],['caligrafia.html','✒️','Caligrafía'],
+const APPS=[['calendario.html','📅','Calendario'],['kanji.html','漢','Kanji'],['silabarios.html','あ','Silabarios'],['memoriza.html','暗','Memoriza'],['libreta-japones.html','練','Libreta japonés'],['caligrafia.html','✒️','Caligrafía'],
 ['lettering.html','🖌️','Lettering'],['libreta.html','📝','Mi Libreta'],['ocio.html','📚','Estantería'],['lector.html','📖','Mi Lector'],['../colorear/?v=13','🎨','Colorear'],['patrones.html','🧵','Patrones'],['pintar.html','🔢','Pintar por números'],['cuentas.html','💶','Cuentas'],['documentos.html','📂','Documentos'],['enlaces.html','🔗','Enlaces'],['viajes.html','✈️','Viajes'],['pasatiempos.html','🧩','Pasatiempos'],['musica.html','🎵','Música'],['index.html?biblioteca','🗂️','Biblioteca']];
 </script>
 <script>
@@ -870,6 +874,7 @@ VIEWS.hoy=()=>{
     <div class="row wrap small" style="gap:6px">
       <a class="pill" href="libreta-japones.html">練 Lección de hoy</a>
       ${ki?`<a class="pill${ki.today?' g':''}" href="kanji.html">漢 🔥${ki.streak} · ${ki.started} kanji</a>`:''}
+      ${(()=>{const mz=memorizaInfo();return mz?`<a class="pill${mz.today&&!mz.pend?' g':''}" href="memoriza.html" title="暗記 Memoriza: tarjetas de estudio">暗 ${mz.pend?mz.pend+' para hoy':'Al día ✓'}${mz.streak?' · 🔥'+mz.streak:''}</a>`:`<a class="pill" href="memoriza.html">暗 Memoriza</a>`;})()}
       ${ka?`<a class="pill${ka.today?' g':''}" href="silabarios.html">あ 🔥${ka.streak} · ${ka.h}/46 · ${ka.k}/46</a>`:''}
       ${(()=>{const li=lectorInfo();return li?`<a class="pill${li.today>=li.goal?' g':''}" href="lector.html" title="読書 Mi Lector">📖 ${li.streak?'🔥'+li.streak+' · ':''}${Math.round(li.today)}/${li.goal} min</a>`:'';})()}
       ${(()=>{const lt=letteringInfo();return lt?`<a class="pill${lt.today?' g':''}" href="lettering.html" title="Lettering: reto del día">🖌️ ${lt.retoDone?'Reto ✓':'Reto'+(lt.reto?': '+esc(lt.reto):' pendiente')} · 🔥${lt.retoStreak}</a>`:'';})()}
@@ -1106,6 +1111,7 @@ function lResumen(){
     <a class="it" href="libreta-japones.html" style="text-decoration:none"><span>練</span><div class="tx"><div class="t">Libreta de japonés</div><div class="m">Lección de hoy</div></div></a>
     ${ka?`<a class="it" href="silabarios.html" style="text-decoration:none"><span>あ</span><div class="tx"><div class="t">Silabarios ${ka.today?'✓':''}</div><div class="m">🔥 ${ka.streak} días · hiragana ${ka.h}/46 · katakana ${ka.k}/46</div></div></a>`:''}
     ${ki?`<a class="it" href="kanji.html" style="text-decoration:none"><span>漢</span><div class="tx"><div class="t">Kanji ${ki.today?'✓':''}</div><div class="m">🔥 ${ki.streak} días · ${ki.started} empezados · ${ki.dom} dominados</div></div></a>`:''}
+    ${(()=>{const mz=memorizaInfo();return `<a class="it" href="memoriza.html" style="text-decoration:none"><span>暗</span><div class="tx"><div class="t">Memoriza ${mz&&mz.today?'✓':''}</div><div class="m">${mz?(mz.pend?mz.pend+' tarjetas para hoy':'Todo repasado')+(mz.streak?' · 🔥 '+mz.streak+' días':''):'Tarjetas de estudio con repaso espaciado'}</div></div></a>`;})()}
     ${!ka&&!ki?'<p class="empty">Cuando uses Kanji y Silabarios, verás aquí tu progreso.</p>':''}</div></section>
   <section class="card c6"><h3>Para repasar hoy</h3>${due.length?`<div class="list">${due.slice(0,5).map(logRow).join('')}</div>`:'<p class="empty">No tienes repasos pendientes hoy.</p>'}
     <button class="btn small" style="margin-top:8px" data-a="learnTab" data-t="aprendido">${ico('plus')}Apuntar lo aprendido hoy</button></section></div>`;
@@ -1118,7 +1124,7 @@ function lJapones(){
     <div class="stat"><b>${ka.h}/46</b><span>あ Hiragana aprendidos</span></div><div class="stat"><b>${ka.k}/46</b><span>ア Katakana aprendidos</span></div>
     <div class="stat"><b>${ki.started}</b><span>漢 Kanji empezados</span></div><div class="stat"><b>${ki.dom}</b><span>Kanji dominados</span></div>
     <div class="stat"><b>${known}/${PARTS.length}</b><span>Partículas que dominas</span></div><div class="stat"><b>🔥 ${Math.max(ka.streak,ki.streak)}</b><span>Mejor racha actual</span></div></div>
-    <div class="row wrap" style="margin-top:14px;gap:8px"><a class="btn small" href="silabarios.html">あ Silabarios</a><a class="btn small" href="kanji.html">漢 Kanji</a><a class="btn small" href="libreta-japones.html">練 Libreta de japonés</a></div></section>
+    <div class="row wrap" style="margin-top:14px;gap:8px"><a class="btn small" href="silabarios.html">あ Silabarios</a><a class="btn small" href="kanji.html">漢 Kanji</a><a class="btn small" href="memoriza.html">暗 Memoriza</a><a class="btn small" href="libreta-japones.html">練 Libreta de japonés</a></div></section>
   ${timerCard('japones')}
   <section class="card c7"><h3>Partículas <span class="jp">助詞</span><span class="more">${known} dominadas</span></h3>
     <div class="parts">${PARTS.map(p=>`<button class="part${P[p.p]?' on':''}" data-a="part" data-p="${p.p}" style="${ui.part===p.p?'outline:2px solid var(--ink)':''}">${p.p}</button>`).join('')}</div>
@@ -1365,7 +1371,7 @@ VIEWS.stats=()=>{
     <div class="stat"><b>${mDone}/${metas.length}</b><span>metas mensuales</span></div>
     <div class="stat"><b>${days.filter(d=>D.journal[d]&&(D.journal[d].text||D.journal[d].mood||D.journal[d].ink)).length}</b><span>días con diario</span></div></div></section>
   <section class="card c12"><h3>Tiempo dedicado al aprendizaje <span class="jp">学習時間</span></h3>${stackChart(days)}</section>
-  ${(()=>{const N={kanji:['漢','Kanji'],silabarios:['あ','Silabarios'],'libreta-japones':['練','Libreta de japonés'],caligrafia:['✒️','Caligrafía'],cuaderno:['📓','Cuaderno de tinta'],lettering:['🖌️','Lettering'],mandalas:['🌀','Mandalas'],cardiologia:['🫀','Cardiología'],anatomia:['🦴','Anatomía'],patologias:['🩺','Patologías']};
+  ${(()=>{const N={kanji:['漢','Kanji'],silabarios:['あ','Silabarios'],memoriza:['暗','Memoriza'],'libreta-japones':['練','Libreta de japonés'],caligrafia:['✒️','Caligrafía'],cuaderno:['📓','Cuaderno de tinta'],lettering:['🖌️','Lettering'],mandalas:['🌀','Mandalas'],cardiologia:['🫀','Cardiología'],anatomia:['🦴','Anatomía'],patologias:['🩺','Patologías']};
     const tot={};const td=tiempoDays();for(const ds of days){const v=td[ds];if(v)for(const[n,x]of Object.entries(v.apps||{}))tot[n]=(tot[n]||0)+x/60;}
     let lec=0;for(const ds of days)lec+=lectorMin(ds);if(lec)tot.__lector=lec;
     const L=Object.entries(tot).filter(([,m])=>m>=1).sort((a,b)=>b[1]-a[1]);if(!L.length)return'';const mx=L[0][1];

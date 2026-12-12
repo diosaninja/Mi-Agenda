@@ -19,7 +19,7 @@
 
   const me = document.currentScript || document.querySelector('script[src*="tiempo.js"]');
   const AREAS = ['japones', 'caligrafia', 'lectura', 'medicina', 'otro'];
-  const area = me && AREAS.includes(me.dataset.area) ? me.dataset.area : 'otro';
+  let area = me && AREAS.includes(me.dataset.area) ? me.dataset.area : 'otro';
   const app = (me && me.dataset.app) || (location.pathname.split('/').pop() || 'index').replace(/\.html?$/, '') || 'index';
 
   const TICK = 15;               // segundos
@@ -96,7 +96,9 @@
 
   /* Para consultar desde la consola o desde otra app */
   window.MiAgendaTiempo = {
-    area, app,
+    get area() { return area; }, app,
+    /* Para apps con varias áreas (p. ej. Memoriza: japonés o medicina según el mazo) */
+    setArea(a) { if (AREAS.includes(a) && a !== area) { flush(); area = a; } },
     hoy() {
       flush();
       const d = dayKey(), out = {};
