@@ -432,9 +432,12 @@ function buildRegions(d){const{w,h,cmap}=d,N=w*h;let labels,n,regColor,ax,ay,rad
   return{labels,n,regColor,ax,ay,rad,start,list,byColor}}
 
 /* ---------- almacenamiento ---------- */
-const getIdx=()=>LS.get('pxn_idx',[]),setIdx=a=>LS.set('pxn_idx',a);
+// La lista se saca de cada lámina guardada (una clave por lámina): así cada aparato añade las suyas sin pisar las del otro al sincronizar
+function getIdx(){const a=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k||!k.startsWith('pxn_p_'))continue;const m=LS.get(k,null);
+    if(m&&m.id)a.push({id:m.id,name:m.name,mode:m.mode,src:m.src||null,done:!!m.done,updated:m.updated||0,pct:m.pct||0})}}catch(e){}return a.sort((x,y)=>y.updated-x.updated)}
+const setIdx=()=>{};try{if(localStorage.getItem('pxn_idx')!==null)localStorage.removeItem('pxn_idx')}catch(e){}
 function persist(p){const o=Object.assign({},p,{cmap:rle(p.cmap)});if(!LS.set('pxn_p_'+p.id,o))return;
-  const a=getIdx().filter(e=>e.id!==p.id);a.unshift({id:p.id,name:p.name,mode:p.mode,src:p.src||null,done:!!p.done,updated:p.updated,pct:p.pct||0});setIdx(a)}
+}
 function loadP(id){const o=LS.get('pxn_p_'+id,null);if(!o)return null;if(o.mode==='print')return o;o.cmap=unrle(o.cmap,o.w*o.h);return o}
 function newProject(d,name,src){const now=Date.now();
   const p={id:now.toString(36)+Math.random().toString(36).slice(2,6),name,src:src||null,mode:d.mode,w:d.w,h:d.h,palette:d.palette,names:d.names||null,cmap:d.cmap,order:[],sl:[],time:0,created:now,updated:now,done:false,pct:0};
@@ -461,7 +464,7 @@ function card(name,sub,badge,onOpen,onDel){const el=document.createElement('div'
   el.onclick=e=>{if(e.target.closest('.del'))return;onOpen()};el.onkeydown=e=>{if(e.key==='Enter')onOpen()};
   if(onDel){const d=el.querySelector('.del');d.onclick=()=>{if(d.classList.contains('sure'))onDel();else{d.classList.add('sure');d.textContent='Borrar';setTimeout(()=>{d.classList.remove('sure');d.textContent='✕'},3000)}}}
   $('#grid').appendChild(el);return el.querySelector('canvas')}
-function delProject(id){LS.del('pxn_p_'+id);try{IDB.del(id)}catch(e){}setIdx(getIdx().filter(e=>e.id!==id));renderLib();toast('Lámina borrada')}
+function delProject(id){LS.del('pxn_p_'+id);try{IDB.del(id)}catch(e){}renderLib();toast('Lámina borrada')}
 function renderLib(){const g=$('#grid');g.innerHTML='';const idx=getIdx(),jobs=[];
   if(tab==='laminas'){const n=document.createElement('button');n.className='card newcard';
     n.innerHTML='<div class="big"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div><b>Desde mi foto</b><span>Conviértela en zonas o en píxeles</span>';
@@ -670,13 +673,23 @@ function show(id){$$('.screen').forEach(s=>s.classList.toggle('on',s.id===id))}
    Las zonas salen de las líneas; la paleta, de la leyenda.
    Se guarda en IndexedDB «pintar-laminas» (sync.js la sincroniza).
    ========================================================= */
-const IDB={p:null,open(){return this.p||(this.p=new Promise((res,rej)=>{const r=indexedDB.open('pintar-laminas',1);r.onupgradeneeded=()=>r.result.createObjectStore('p',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))},
-  async get(id){const db=await this.open();return new Promise((res,rej)=>{const q=db.transaction('p').objectStore('p').get(id);q.onsuccess=()=>res(q.result||null);q.onerror=()=>rej(q.error)})},
-  async put(o){const db=await this.open();return new Promise((res,rej)=>{const t=db.transaction('p','readwrite');t.objectStore('p').put(o);t.oncomplete=()=>res();t.onerror=()=>rej(t.error)})},
-  async del(id){const db=await this.open();return new Promise(res=>{const t=db.transaction('p','readwrite');t.objectStore('p').delete(id);t.oncomplete=()=>res();t.onerror=()=>res()})}};
+// Cada lámina impresa en su propia base de datos («pintar-l-<id>»): se sincroniza por separado en cada aparato
+let migP=null;
+function migrateOld(){return migP||(migP=(async()=>{try{if(!indexedDB.databases)return;const names=(await indexedDB.databases()).map(d=>d.name);if(!names.includes('pintar-laminas'))return;
+    const db=await new Promise((res,rej)=>{const r=indexedDB.open('pintar-laminas');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+    let recs=[];if(db.objectStoreNames.contains('p'))recs=await new Promise((res,rej)=>{const q=db.transaction('p').objectStore('p').getAll();q.onsuccess=()=>res(q.result||[]);q.onerror=()=>rej(q.error)});db.close();
+    for(const o of recs){if(!o||!o.id)continue;const has=await IDB.raw(o.id,'get',o.id);if(!has)await IDB.raw(o.id,'put',o)}
+    await new Promise(res=>{const r=indexedDB.deleteDatabase('pintar-laminas');r.onsuccess=r.onerror=r.onblocked=()=>res()})}catch(e){}})())}
+const IDB={dbs:{},open(id){return this.dbs[id]||(this.dbs[id]=new Promise((res,rej)=>{const r=indexedDB.open('pintar-l-'+id,1);r.onupgradeneeded=()=>r.result.createObjectStore('p',{keyPath:'id'});
+    r.onsuccess=()=>{const db=r.result;db.onversionchange=()=>{db.close();delete IDB.dbs[id]};res(db)};r.onerror=()=>{delete IDB.dbs[id];rej(r.error)}}))},
+  async raw(id,op,arg){const db=await this.open(id);return new Promise((res,rej)=>{const t=db.transaction('p',op==='get'?'readonly':'readwrite'),st=t.objectStore('p');
+    if(op==='get'){const q=st.get(arg);q.onsuccess=()=>res(q.result||null);q.onerror=()=>rej(q.error)}else{st.put(arg);t.oncomplete=()=>res();t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error||new Error('abort'))}})},
+  async get(id){await migrateOld();return this.raw(id,'get',id)},
+  async put(o){await migrateOld();for(let k=0;k<4;k++){try{return await this.raw(o.id,'put',o)}catch(e){if(k===3)throw e;await new Promise(r=>setTimeout(r,1500))}}},
+  async del(id){const p=this.dbs[id];delete this.dbs[id];if(p){try{(await p).close()}catch(e){}}await new Promise(res=>{const r=indexedDB.deleteDatabase('pintar-l-'+id);r.onsuccess=r.onerror=r.onblocked=()=>res()})}};
 const toBlob=cv=>new Promise(r=>cv.toBlob(r,'image/png'));
 async function blobCanvas(b,w,h){const c=document.createElement('canvas');c.width=w;c.height=h;if(b){const bm=await createImageBitmap(b);c.getContext('2d').drawImage(bm,0,0,w,h)}return c}
-function saveMeta(m){LS.set('pxn_p_'+m.id,m);const a=getIdx().filter(e=>e.id!==m.id);a.unshift({id:m.id,name:m.name,mode:'print',src:null,done:!!m.done,updated:m.updated,pct:0});setIdx(a)}
+function saveMeta(m){LS.set('pxn_p_'+m.id,m)}
 async function printComposite(m){const rec=await IDB.get(m.id);if(!rec)return null;const c=await blobCanvas(rec.color,m.w,m.h),x=c.getContext('2d');
   const bg=document.createElement('canvas');bg.width=m.w;bg.height=m.h;const b=bg.getContext('2d');b.fillStyle='#fff';b.fillRect(0,0,m.w,m.h);b.drawImage(c,0,0);b.drawImage(await blobCanvas(rec.line,m.w,m.h),0,0);return bg}
 async function printThumb(cv,e){const m=LS.get('pxn_p_'+e.id,null);if(!m)return;const c=await printComposite(m);if(!c)return;
@@ -848,7 +861,7 @@ function drawLeg(){gctx.clearRect(0,0,M.w,M.h);(M.boxes||[]).forEach((b,i)=>{if(
   if(i===qsel){const lw=Math.max(3,Math.min(bw,bh)*.09);gctx.strokeStyle='#0a84ff';gctx.lineWidth=lw;gctx.beginPath();gctx.roundRect?gctx.roundRect(x0-lw,y0-lw,bw+2*lw,bh+2*lw,rr+lw):gctx.rect(x0-lw,y0-lw,bw+2*lw,bh+2*lw);gctx.stroke()}})}
 function hitLeg(p){const B=M.boxes||[];for(let i=0;i<B.length;i++){const b=B[i];if(b&&M.palette[i]&&p.x>=b[0]-4&&p.x<=b[2]+4&&p.y>=b[1]-4&&p.y<=b[3]+4)return i}return-1}
 function pProg(){if(!PN){$('#ppSub').textContent='Lámina impresa · pintura libre';$('#ppProg').style.width='0';return}
-  let t=0,c=0;for(let v=1;v<ptot.length;v++){t+=ptot[v];c+=pcnt[v]}const pct=t?Math.floor(c/t*100):0;$('#ppSub').textContent=`${pct}% · ${c} de ${t} zonas`;$('#ppProg').style.width=pct+'%';return t&&c===t}
+  let t=0,c=0;for(let v=1;v<ptot.length;v++){t+=ptot[v];c+=pcnt[v]}const pct=t?Math.floor(c/t*100):0;M.pct=pct;$('#ppSub').textContent=`${pct}% · ${c} de ${t} zonas`;$('#ppProg').style.width=pct+'%';return t&&c===t}
 function revertGroup(g){g.slice().reverse().forEach(e=>{cctx.putImageData(e.im,e.x,e.y);if(e.r!=null&&PN&&!e.wd&&regDone[e.r]){regDone[e.r]=0;pcnt[PN[e.r]]--;pChip(PN[e.r]-1)}});if(g.some(e=>e.r!=null))drawHl();pProg()}
 function setTool(t){tool=t;$$('#ppTool button').forEach(b=>b.classList.toggle('on',b.dataset.v===t));$('#ppSz').style.visibility=t==='fill'?'hidden':'';$('#ppClip').style.visibility=t==='fill'?'hidden':''}
 $$('#ppTool button').forEach(b=>b.onclick=()=>setTool(b.dataset.v));
