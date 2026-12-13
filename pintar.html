@@ -216,9 +216,9 @@ input[type=text]{width:100%;font-size:16px;padding:11px 12px;border-radius:10px;
       <div class="info" id="iInfo"></div>
     </div>
     <div class="opts">
-      <label class="pick"><input type="file" id="iFile" accept="image/*" hidden>
+      <label class="pick"><input type="file" id="iFile" accept="image/*,application/pdf,.pdf" hidden>
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
-        <span id="iPickTxt">Elegir lámina</span></label>
+        <span id="iPickTxt">Elegir lámina (imagen o PDF)</span></label>
       <div class="grp"><div class="lbl">Tipo de imagen</div><div class="seg" id="iSrc"><button data-v="0" class="on">Descarga o captura</button><button data-v="1">Foto de papel</button></div>
         <div class="hint">«Foto de papel» quita las sombras y el tono del papel.</div></div>
       <div class="grp"><label for="iThr">Líneas <span id="iThrV"></span></label><input type="range" id="iThr" min="80" max="240" value="215">
@@ -752,34 +752,50 @@ async function readNumbers(D,thr,gap,K,onp){const{w,h,lv}=D,N=w*h,{ti,dk,L}=prin
   for(let i=0;i<N;i++){if(!ti[i])continue;const r=G.labels[i],x=i%w,y=(i/w)|0;if(x<gx0[r])gx0[r]=x;if(x>gx1[r])gx1[r]=x;if(y<gy0[r])gy0[r]=y;if(y>gy1[r])gy1[r]=y}
   const cand=[];for(let r=0;r<gn;r++){if(gx1[r]<0)continue;const bh=gy1[r]-gy0[r]+1,bw=gx1[r]-gx0[r]+1;
     if(bh>=h*.006&&bh<=h*.04&&bw<=bh*1.5&&!(D.legTop&&gy0[r]>=D.legTop-2))cand.push({x0:gx0[r],y0:gy0[r],x1:gx1[r],y1:gy1[r],ids:[r]})}
-  cand.sort((p,q)=>p.x0-q.x0);const grp=[];
-  for(const c of cand){const g=grp.find(G=>{const ov=Math.min(G.y1,c.y1)-Math.max(G.y0,c.y0),hh=Math.max(G.y1-G.y0,c.y1-c.y0)+1;return ov>.5*Math.min(G.y1-G.y0,c.y1-c.y0)&&c.x0-G.x1>=-1&&c.x0-G.x1<.6*hh});
-    if(g){g.x0=Math.min(g.x0,c.x0);g.y0=Math.min(g.y0,c.y0);g.x1=Math.max(g.x1,c.x1);g.y1=Math.max(g.y1,c.y1);g.ids.push(c.ids[0])}else grp.push({...c,ids:[c.ids[0]]})}
+  // 1) leer cada cifra por separado (una por fila), 2) juntar las cifras vecinas en números (10, 11…)
   const gl=G.labels,RH=60,GH=34,BATCH=120;
   const T=await loadTess();const wk=await T.createWorker('eng',1,{workerPath:TCDN+'tesseract.js@'+TV+'/dist/worker.min.js',corePath:TCDN+'tesseract.js-core@'+TV,langPath:TCDN+'@tesseract.js-data/eng@1.0.0/4.0.0_best_int'});
   const votes=new Map();let found=0;
   try{await wk.setParameters({tessedit_char_whitelist:'0123456789',tessedit_pageseg_mode:'6'});
-    for(let b0=0;b0<grp.length;b0+=BATCH){const part=grp.slice(b0,b0+BATCH),cv=document.createElement('canvas');cv.width=260;cv.height=RH*part.length;const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);
-      part.forEach((g,k)=>{const bw=g.x1-g.x0+1,bh=g.y1-g.y0+1,t=document.createElement('canvas');t.width=bw;t.height=bh;const tx=t.getContext('2d'),im=tx.createImageData(bw,bh),ids=new Set(g.ids);
-        for(let y=0;y<bh;y++)for(let x=0;x<bw;x++){const i=(g.y0+y)*w+g.x0+x,o=(y*bw+x)*4,v=ti[i]&&ids.has(gl[i])?lv[i]:255;im.data[o]=im.data[o+1]=im.data[o+2]=v;im.data[o+3]=255}
-        tx.putImageData(im,0,0);const sc=GH/bh;cx.imageSmoothingQuality='high';cx.drawImage(t,30,k*RH+13,Math.min(200,Math.max(1,bw*sc)),GH)});
-      const data=(await wk.recognize(cv)).data,rows=new Map();
-      for(const wd of data.words||[]){const row=Math.floor((wd.bbox.y0+wd.bbox.y1)/2/RH);if(!rows.has(row))rows.set(row,[]);rows.get(row).push(wd)}
-      for(const[row,ws]of rows){const g=part[row];if(!g)continue;ws.sort((p,q)=>p.bbox.x0-q.bbox.x0);const tx=ws.map(x=>(x.text||'').replace(/\D/g,'')).join(''),conf=Math.min(...ws.map(x=>x.confidence));
-        if(!tx||tx.length>2||conf<70)continue;const v=+tx;if(v<1||v>K)continue;
-        const x0=g.x0-gi-3,y0=g.y0-gi-3,x1=g.x1+gi+3,y1=g.y1+gi+3,cnt=new Map();
-        const look=(x,y)=>{if(x<0||y<0||x>=w||y>=h)return;const i=y*w+x;if(dk[i])return;cnt.set(lab[i],(cnt.get(lab[i])||0)+1)};
-        for(let x=x0;x<=x1;x+=2){look(x,y0);look(x,y1)}for(let y=y0;y<=y1;y+=2){look(x0,y);look(x1,y)}
-        let br=-1,bc=0;for(const[r,c]of cnt)if(c>bc){bc=c;br=r}if(br<0||border[br])continue;
-        if(!votes.has(br))votes.set(br,new Map());const vm=votes.get(br);vm.set(v,(vm.get(v)||0)+1);found++}
-      if(onp)onp(Math.min(1,(b0+BATCH)/grp.length))}}
+    for(let b0=0;b0<cand.length;b0+=BATCH){const part=cand.slice(b0,b0+BATCH),cv=document.createElement('canvas');cv.width=200;cv.height=RH*part.length;const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);
+      part.forEach((g,k)=>{const bw=g.x1-g.x0+1,bh=g.y1-g.y0+1,t=document.createElement('canvas');t.width=bw;t.height=bh;const tx=t.getContext('2d'),im=tx.createImageData(bw,bh),id=g.ids[0];
+        for(let y=0;y<bh;y++)for(let x=0;x<bw;x++){const i=(g.y0+y)*w+g.x0+x,o=(y*bw+x)*4,v=ti[i]&&gl[i]===id?lv[i]:255;im.data[o]=im.data[o+1]=im.data[o+2]=v;im.data[o+3]=255}
+        tx.putImageData(im,0,0);const sc=GH/bh;cx.imageSmoothingQuality='high';cx.drawImage(t,40,k*RH+13,Math.min(120,Math.max(2,bw*sc)),GH)});
+      const data=(await wk.recognize(cv)).data;
+      for(const wd of data.words||[]){const row=Math.floor((wd.bbox.y0+wd.bbox.y1)/2/RH),g=part[row];if(!g)continue;const tx=(wd.text||'').replace(/\D/g,'');
+        if(tx.length===1&&(g.d==null||wd.confidence>g.conf)){g.d=tx;g.conf=wd.confidence}}
+      if(onp)onp(Math.min(1,(b0+BATCH)/cand.length))}}
   finally{wk.terminate()}
+  // altura típica de las cifras de esta lámina: descarta rayitas y adornos de otro tamaño
+  const hs=cand.filter(c=>c.d&&c.d!=='1'&&c.conf>=80).map(c=>c.y1-c.y0+1).sort((p,q)=>p-q),HN=hs.length?hs[hs.length>>1]:0;
+  const dig=cand.filter(c=>c.d!=null&&c.conf>=60&&(!HN||Math.abs(c.y1-c.y0+1-HN)<=HN*.28)).sort((p,q)=>p.x0-q.x0),used=new Set(),nums=[];
+  for(const c of dig){if(used.has(c))continue;used.add(c);const g={x0:c.x0,y0:c.y0,x1:c.x1,y1:c.y1,t:c.d};
+    for(const e of dig){if(used.has(e)||g.t.length>=2)continue;const hh=Math.max(g.y1-g.y0,e.y1-e.y0)+1,ov=Math.min(g.y1,e.y1)-Math.max(g.y0,e.y0);
+      if(ov>.6*Math.min(g.y1-g.y0,e.y1-e.y0)&&e.x0-g.x1>=-2&&e.x0-g.x1<.55*hh){used.add(e);g.t+=e.d;g.x1=Math.max(g.x1,e.x1);g.y0=Math.min(g.y0,e.y0);g.y1=Math.max(g.y1,e.y1)}}
+    nums.push(g)}
+  for(const g of nums){const v=+g.t;if(!(v>=1&&v<=K)||g.t[0]==='0')continue;
+    const x0=g.x0-gi-3,y0=g.y0-gi-3,x1=g.x1+gi+3,y1=g.y1+gi+3,cnt=new Map();
+    const look=(x,y)=>{if(x<0||y<0||x>=w||y>=h)return;const i=y*w+x;if(dk[i])return;cnt.set(lab[i],(cnt.get(lab[i])||0)+1)};
+    for(let x=x0;x<=x1;x+=2){look(x,y0);look(x,y1)}for(let y=y0;y<=y1;y+=2){look(x0,y);look(x1,y)}
+    let br=-1,bc=0;for(const[r,c]of cnt)if(c>bc){bc=c;br=r}if(br<0||border[br])continue;
+    if(!votes.has(br))votes.set(br,new Map());const vm=votes.get(br);vm.set(v,(vm.get(v)||0)+1);found++}
+
   const num=new Int8Array(n);for(const[r,vm]of votes){const a=[...vm].sort((p,q)=>q[1]-p[1]);if(a.length>1&&a[0][1]===a[1][1])continue;num[r]=a[0][0]}
   return{n,num,found}}
 
+/* ---------- PDF: se abre la primera página con pdf.js (solo al subir la lámina) ---------- */
+const PJ='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';let pdfP=null;
+function loadPdf(){return pdfP||(pdfP=new Promise((res,rej)=>{if(window.pdfjsLib)return res(window.pdfjsLib);const sc=document.createElement('script');sc.src=PJ+'pdf.min.js';
+  sc.onload=()=>{window.pdfjsLib.GlobalWorkerOptions.workerSrc=PJ+'pdf.worker.min.js';res(window.pdfjsLib)};sc.onerror=()=>{pdfP=null;rej(new Error('sin conexión'))};document.head.appendChild(sc)}))}
+async function pdfToUrl(f){$('#iInfo').textContent='Abriendo el PDF…';let lib;try{lib=await loadPdf()}catch(e){const er=new Error('Para abrir un PDF hace falta conexión a internet.');er.pdf=1;throw er}
+  const doc=await lib.getDocument({data:await f.arrayBuffer()}).promise,pg=await doc.getPage(1),v0=pg.getViewport({scale:1}),sc=2200/Math.max(v0.width,v0.height),vp=pg.getViewport({scale:sc});
+  const cv=document.createElement('canvas');cv.width=Math.round(vp.width);cv.height=Math.round(vp.height);const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);
+  await pg.render({canvasContext:x,viewport:vp}).promise;if(doc.numPages>1)toast('El PDF tiene '+doc.numPages+' páginas: abro la primera');
+  return URL.createObjectURL(await new Promise(r=>cv.toBlob(r,'image/png')))}
+
 /* ---------- pantalla de importar ---------- */
 let iBoxes=[],iImg=null,iPaper=0,iData=null,iLeg=[],iNames=[],iTimer=null,iEdit=-1;
-function openImport(){show('imp');iImg=null;iData=null;iLeg=[];iNames=[];$('#iGo').disabled=true;$('#iPh').style.display='';$('#iPrev').style.display='none';$('#iInfo').textContent='';$('#iPickTxt').textContent='Elegir lámina';
+function openImport(){show('imp');iImg=null;iData=null;iLeg=[];iNames=[];$('#iGo').disabled=true;$('#iPh').style.display='';$('#iPrev').style.display='none';$('#iInfo').textContent='';$('#iPickTxt').textContent='Elegir lámina (imagen o PDF)';
   $('#iName').value='Lámina · '+new Date().toLocaleDateString('es-ES',{day:'numeric',month:'short'});$('#iThrV').textContent=$('#iThr').value;renderLeg();fillPalSel()}
 function fillPalSel(){const s=$('#iPalSel');if(!HASPAL){s.hidden=true;return}const l=Paletas.list().filter(p=>p.colors.length);s.hidden=!l.length;
   s.innerHTML='<option value="">Usar los colores de una de mis paletas…</option>'+l.map(p=>`<option value="${esc(p.id)}">${esc(p.name)} (${p.colors.length})</option>`).join('')}
@@ -798,9 +814,9 @@ $('#iThr').oninput=e=>{$('#iThrV').textContent=e.target.value;iRegen(false)};
 $('#iCrop').onchange=()=>iRegen(false);
 $('#iGap').oninput=e=>{$('#iGapV').textContent=e.target.value;iRegen(false)};
 $('#iFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;$('#iInfo').textContent='Cargando lámina…';
-  try{const im=new Image();im.src=URL.createObjectURL(f);await im.decode();iImg=im;$('#iPickTxt').textContent='Cambiar lámina';const nm=f.name.replace(/\.[^.]+$/,'');
+  try{const im=new Image();im.src=/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name)?await pdfToUrl(f):URL.createObjectURL(f);await im.decode();iImg=im;$('#iPickTxt').textContent='Cambiar lámina';const nm=f.name.replace(/\.[^.]+$/,'');
     if(nm&&!/^(IMG|image|DSC|PXL)[-_ ]?\d/i.test(nm)&&nm.length<40)$('#iName').value=nm.replace(/[_-]+/g,' ');iRegen(true)}
-  catch(err){$('#iInfo').textContent='No he podido abrir esa imagen. Prueba con otra (JPG o PNG).'}};
+  catch(err){$('#iInfo').textContent=err&&err.pdf?err.message:'No he podido abrir esa imagen. Prueba con otra (JPG, PNG o PDF).'}};
 function iRegen(newImg){if(!iImg)return;clearTimeout(iTimer);$('#iInfo').textContent='Buscando zonas y colores…';
   iTimer=setTimeout(()=>{const thr=+$('#iThr').value;iData=processPrint(iImg,iPaper,thr,!$('#iCrop').checked);iData.thr=thr;
     if(newImg||iBoxes.length!==iData.boxes.length&&iLeg.length===iData.legend.length){if(newImg){iLeg=iData.legend.slice();iNames=iLeg.map(()=>'');renderLeg()}iBoxes=iData.boxes.slice()}
