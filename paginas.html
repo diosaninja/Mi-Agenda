@@ -1535,7 +1535,7 @@ function taskSheet(p, b) {
     <div class="grid-ch" id="tP">${[[0, 'Ninguna'], [1, '! Baja'], [2, '!! Media'], [3, '!!! Alta']].map(([v, n]) => `<button data-p="${v}" class="${(b.pri || 0) === v ? 'on' : ''}">${n}</button>`).join('')}</div>
     <label class="l">Repetir</label>
     <div class="grid-ch" id="tR">${[['', 'No'], ['d', 'Cada día'], ['w', 'Cada semana'], ['m', 'Cada mes']].map(([v, n]) => `<button data-r="${v}" class="${(b.rep || '') === v ? 'on' : ''}">${n}</button>`).join('')}</div>
-    <p style="color:var(--soft);font-size:13px;margin:12px 0 0">Las tareas con fecha aparecen en «Tareas», en tu nota del día y en el Dashboard. Si se repite, al marcarla pasa sola a la próxima fecha.</p>`, s => {
+    <p style="color:var(--soft);font-size:13px;margin:12px 0 0">Las tareas con fecha aparecen en «Tareas», en tu nota del día, en Mi Calendario y en el Dashboard. Si se repite, al marcarla pasa sola a la próxima fecha.</p>`, s => {
     const upd = () => { touch(p); if (V.v === 'page') { renderBlocks(); renderMeta(); } else renderMain(); renderSide(); };
     s.querySelector('#tD').onclick = e => { const x = e.target.closest('[data-d]'); if (!x) return; b.due = x.dataset.d || undefined; if (!b.due) delete b.rep; s.querySelector('#tDi').value = b.due || ''; $$('#tD button', s).forEach(y => y.classList.toggle('on', y === x && !!b.due)); upd(); };
     s.querySelector('#tDi').onchange = e => { b.due = e.target.value || undefined; $$('#tD button', s).forEach(y => y.classList.toggle('on', y.dataset.d === b.due)); upd(); };

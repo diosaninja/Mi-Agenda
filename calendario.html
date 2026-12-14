@@ -409,7 +409,25 @@ function cmpItems(a,b){
   return(ORDER[a.type]-ORDER[b.type])||((b.priority||0)-(a.priority||0))||a.title.localeCompare(b.title,'es');
 }
 const passFilter=it=>ui.filter==='shared'?!!it.shared:ui.filter==='mine'?!it.shared:true;
-const itemsOn=ds=>Object.values(state.items).filter(it=>passFilter(it)&&occursOn(it,ds)).sort(cmpItems);
+/* Tareas con fecha de 頁 Páginas (paginas-v1): se ven aquí y se pueden marcar; se editan en Páginas */
+function pgItems(){
+  let P=null;try{P=JSON.parse(localStorage.getItem('paginas-v1')||'null');}catch(e){}
+  if(!P||!P.pages)return[];const out=[];const txt=h=>{const d=document.createElement('div');d.innerHTML=String(h||'');return d.textContent.trim();};
+  for(const pg of Object.values(P.pages)){if(pg.trashed)continue;for(const b of pg.blocks||[]){if(b.t!=='todo'||!b.due)continue;const t=txt(b.x);if(!t)continue;
+    const it=normItem({type:'tarea',title:'頁 '+t,date:b.due,allDay:true,priority:b.pri>=3?2:b.pri?1:0,category:'Páginas: '+(pg.title||'Sin título'),done:!!b.done,created:pg.created||0,updated:pg.updated||0},'pg~'+pg.id+'~'+b.id);
+    if(it){it.pg=true;out.push(it);}}}
+  return out;
+}
+const itemsOn=ds=>[...Object.values(state.items),...(ui.filter==='shared'?[]:pgItems())].filter(it=>passFilter(it)&&occursOn(it,ds)).sort(cmpItems);
+function pgToggle(id){
+  const [,pid,bid]=id.split('~');let P=null;try{P=JSON.parse(localStorage.getItem('paginas-v1')||'null');}catch(e){}
+  const pg=P&&P.pages&&P.pages[pid],b=pg&&(pg.blocks||[]).find(x=>x.id===bid);if(!b)return;
+  if(!b.done&&b.rep&&b.due){const f=b.rep==='d'?s=>addDays(s,1):b.rep==='w'?s=>addDays(s,7):s=>{const d=fromYmd(s),day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+1);d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));return ymd(d);};
+    let n=f(b.due);const t=todayStr();while(n<=t)n=f(n);b.due=n;toast('🔁 ¡Hecha! La próxima: '+shortDate(n));}
+  else{b.done=!b.done;b.doneAt=b.done?Date.now():null;}
+  pg.updated=Date.now();try{localStorage.setItem('paginas-v1',JSON.stringify(P));}catch(e){}
+  render();
+}
 function longDate(ds){const d=fromYmd(ds);return`${cap(DIAS[d.getDay()])} ${d.getDate()} de ${MESES[d.getMonth()]}${d.getFullYear()!==new Date().getFullYear()?' de '+d.getFullYear():''}`;}
 function shortDate(ds){const d=fromYmd(ds);return`${DIAS3[d.getDay()]} ${d.getDate()} ${MESES[d.getMonth()].slice(0,3)}`;}
 const timeLabel=it=>(it.allDay||!it.time)?'Todo el día':it.time+(it.endTime?' – '+it.endTime:'');
@@ -630,7 +648,7 @@ function dayHTML(ds){
     <form class="quick" data-quick="${ds}"><input id="quickIn" name="q" placeholder="Tarea rápida… (ej.: 10:30 Dentista)" autocomplete="off" enterkeyhint="done" aria-label="Añadir tarea rápida"><button aria-label="Añadir">+</button></form>`;
 }
 function renderPend(){
-  const t=todayStr(),tasks=Object.values(state.items).filter(x=>x.type==='tarea');
+  const t=todayStr(),tasks=[...Object.values(state.items),...pgItems()].filter(x=>x.type==='tarea');
   const overdue=tasks.filter(x=>!isRec(x)&&x.date&&x.date<t&&!x.done).sort((a,b)=>a.date<b.date?-1:1);
   const today=itemsOn(t).filter(x=>x.type!=='nota'&&!isDone(x,t));
   const next=[],seen=new Set();
@@ -984,9 +1002,9 @@ document.addEventListener('click',e=>{
   if(D.filter){ui.filter=D.filter;render();return;}
   if(D.colorby){settings.colorBy=D.colorby;saveSettings();render();return;}
   if(D.mycolor){setMyColor(D.mycolor);const sw=t.parentElement;if(sw)sw.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===t));toast('Tu color está guardado');return;}
-  if(D.check!==undefined&&D.check){toggleDone(D.check,D.cday);return;}
+  if(D.check!==undefined&&D.check){if(D.check.startsWith('pg~'))pgToggle(D.check);else toggleDone(D.check,D.cday);return;}
   if(D.sub){toggleSub(D.sub,D.sid,D.sday);return;}
-  if(D.open){openEditor(D.open,D.oday||'');return;}
+  if(D.open){if(D.open.startsWith('pg~')){location.href='paginas.html#/p/'+D.open.split('~')[1];return;}openEditor(D.open,D.oday||'');return;}
   if(D.hplus){toggleHabit(D.hplus,D.hday,'plus');return;}
   if(D.hminus){toggleHabit(D.hminus,D.hday,'minus');return;}
   if(D.habit){toggleHabit(D.habit,D.hday);return;}
@@ -1072,6 +1090,7 @@ main.addEventListener('touchend',e=>{if(tx==null)return;const dx=e.changedTouche
 /* nuevo día a medianoche */
 let lastDay=todayStr();
 setInterval(()=>{const t=todayStr();if(t!==lastDay){if(ui.sel===lastDay)goTo(t);lastDay=t;if(overlay.hidden)render();}},60000);
+addEventListener('pageshow',e=>{if(e.persisted&&overlay.hidden)render();});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){const t=todayStr();if(t!==lastDay){if(ui.sel===lastDay)goTo(t);lastDay=t;if(overlay.hidden)render();}}});
 
 /* icono para pantalla de inicio */
