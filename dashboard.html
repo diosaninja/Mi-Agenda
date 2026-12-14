@@ -507,6 +507,12 @@ function memorizaInfo(){
   const S=readJSON('memoriza-v1');if(!S||!S.sum)return null;const m=S.sum,hoy=m.d===todayStr();
   return{pend:hoy?(m.due||0)+(m.nw||0):null,streak:m.racha||0,today:!!((S.log||{})[todayStr()]||{}).r};
 }
+function paginasInfo(){
+  const S=readJSON('paginas-v1');if(!S||!S.pages)return null;const t=todayStr();let pend=0,late=0;
+  const txt=h=>String(h||'').replace(/<[^>]+>/g,'').trim();
+  for(const p of Object.values(S.pages)){if(p.trashed)continue;for(const b of p.blocks||[])if(b.t==='todo'&&!b.done&&b.due&&b.due<=t&&txt(b.x)){pend++;if(b.due<t)late++;}}
+  return{pend,late};
+}
 function docsCard(){
   const a=readJSON('misdocs_avisos');if(!Array.isArray(a)||!a.length)return '';
   const h=new Date();h.setHours(0,0,0,0);
@@ -762,7 +768,7 @@ const CALI=['Calentamiento: óvalos y bucles, 3 filas','Trazos básicos: vertica
 'Mayúsculas decorativas: A – I','Números 0 – 9 con tu mejor letra','Una frase de gratitud bonita','Una palabra N5 en japonés ×5 (ありがとう, おはよう…)','Cenefa de trazos curvos y ondas',
 'Escribe la fecha de hoy en japonés: '+'今日'];
 const dayIndex=(ds,n)=>{const d=fromYmd(ds);const s=Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5;return((Math.floor(s)%n)+n)%n;};
-const APPS=[['calendario.html','📅','Calendario'],['kanji.html','漢','Kanji'],['silabarios.html','あ','Silabarios'],['memoriza.html','暗','Memoriza'],['libreta-japones.html','練','Libreta japonés'],['caligrafia.html','✒️','Caligrafía'],
+const APPS=[['calendario.html','📅','Calendario'],['paginas.html','頁','Páginas'],['kanji.html','漢','Kanji'],['silabarios.html','あ','Silabarios'],['memoriza.html','暗','Memoriza'],['libreta-japones.html','練','Libreta japonés'],['caligrafia.html','✒️','Caligrafía'],
 ['lettering.html','🖌️','Lettering'],['libreta.html','📝','Mi Libreta'],['ocio.html','📚','Estantería'],['lector.html','📖','Mi Lector'],['../colorear/?v=13','🎨','Colorear'],['patrones.html','🧵','Patrones'],['pintar.html','🔢','Pintar por números'],['cuentas.html','💶','Cuentas'],['documentos.html','📂','Documentos'],['enlaces.html','🔗','Enlaces'],['viajes.html','✈️','Viajes'],['pasatiempos.html','🧩','Pasatiempos'],['musica.html','🎵','Música'],['index.html?biblioteca','🗂️','Biblioteca']];
 </script>
 <script>
@@ -863,6 +869,7 @@ VIEWS.hoy=()=>{
   </section>
   <section class="card c6"><h3>Lo importante <span class="jp">大事</span><button class="more" data-a="taskTab" data-t="hoy">Todas (${pend}) ›</button></h3>
     ${top.length?`<div class="list">${top.map(i=>itemRow(i,t)).join('')}</div>`:`<p class="empty">${tareas.length?'¡Todo hecho por hoy! 🎉':'No hay tareas para hoy.'}</p>`}
+    ${(()=>{const pi=paginasInfo();return pi&&pi.pend?`<a class="pill" href="paginas.html#/tareas" style="display:inline-block;margin-top:10px" title="頁 Páginas: tareas de tus páginas">頁 Páginas: ${pi.pend} ${pi.pend===1?'tarea':'tareas'} para hoy${pi.late?' · '+pi.late+' atrasada'+(pi.late>1?'s':''):''}</a>`:'';})()}
     <form class="row" data-f="quick" style="margin-top:10px"><input class="f" name="t" placeholder="Nueva tarea para hoy…" autocomplete="off"><button class="btn icon sage" aria-label="Añadir">${ico('plus')}</button></form>
   </section>
 
