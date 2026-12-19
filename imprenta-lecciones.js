@@ -1,0 +1,70 @@
+/* =========================================================
+   Letra clara · lecciones (imprenta-lecciones.js)
+   IMP_PLAN: el programa de 42 días (lo que toca cada día).
+   IMP_LESSONS: las lecciones ya entregadas. Cada mañana se añade
+   una nueva justo antes del marcador SIGUIENTE_LECCION (al final)
+   ========================================================= */
+window.IMP_PLAN=[
+/* Semana 1 · Base */
+{"n":1,"fase":"Base","tema":"Postura, agarre y la pauta de 4 líneas","letras":["l","i","o"],"calent":["lineas","circulos"],"control":true},
+{"n":2,"fase":"Base","tema":"Círculos y óvalos: la forma madre","letras":["o","c"],"calent":["circulos","ondas"]},
+{"n":3,"fase":"Base","tema":"Diagonales firmes","letras":["v","x"],"calent":["diagonales","zigzag"]},
+{"n":4,"fase":"Base","tema":"Arcos y puentes","letras":["n","r"],"calent":["arcos","lineas"]},
+{"n":5,"fase":"Base","tema":"Curvas hacia abajo y la S","letras":["u","s"],"calent":["ondas","arcos"]},
+{"n":6,"fase":"Base","tema":"Altura de la x y espacio entre letras","letras":["t"],"calent":["lineas","bucles"]},
+{"n":7,"fase":"Base","tema":"Repaso de la semana 1","letras":[],"calent":["circulos","zigzag"],"repaso":true,"control":true},
+/* Semana 2 · Minúsculas I */
+{"n":8,"fase":"Minúsculas I","tema":"Familia redonda: a y d","letras":["a","d"],"calent":["circulos","lineas"]},
+{"n":9,"fase":"Minúsculas I","tema":"Familia redonda: g y q (bajan de la línea)","letras":["g","q"],"calent":["circulos","bucles"]},
+{"n":10,"fase":"Minúsculas I","tema":"La e y la c: abrir bien","letras":["e","c"],"calent":["bucles","ondas"]},
+{"n":11,"fase":"Minúsculas I","tema":"Familia de palo: j y t","letras":["j","t"],"calent":["lineas","arcos"]},
+{"n":12,"fase":"Minúsculas I","tema":"Toda la familia redonda junta","letras":["o","a","d","g","q"],"calent":["circulos","ondas"]},
+{"n":13,"fase":"Minúsculas I","tema":"Unir letras en palabras: ritmo y espacio","letras":[],"calent":["arcos","bucles"]},
+{"n":14,"fase":"Minúsculas I","tema":"Repaso de la semana 2","letras":[],"calent":["circulos","diagonales"],"repaso":true,"control":true},
+/* Semana 3 · Minúsculas II */
+{"n":15,"fase":"Minúsculas II","tema":"Familia de arco: h y m","letras":["h","m"],"calent":["arcos","lineas"]},
+{"n":16,"fase":"Minúsculas II","tema":"Palo y barriga: b y p","letras":["b","p"],"calent":["lineas","circulos"]},
+{"n":17,"fase":"Minúsculas II","tema":"Diagonales: k e y","letras":["k","y"],"calent":["diagonales","zigzag"]},
+{"n":18,"fase":"Minúsculas II","tema":"Diagonales: w y z","letras":["w","z"],"calent":["zigzag","diagonales"]},
+{"n":19,"fase":"Minúsculas II","tema":"La f y la ñ","letras":["f","ñ"],"calent":["arcos","ondas"]},
+{"n":20,"fase":"Minúsculas II","tema":"El alfabeto completo en minúsculas","letras":[],"calent":["bucles","circulos"]},
+{"n":21,"fase":"Minúsculas II","tema":"Repaso de la semana 3","letras":[],"calent":["ondas","lineas"],"repaso":true,"control":true},
+/* Semana 4 · Mayúsculas */
+{"n":22,"fase":"Mayúsculas","tema":"Mayúsculas rectas: E F H L T I","letras":["E","F","H","L","T","I"],"calent":["lineas"]},
+{"n":23,"fase":"Mayúsculas","tema":"Mayúsculas en pico: A V W M N","letras":["A","V","W","M","N"],"calent":["zigzag","diagonales"]},
+{"n":24,"fase":"Mayúsculas","tema":"Mayúsculas cruzadas: K X Y Z","letras":["K","X","Y","Z"],"calent":["diagonales"]},
+{"n":25,"fase":"Mayúsculas","tema":"Mayúsculas redondas: O C G Q","letras":["O","C","G","Q"],"calent":["circulos"]},
+{"n":26,"fase":"Mayúsculas","tema":"Palo y curva: D P B R","letras":["D","P","B","R"],"calent":["arcos","lineas"]},
+{"n":27,"fase":"Mayúsculas","tema":"S U J Ñ","letras":["S","U","J","Ñ"],"calent":["ondas"]},
+{"n":28,"fase":"Mayúsculas","tema":"Repaso: nombres propios (mayúscula + minúsculas)","letras":[],"calent":["bucles","zigzag"],"repaso":true,"control":true},
+/* Semana 5 · Números y signos */
+{"n":29,"fase":"Números y signos","tema":"Números 0 1 2 3","letras":["0","1","2","3"],"calent":["circulos","lineas"]},
+{"n":30,"fase":"Números y signos","tema":"Números 4 5 6 7","letras":["4","5","6","7"],"calent":["diagonales","arcos"]},
+{"n":31,"fase":"Números y signos","tema":"Números 8 9 y fechas","letras":["8","9"],"calent":["bucles","circulos"]},
+{"n":32,"fase":"Números y signos","tema":"Acentos: á é í ó ú ü","letras":["á","é","í","ó","ú","ü"],"calent":["ondas"]},
+{"n":33,"fase":"Números y signos","tema":"Signos ¿? ¡! y acentos franceses è ê à ç","letras":["¿","?","¡","!","ç","è"],"calent":["zigzag","bucles"]},
+{"n":34,"fase":"Números y signos","tema":"Horas, direcciones y listas","letras":[],"calent":["lineas","circulos"]},
+{"n":35,"fase":"Números y signos","tema":"Repaso de la semana 5","letras":[],"calent":["ondas","arcos"],"repaso":true,"control":true},
+/* Semana 6 · Ritmo y estilo */
+{"n":36,"fase":"Ritmo y estilo","tema":"Espacio entre palabras","letras":[],"calent":["arcos","bucles"]},
+{"n":37,"fase":"Ritmo y estilo","tema":"Tamaño constante: escribir más pequeño","letras":[],"calent":["circulos","lineas"],"tam":"M"},
+{"n":38,"fase":"Ritmo y estilo","tema":"Alineación e inclinación","letras":[],"calent":["lineas","diagonales"],"tam":"M"},
+{"n":39,"fase":"Ritmo y estilo","tema":"Velocidad I: claro y con cronómetro","letras":[],"calent":["ondas","zigzag"],"tam":"M"},
+{"n":40,"fase":"Ritmo y estilo","tema":"Velocidad II: apuntes rápidos y legibles","letras":[],"calent":["bucles","arcos"],"tam":"M"},
+{"n":41,"fase":"Ritmo y estilo","tema":"Tu estilo propio: nombre y firma","letras":[],"calent":["circulos","ondas"]},
+{"n":42,"fase":"Ritmo y estilo","tema":"Graduación: frase de control y carta corta","letras":[],"calent":["lineas","bucles"],"repaso":true,"control":true}
+];
+
+window.IMP_LESSONS=[
+{"id":"2026-12-19","n":1,"fase":"Base","tema":"Postura, agarre y la pauta de 4 líneas",
+"calent":["lineas","circulos"],
+"letras":["l","i","o"],
+"notas":{"l":"Un solo trazo, de arriba abajo: sale de la línea alta y se apoya en la línea base. Recta como una regla.","i":"Primero el palo, de la línea de la x a la base. El punto va al final, centrado y pequeño.","o":"Empieza arriba del todo, en la línea de la x, y gira hacia la izquierda. Cierra justo donde empezaste, sin dejar hueco ni pico."},
+"teoria":["Siéntate con la espalda apoyada y los pies en el suelo. El iPad un poco inclinado hacia ti.","Coge el Apple Pencil a unos 2–3 cm de la punta, sin apretar: si se te ponen blancos los dedos, aprietas demasiado.","La pauta tiene 4 líneas: alta (mayúsculas y letras con palo), media (altura de la x), base (donde se apoya todo) y baja (para g, j, p, q, y)."],
+"palabras":["lo","li","ol","oí","lío","lol"],
+"frase":"Hoy empiezo a mejorar mi letra.",
+"reto":"Hoy, cada vez que escribas una l o una i en tu día, hazla recta y bien apoyada en la línea base.",
+"consejo":"Ve despacio. En caligrafía la velocidad llega sola; la forma, no. Mejor 5 letras bonitas que 20 deprisa.",
+"control":true,"repaso":false},
+/*@@SIGUIENTE_LECCION@@*/
+];
