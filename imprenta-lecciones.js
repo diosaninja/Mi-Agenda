@@ -66,5 +66,15 @@ window.IMP_LESSONS=[
 "reto":"Hoy, cada vez que escribas una l o una i en tu día, hazla recta y bien apoyada en la línea base.",
 "consejo":"Ve despacio. En caligrafía la velocidad llega sola; la forma, no. Mejor 5 letras bonitas que 20 deprisa.",
 "control":true,"repaso":false},
+{"id":"2026-12-20","n":2,"fase":"Base","tema":"Círculos y óvalos: la forma madre",
+"calent":["circulos","ondas"],
+"letras":["o","c"],
+"notas":{"o":"Empieza arriba, en la línea de la x, y gira hacia la izquierda hasta la base y vuelve a subir. Cierra justo donde empezaste: ni hueco ni pico arriba. Redonda, no en forma de huevo tumbado.","c":"Es una o que no se cierra. Empieza un poco por debajo de la línea de la x, a la derecha, sube y gira hacia la izquierda, baja hasta la base y termina a la altura de donde empezó. Error típico: cerrarla tanto que parece una o."},
+"teoria":["La o es la forma madre: a, d, g, q, c y e salen de ella. Si la o sale bien, media letra está hecha.","Todas las letras redondas giran hacia la izquierda (como las agujas del reloj al revés) y empiezan arriba.","Tamaño: la o y la c llenan justo el espacio entre la línea de la x y la base, tocando las dos líneas."],
+"palabras":["col","coco","ciclo","loco","ci","oc"],
+"frase":"Cada día un poco mejor.",
+"reto":"Escribe hoy una lista corta (la compra o tareas) cuidando que cada o y cada c sean bien redondas.",
+"consejo":"Si una o te sale torcida, no la borres enseguida: mírala, piensa qué falló y haz la siguiente mejor.",
+"control":false,"repaso":false},
 /*@@SIGUIENTE_LECCION@@*/
 ];
