@@ -3,6 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <script src="sync.js"></script>
+<script src="paletas.js"></script>
+<script src="stickers-dibujos.js"></script>
+<script src="stickers.js"></script>
 <script src="tiempo.js" data-area="otro" data-app="paginas"></script>
 <script src="reproductor.js" data-boton="si" data-abajo="120"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -242,6 +245,11 @@ span.fc-rojo{color:#c0392b}span.fc-azul{color:#3d6fa8}span.fc-verde{color:#4f8a5
 .sp.gone{color:var(--psoft);font-style:italic;cursor:default}
 /* imagen */
 .img-add,.link-in{width:100%;border:1px dashed var(--line2);border-radius:12px;padding:16px;color:var(--psoft);font-family:-apple-system,sans-serif;font-size:15px;background:none}
+.stkb{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0}.stkb.a-c{justify-content:center}.stkb.a-r{justify-content:flex-end}
+.stkb button{border:0;background:none;padding:0;cursor:pointer;line-height:0;max-width:100%;border-radius:8px}.stkb img{height:var(--sh);width:auto;max-width:100%;object-fit:contain;display:block}
+.stkb.w-s{--sh:52px}.stkb.w-m{--sh:88px}.stkb.w-l{--sh:150px}.stkb .wt{flex:1 1 100%}.stkb .wt img{width:100%;height:30px;object-fit:cover;object-position:left}.stkb.w-s .wt img{height:20px}.stkb.w-l .wt img{height:44px}
+.stkb .bj img{height:calc(var(--sh)*.62)}.stkb .mas{width:40px;height:40px;border:1.5px dashed var(--line);color:var(--psoft,#8a857d);font-size:20px;line-height:1;opacity:.75}
+body.focus .stkb .mas{display:none}@media print{.stkb .mas{display:none}}
 .imgb{margin:6px 0}
 .imgb img{display:block;max-width:100%;border-radius:12px;background:#eee7dc;min-height:40px;cursor:zoom-in}
 .imgb.w-s img{max-width:45%}.imgb.w-m img{max-width:75%}.imgb.w-l img{width:100%}
@@ -515,12 +523,12 @@ function toggleDone(p, b) {
 let dbP = null;
 function idb() { return dbP || (dbP = new Promise((res, rej) => { const r = indexedDB.open('paginas-img', 1); r.onupgradeneeded = () => r.result.createObjectStore('img'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); })); }
 async function imgPut(blob) { const id = 'i' + uid(); const d = await idb(); await new Promise((res, rej) => { const tx = d.transaction('img', 'readwrite'); tx.objectStore('img').put(blob, id); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); return id; }
-const urlCache = {};
+const urlCache = {}, imgFijas = {};
 async function imgURL(id) {
   if (urlCache[id]) return urlCache[id];
   try { const d = await idb(); const b = await new Promise(res => { const r = d.transaction('img').objectStore('img').get(id); r.onsuccess = () => res(r.result); r.onerror = () => res(null); }); if (!b) return ''; return urlCache[id] = URL.createObjectURL(b); } catch (e) { return ''; }
 }
-function imgUsed(id) { return Object.values(S.pages).some(p => (p.cover && p.cover.v === id) || p.blocks.some(b => b.img === id)); }
+function imgUsed(id) { return Object.values(S.pages).some(p => (p.cover && p.cover.v === id) || p.blocks.some(b => b.img === id || (b.sts || []).some(s => s.img === id))); }
 async function imgDel(id) { if (!id || imgUsed(id)) return; try { const d = await idb(); d.transaction('img', 'readwrite').objectStore('img').delete(id); } catch (e) { } }
 async function compress(file, max = 1600, q = .82) {
   let src;
@@ -539,7 +547,7 @@ function pickImage(cb, max) {
 }
 function hydrate(root) {
   $$('[data-img]', root).forEach(async el => { const u = await imgURL(el.dataset.img); if (u) el.style.backgroundImage = `url("${u}")`; });
-  $$('img[data-src]', root).forEach(async el => { const u = await imgURL(el.dataset.src); if (u) el.src = u; });
+  $$('img[data-src]', root).forEach(async el => { const u = await imgURL(el.dataset.src); if (!u) return; if (el.dataset.fijo) { try { el.src = imgFijas[el.dataset.src] || (imgFijas[el.dataset.src] = URL.createObjectURL(await Stk.congelar(await (await fetch(u)).blob()))); return; } catch (e) { } } el.src = u; });
 }
 
 /* ---------- portadas, fuentes, colores ---------- */
@@ -571,6 +579,7 @@ const TYPES = [
   { t: 'quote', n: 'Cita', ic: '❝', k: 'cita frase quote', d: 'Para frases bonitas' },
   { t: 'divider', n: 'Separador', ic: '—', k: 'separador linea divisor', d: 'Una línea fina' },
   { t: 'image', n: 'Imagen', ic: '🖼', k: 'imagen foto fototeca dibujo', d: 'De la Fototeca o Archivos' },
+  { t: 'stk', n: 'Stickers', ic: '🎀', k: 'stickers pegatinas washi sello gif decorar etiqueta', d: 'Stickers, washi, sellos y GIFs' },
   { t: 'link', n: 'Enlace web', ic: '🔗', k: 'enlace web url link youtube', d: 'Tarjeta con la página' },
   { t: 'jp', n: 'Japonés', ic: '漢', k: 'japones furigana kanji vocabulario nihongo', d: '漢字[かんじ] con furigana y voz' },
   { t: 'tasks', n: 'Vista de tareas', ic: '✅', k: 'tareas hoy agenda pendientes vista', d: 'Tus tareas de todas las páginas' },
@@ -853,7 +862,7 @@ function restorePage(id) {
 function killPage(id) {
   const all = [S.pages[id], ...descendants(id)].filter(Boolean);
   const imgs = [];
-  for (const p of all) { if (p.cover && p.cover.t === 'i') imgs.push(p.cover.v); p.blocks.forEach(b => b.img && imgs.push(b.img)); delete S.pages[p.id]; }
+  for (const p of all) { if (p.cover && p.cover.t === 'i') imgs.push(p.cover.v); p.blocks.forEach(b => { if (b.img) imgs.push(b.img); (b.sts || []).forEach(s => s.img && imgs.push(s.img)); }); delete S.pages[p.id]; }
   S.recent = S.recent.filter(i => S.pages[i]); save();
   imgs.forEach(imgDel);
 }
@@ -865,7 +874,7 @@ function renderPage() {
     ${p.cover ? `<div class="cover" ${coverAttr(p.cover)}><button class="cbtn" data-act="style">Cambiar portada</button></div>` : ''}
     <div class="pg-in">
       ${p.icon ? `<button class="pg-icon" data-act="icon">${esc(p.icon)}</button>` : ''}
-      <div class="pg-add">${p.icon ? '' : '<button data-act="icon">☺ Icono</button>'}${p.cover ? '' : '<button data-act="style" data-tab="cover">🖼 Portada</button>'}<button data-act="style">🎨 Estilo</button></div>
+      <div class="pg-add">${p.icon ? '' : '<button data-act="icon">☺ Icono</button>'}${p.cover ? '' : '<button data-act="style" data-tab="cover">🖼 Portada</button>'}<button data-act="style">🎨 Estilo</button><button data-act="stknew">🎀 Stickers</button></div>
       ${p.daily ? dailyStrip(p.daily) : ''}
       <h1 class="pg-title" contenteditable="plaintext-only" data-ph="Sin título">${esc(p.title)}</h1>
       <div class="pg-meta" id="pgMeta"></div>
@@ -913,6 +922,7 @@ function blockHTML(b, ctx) {
     case 'code': body = `<div class="tx code" contenteditable="plaintext-only" spellcheck="false" data-ph="Texto sin formato">${esc(b.x || '')}</div>`; break;
     case 'page': body = subpageHTML(b); break;
     case 'image': body = b.img ? `<figure class="imgb w-${b.w || 'l'}"><img data-src="${esc(b.img)}" alt="" data-act="imgview"><figcaption class="tx cap" contenteditable="true" data-ph="Pie de foto (opcional)">${b.x || ''}</figcaption></figure>` : `<button class="img-add" data-act="imgpick">📷 Añadir imagen de la Fototeca o Archivos</button>`; break;
+    case 'stk': body = stkHTML(b); break;
     case 'link': body = b.url ? linkHTML(b) : `<input class="link-in" placeholder="Pega un enlace y pulsa Intro" inputmode="url" autocomplete="off" autocapitalize="off">`; break;
     case 'jp': body = `<div class="jpb"><div class="jp-view" data-act="jpedit">${b.src ? rubyHTML(b.src) : '<span class="ph">Toca y escribe en japonés: 漢字[かんじ]</span>'}${b.mean ? `<span class="jp-mean">— ${esc(b.mean)}</span>` : ''}</div><div class="jp-edit"><input class="jp-src" value="${esc(b.src || '')}" placeholder="漢字[かんじ] · lectura entre corchetes" lang="ja" autocomplete="off"><input class="jp-mn" value="${esc(b.mean || '')}" placeholder="Significado" autocomplete="off"></div><button class="spk" data-act="speak" title="Escuchar">🔊</button></div>`; break;
     case 'tasks': body = tasksViewHTML(b); break;
@@ -926,6 +936,36 @@ function subpageHTML(b) {
   const st = pageStats(sp);
   if (b.big) return `<a class="sp big" data-act="open" data-pid="${sp.id}"><div class="sp-cv" ${sp.cover ? coverAttr(sp.cover) : `style="background-image:${GRADS[(sp.created % GRADS.length)]}"`}></div><div class="sp-row"><span class="sp-ic">${esc(sp.icon || '📄')}</span><span class="sp-t">${esc(sp.title || 'Sin título')}</span><span class="sp-m">${esc(st)}</span></div></a>`;
   return `<a class="sp" data-act="open" data-pid="${sp.id}"><span class="sp-ic">${esc(sp.icon || '📄')}</span><span class="sp-t">${esc(sp.title || 'Sin título')}</span><span class="sp-m">${esc(st)}</span><span class="sp-go">›</span></a>`;
+}
+/* ---------- bloque de stickers (シール帳) ---------- */
+function stkHTML(b) {
+  const l = b.sts || [];
+  return `<div class="stkb w-${b.w || 'm'} a-${b.al || 'l'}">${l.map((s, i) => { const k = s.ref && s.ref.k; return `<button data-act="stk1" data-i="${i}" aria-label="Cambiar sticker" class="${k === 'w' ? 'wt' : ['et', 'ka', 'mp'].includes(k) ? 'bj' : ''}">${s.ref ? `<img alt="" src="${esc(k === 'w' ? StkArt.url(s.ref, 1400, 60) : StkArt.url(s.ref))}">` : `<img alt="" data-src="${esc(s.img)}"${s.fix ? ' data-fijo="1"' : ''}>`}</button>`; }).join('')}<button class="mas" data-act="stkadd" aria-label="Añadir sticker" title="Añadir sticker">＋</button></div>`;
+}
+function stkAdd(b, page = cur) {
+  Stk.abrir({ aviso: t => toast(t), alElegir: async r => {
+    const s = r.ref ? { ref: r.ref } : {};
+    if (r.mio) { try { s.img = await imgPut(r.mio.blob); } catch (e) { toast('No se pudo guardar la imagen'); return; } if (r.mio.gif) s.gif = 1; }
+    if (cur === page) undoPush(); b = page.blocks.find(x => x.id === b.id) || b; (b.sts = b.sts || []).push(s); touch(page); if (cur === page) rerender();
+  } });
+}
+function stkSheet(b, i) {
+  const s = b.sts[i]; if (!s) return; const T = Stk.tonos(); undoPush();
+  sheet(`<h3><span>Sticker</span><button class="btn sm" data-close>Listo</button></h3>
+    ${s.ref && s.ref.k !== 'em' ? `<h4>Color</h4><div class="grid-ch" style="gap:10px"><button data-tn="-1">Original</button>${T.map((x, k) => `<button class="sw" data-tn="${k}" title="${esc(x.n)}" style="background:linear-gradient(135deg,${x.c[0]} 0 38%,${x.c[1]} 38% 70%,${x.c[2]} 70%)"></button>`).join('')}</div>` : ''}
+    ${s.ref && s.ref.k === 's' ? `<h4>Estilo</h4><div class="grid-ch">${StkArt.ESTILOS.map(([k, n]) => `<button data-es="${k}" class="${(s.ref.e || 'plano') === k ? 'on' : ''}">${n}</button>`).join('')}</div>` : ''}
+    <h4>Tamaño de la fila</h4><div class="grid-ch">${[['s', 'Pequeño'], ['m', 'Mediano'], ['l', 'Grande']].map(([k, n]) => `<button data-tw="${k}" class="${(b.w || 'm') === k ? 'on' : ''}">${n}</button>`).join('')}</div>
+    <h4>Colocación</h4><div class="grid-ch">${[['l', 'Izquierda'], ['c', 'Centro'], ['r', 'Derecha']].map(([k, n]) => `<button data-al="${k}" class="${(b.al || 'l') === k ? 'on' : ''}">${n}</button>`).join('')}</div>
+    <div class="acts">${s.gif ? `<button data-b="gif"><i>${s.fix ? '▶️' : '⏸'}</i>${s.fix ? 'Animar el GIF' : 'Dejar el GIF fijo'}</button>` : ''}${i > 0 ? '<button data-b="izq"><i>←</i>Mover antes</button>' : ''}${i < b.sts.length - 1 ? '<button data-b="der"><i>→</i>Mover después</button>' : ''}<button data-b="add"><i>🎀</i>Añadir otro sticker</button><button data-b="del" class="danger"><i>🗑</i>Quitar este sticker</button></div>`, w => {
+    w.addEventListener('click', e => {
+      const x = e.target.closest('button'); if (!x) return; const d = x.dataset, ya = () => { touch(); rerender(); }, on = a => $$(`[data-${a}]`, w).forEach(y => y.classList.toggle('on', y === x));
+      if (d.tn) { s.ref = Stk.recolorear(s.ref, d.tn === '-1' ? null : T[+d.tn].c); ya(); } if (d.es) { s.ref = Object.assign({}, s.ref, { e: d.es }); on('es'); ya(); }
+      if (d.tw) { b.w = d.tw; on('tw'); ya(); } if (d.al) { b.al = d.al; on('al'); ya(); }
+      if (d.b === 'gif') { s.fix = s.fix ? 0 : 1; closeSheet(); ya(); } if (d.b === 'add') { closeSheet(); stkAdd(b); }
+      if (d.b === 'izq' || d.b === 'der') { const j = d.b === 'izq' ? i - 1 : i + 1; [b.sts[i], b.sts[j]] = [b.sts[j], b.sts[i]]; closeSheet(); ya(); }
+      if (d.b === 'del') { b.sts.splice(i, 1); closeSheet(); if (!b.sts.length) cur.blocks.splice(bIdx(b.id), 1); if (!cur.blocks.length) cur.blocks.push({ id: 'b' + uid(), t: 'text', x: '', ind: 0 }); ya(); toast('Sticker quitado', { label: 'Deshacer', fn: () => undo() }); }
+    });
+  });
 }
 function linkHTML(b) {
   let host = ''; try { host = new URL(b.url).hostname.replace(/^www\./, ''); } catch (e) { }
@@ -1214,6 +1254,9 @@ main.addEventListener('click', e => {
     case 'emo': emojiSheet(em => { b.emo = em; touch(); rerender(); }); break;
     case 'tdate': taskSheet(cur, b); break;
     case 'open': e.preventDefault(); location.hash = '#/p/' + a.dataset.pid; break;
+    case 'stk1': stkSheet(b, +a.dataset.i); break;
+    case 'stkadd': stkAdd(b); break;
+    case 'stknew': { const nb = { id: 'b' + uid(), t: 'stk', x: '', ind: 0, sts: [] }; const pg = cur; Stk.abrir({ aviso: t => toast(t), alElegir: async r => { const s = r.ref ? { ref: r.ref } : {}; if (r.mio) { try { s.img = await imgPut(r.mio.blob); } catch (e) { toast('No se pudo guardar la imagen'); return; } if (r.mio.gif) s.gif = 1; } if (cur !== pg) return; undoPush(); nb.sts.push(s); cur.blocks.unshift(nb); touch(); rerender(); toast('🎀 Arrástralo por ⋮⋮ para colocarlo donde quieras'); } }); break; }
     case 'imgpick': pickImage(id => { b.img = id; touch(); rerender(); }); break;
     case 'imgview': imgURL(b.img).then(u => { if (!u) return; const v = document.createElement('div'); v.id = 'viewer'; v.innerHTML = `<img src="${u}">`; v.onclick = () => v.remove(); document.body.appendChild(v); }); break;
     case 'jpedit': d.classList.add('editing'); d.querySelector('.jp-src').focus(); break;
@@ -1318,6 +1361,7 @@ function pickerChoose(i) {
   if (t === 'toggle') b.open = true;
   if (t === 'tasks') b.rng = 'hoy';
   if (t === 'divider' || t === 'tasks') { const nb = newBlockAfter(b); return rerender(nb.id, 'start'); }
+  if (t === 'stk') { b.sts = []; touch(); rerender(); stkAdd(b); return; }
   if (t === 'image') { touch(); rerender(); pickImage(id => { b.img = id; touch(); rerender(); }); return; }
   touch(); rerender(b.id, 'start');
 }

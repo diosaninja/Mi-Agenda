@@ -183,6 +183,10 @@ textarea{min-height:90px;resize:vertical}
 })();
 </script>
 <script src="tiempo.js" data-area="caligrafia" data-app="caligrafia"></script>
+<script src="paletas.js"></script>
+<script src="stickers-dibujos.js"></script>
+<script src="stickers.js"></script>
+<script src="stickers-capa.js"></script>
 <script src="reproductor.js" data-boton="si" data-abajo="150"></script>
 </head>
 <body class="panel-open">
@@ -235,6 +239,7 @@ textarea{min-height:90px;resize:vertical}
   <button class="chipbtn" id="btnStroke" title="Ver el orden de los trazos (hiragana y katakana)"><span style="font-family:'Hiragino Mincho ProN','Klee One',serif">書き順</span> Trazos</button>
   <button class="chipbtn" id="btnExam" title="Escribe de memoria y luego compara">🎯 Examen</button>
   <button class="chipbtn hidden" id="btnCompare" title="Muestra la forma correcta debajo de tu escritura">👁 Comparar</button>
+  <button class="chipbtn" id="btnStk" title="Stickers, washi, sellos y GIFs">🎀 Stickers</button>
   <button class="chipbtn" id="btnImport" title="Importar una foto, un PDF o una imagen de internet para repasarla">🖼 Importar</button>
   <button class="chipbtn" id="btnPenOnly" title="Ignora los dedos y la palma: solo dibuja el Apple Pencil o el ratón. Con un dedo te desplazas.">
     ✎ Solo lápiz
@@ -1033,6 +1038,10 @@ function redrawInk(){
   updateUndoBtns();
 }
 
+/* ---- stickers de シール帳: se guardan en la hoja (sheet.stk), entre la plantilla y tu tinta ---- */
+const capa=StkCapa({pagina:$('#page'),antes:inkCanvas,ancho:()=>W,alto:()=>H,lista:()=>{const s=cur();return s?(s.stk=s.stk||[]):null},cambia:()=>{const s=cur();s.updated=Date.now();touch('state')},aviso:t=>toast(t),alModo:on=>$('#btnStk').classList.toggle('on',on)});
+$('#btnStk').addEventListener('click',()=>{if(window.innerWidth<=900)document.body.classList.remove('panel-open');capa.boton()});
+
 /* ---- puntero ---- */
 let curSt=null,pan=null,pinch=null,pinchRAF=0;const touches=new Map();
 function startPinch(){
@@ -1154,6 +1163,7 @@ function buildTools(){
   $('#tools').addEventListener('click',e=>{const b=e.target.closest('[data-tool]');if(b)setTool(b.dataset.tool)});
 }
 function setTool(t){
+  capa.modo(false);
   state.settings.tool=t;if(t!=='eraser')state.settings.lastDraw=t;
   updateToolbar();touch('state');
 }
@@ -1395,7 +1405,7 @@ function setPaper(k,v){
   schedulePaper();touch('state');
 }
 async function openSheet(id){
-  state.currentId=id;inkCtx.clearRect(0,0,W,H);
+  state.currentId=id;inkCtx.clearRect(0,0,W,H);capa.hojaNueva();
   releaseOthers();
   renderPaper();updatePageLbl();renderTab();touch('state');$('#ws').scrollTop=0;
   await ensureSheet(id);
@@ -1456,7 +1466,7 @@ $('#tabBody').addEventListener('click',async e=>{
         buttons:[{label:'Cancelar',value:null},{label:'Guardar',primary:true,onClick:()=>{val=$('#renIn').value.trim()||sh.name;return val}}]});
       if(r){sh.name=r;sh.autoName=false;touch('state');renderTab()}break}
     case 'dup':{
-      const sh=state.sheets.find(x=>x.id===v);const ns=newSheet(sh.name+' (copia)',sh.tpl,sh.paper);ns.autoName=false;if(sh.bg)ns.bg={...sh.bg};
+      const sh=state.sheets.find(x=>x.id===v);const ns=newSheet(sh.name+' (copia)',sh.tpl,sh.paper);ns.autoName=false;if(sh.bg)ns.bg={...sh.bg};if(sh.stk)ns.stk=JSON.parse(JSON.stringify(sh.stk));
       strokes[ns.id]=JSON.parse(JSON.stringify(await ensureSheet(sh.id)));ns.n=countInk(strokes[ns.id]);
       state.sheets.splice(state.sheets.indexOf(sh)+1,0,ns);touch('sheet',ns.id);renderTab();updatePageLbl();toast('Hoja duplicada');break}
     case 'up':{const i=state.sheets.findIndex(x=>x.id===v);if(i>0){const[x]=state.sheets.splice(i,1);state.sheets.splice(i-1,0,x);touch('state');renderTab();updatePageLbl()}break}
@@ -1662,7 +1672,7 @@ async function restoreFrom(file){
 }
 async function exportPNG(withInk){
   const s=cur();const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
-  x.drawImage(paperCanvas,0,0,W,H);if(withInk)x.drawImage(inkCanvas,0,0,W,H);
+  x.drawImage(paperCanvas,0,0,W,H);if(withInk)await capa.dibujar(x,s.stk);if(withInk)x.drawImage(inkCanvas,0,0,W,H);
   const blob=await new Promise(r=>c.toBlob(r,'image/png'));
   const fname=(s.name.replace(/[\\/:*?"<>|]+/g,'-')||'hoja')+(withInk?'':' (plantilla)')+'.png';
   const r=await saveFile(fname,blob,'Imagen guardada ✓');
@@ -1726,7 +1736,7 @@ function openStrokeOrder(){
 /* =========================================================
    Arranque
    ========================================================= */
-function renderAll(){updateToolbar();updateStreak();renderTab();applyZoom();renderPaper();drawInk()}
+function renderAll(){updateToolbar();updateStreak();renderTab();applyZoom();renderPaper();capa.hojaNueva();drawInk()}
 
 function bindToolbar(){
   $('#btnPanel').onclick=()=>{document.body.classList.toggle('panel-open');setTimeout(applyZoom,280)};

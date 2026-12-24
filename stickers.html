@@ -451,7 +451,7 @@ function espejoNotas(p,al,fuera){let l=[];try{l=JSON.parse(localStorage.getItem(
 /* ================= Papelera ================= */
 async function tirar(kind,data,extra={}){await DB.put('basura',Object.assign({id:'b'+uid(),kind,data,at:Date.now()},extra));}
 async function limpiarBasura(){const lim=Date.now()-30*864e5;for(const b of await DB.all('basura'))if(b.at<lim)await DB.del('basura',b.id);
-  const viejos=(await Stk.todos('basura')).filter(b=>(b.borrado||0)<lim);if(!viejos.length)return;const uso=(await DB.all('hojas')).map(h=>h.data).join('')+JSON.stringify(AL)+JSON.stringify(await DB.all('basura'));for(const v of viejos)if(!uso.includes(v.id))await Stk.quitar('basura',v.id);}
+  const viejos=(await Stk.todos('basura')).filter(b=>(b.borrado||0)<lim);if(!viejos.length)return;const uso=(await DB.all('hojas')).map(h=>h.data).join('')+JSON.stringify(AL)+JSON.stringify(await DB.all('basura'));for(const v of viejos)if(!v.usado&&!uso.includes(v.id))await Stk.quitar('basura',v.id);}
 
 /* ================= Ventanas ================= */
 function openModal(html,cls=''){const m=$('#modal');m.innerHTML=`<div class="sheet ${cls}">${html}</div>`;m.classList.remove('hidden');const sh=m.firstElementChild;$$('[data-close]',sh).forEach(b=>b.onclick=closeModal);m.onclick=e=>{if(e.target===m&&!m._lock)closeModal();};return sh;}
@@ -481,7 +481,7 @@ $('#btnNew').onclick=()=>albumDialog();
 $('#hBody').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.al)return openAlbum(d.al);if(d.am)return albumMenu(d.am);if(d.go){const[a,p]=d.go.split('|');const al=AL.find(x=>x.id===a);return openAlbum(a,al.pages.indexOf(p));}
   if(d.h==='col'||d.h==='imp')return Stk.abrir({tipo:d.h==='imp'?'mios':undefined,aviso:toast,alElegir:async r=>{const a=[...AL].sort((x,y)=>(y.updated||0)-(x.updated||0))[0];if(!a)return;await openAlbum(a.id);pegar(r);toast('Pegado en «'+a.title+'»');}});
-  if(d.h==='vaciar'){if(!await ask({t:'¿Vaciar la papelera?',m:'Todo lo que hay dentro se borra para siempre.'},'Vaciar',true))return;const bh=await DB.all('basura');const uso=(await DB.all('hojas')).map(h=>h.data).join('')+JSON.stringify(AL);for(const x of bh)await DB.del('basura',x.id);let q=0;for(const x of await Stk.todos('basura')){if(uso.includes(x.id)){q++;continue;}await Stk.quitar('basura',x.id);}renderHome();toast(q?`Papelera vaciada. ${q} se ${q===1?'queda':'quedan'} porque ${q===1?'está':'están'} en tus hojas.`:'Papelera vaciada');return;}
+  if(d.h==='vaciar'){if(!await ask({t:'¿Vaciar la papelera?',m:'Todo lo que hay dentro se borra para siempre.'},'Vaciar',true))return;const bh=await DB.all('basura');const uso=(await DB.all('hojas')).map(h=>h.data).join('')+JSON.stringify(AL);for(const x of bh)await DB.del('basura',x.id);let q=0;for(const x of await Stk.todos('basura')){if(x.usado||uso.includes(x.id)){q++;continue;}await Stk.quitar('basura',x.id);}renderHome();toast(q?`Papelera vaciada. ${q} se ${q===1?'queda':'quedan'} porque ${q===1?'está':'están'} en tus hojas o apuntes.`:'Papelera vaciada');return;}
   if(d.rc){await Stk.restaurar(d.rc);renderHome();return toast('Ha vuelto a tu colección');}
   if(d.rb){const x=await DB.get('basura',d.rb);if(!x)return;await recuperar(x);renderHome();}};
 async function recuperar(x){

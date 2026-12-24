@@ -3,6 +3,10 @@
 <head>
 <meta charset="utf-8">
 <script src="sync.js"></script>
+<script src="paletas.js"></script>
+<script src="stickers-dibujos.js"></script>
+<script src="stickers.js"></script>
+<script src="stickers-capa.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -556,6 +560,7 @@ async function composePage(page,scale=1.5){
       }
     }
   }
+  await capa.dibujar(ctx,page.stk);
   drawAllStrokes(ctx,page.strokes);
   return c;
 }
@@ -1112,6 +1117,8 @@ try{Object.assign(toolCfg,JSON.parse(localStorage.getItem('anatoTools')||'{}'))}
 const saveTools=()=>{try{localStorage.setItem('anatoTools',JSON.stringify(toolCfg))}catch(e){}};
 
 const cPaper=$('#cPaper'),cInk=$('#cInk'),cLive=$('#cLive'),layer=$('#itemsLayer'),wrap=$('#pageWrap'),sc=$('#scroller');
+/* Stickers de シール帳: van en page.stk, entre el papel y la tinta */
+const capa=StkCapa({pagina:wrap,antes:cInk,ancho:()=>ed.page?ed.page.w:0,alto:()=>ed.page?ed.page.h:0,lista:()=>ed.page?(ed.page.stk=ed.page.stk||[]):null,cambia:()=>save(),aviso:t=>toast(t),alModo:on=>{const b=$('#tStk');if(b)b.classList.toggle('on',on)}});
 const xPaper=cPaper.getContext('2d'),xInk=cInk.getContext('2d'),xLive=cLive.getContext('2d');
 
 const ICONS={
@@ -1132,6 +1139,7 @@ function buildToolbar(){
     `<button class="tool" id="tRuler" title="Regla: líneas rectas (R)">${ICONS.ruler}</button>
      <button class="tool" data-tool="text" title="Texto con teclado (T)">${ICONS.text}</button>
      <button class="tool" id="tImg" title="Insertar imagen">${ICONS.image}</button>
+     <button class="tool" id="tStk" title="Stickers, washi, sellos y GIFs" style="font-size:22px">🎀</button>
      <button class="tool" data-tool="move" title="Mover / redimensionar imágenes y textos (V)">${ICONS.move}</button>
      <span class="sep"></span>
      ${PALETTE.map(c=>`<button class="col" data-col="${c}" style="background:${c}" title="${c}"></button>`).join('')}
@@ -1143,7 +1151,8 @@ function buildToolbar(){
   tb.querySelectorAll('[data-col]').forEach(b=>b.onclick=()=>setColor(b.dataset.col));
   $('#tColor').oninput=e=>setColor(e.target.value);
   $('#tRuler').onclick=()=>{ed.ruler=!ed.ruler;refreshToolbar();toast(ed.ruler?'Regla activada: lápiz, rotulador y subrayador trazan líneas rectas':'Regla desactivada',1600)};
-  $('#tImg').onclick=imageMenu;
+  $('#tImg').onclick=()=>{capa.modo(false);imageMenu()};
+  $('#tStk').onclick=()=>{if(ed.editing)stopEditing();selectItem(null);capa.boton()};
   $('#tRange').oninput=e=>setSize(+e.target.value);
   const fs=$('#tFont');fs.innerHTML=fontOptions().map(([v,n])=>`<option value='${esc(v)}' style='font-family:${esc(v)}'>${esc(n)}</option>`).join('');
 }
@@ -1167,6 +1176,7 @@ function refreshToolbar(){
   const ed_=$('#editor');ed_.dataset.tool=ed.tool;ed_.dataset.mode=(ed.tool==='text'||ed.tool==='move')?'items':'draw';
 }
 function setTool(t){
+  capa.modo(false);
   if(ed.editing)stopEditing();
   if(t!=='move'&&t!=='text')selectItem(null);
   ed.tool=t;if(['pencil','marker','highlighter'].includes(t))ed.lastPen=t;
@@ -1237,11 +1247,12 @@ async function addTemplatePage(key){
   toast('Plantilla añadida: escribe a mano o toca con la herramienta T',2200);
 }
 async function closeEditor(){
+  capa.modo(false);
   if(ed.editing)stopEditing();
   await flushSave();
   const nb=ed.nb;
   try{const p0=await DB.get('page:'+nb.pages[0]);if(p0){const c=await composePage(p0,.3);nb.thumb=c.toDataURL('image/jpeg',.7);await saveNotebooks()}}catch(e){console.warn(e)}
-  ed.nb=null;ed.page=null;
+  ed.nb=null;ed.page=null;capa.hojaNueva();
   $('#editor').classList.add('hidden');$('#home').classList.remove('hidden');renderHome();
 }
 async function loadPage(i){
@@ -1254,7 +1265,7 @@ async function loadPage(i){
   if(p.bg){try{ed.bgImg=await loadImage(p.bg)}catch(e){}}
   $('#pNum').textContent=`${i+1} / ${nb.pages.length}`;
   $('#pPrev').disabled=i===0;$('#pNext').disabled=i===nb.pages.length-1;
-  layout();sc.scrollTop=0;sc.scrollLeft=0;updateUndoBtns();updateMarkBtn();
+  capa.hojaNueva();layout();sc.scrollTop=0;sc.scrollLeft=0;updateUndoBtns();updateMarkBtn();
 }
 function layout(){
   const p=ed.page;if(!p)return;

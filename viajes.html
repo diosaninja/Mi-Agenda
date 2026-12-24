@@ -3,6 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <script src="sync.js"></script>
+<script src="paletas.js"></script>
+<script src="stickers-dibujos.js"></script>
+<script src="stickers.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -216,6 +219,8 @@ nav.bot button.on .e{filter:none;transform:scale(1.08)}
 .el.photo .pc{position:absolute;left:3%;right:3%;bottom:1%;font-family:var(--hand);text-align:center;line-height:1.1;white-space:nowrap;overflow:hidden}
 .el.photo.plain{padding:0;background:none}
 .el.photo.plain .pc{display:none}
+.el.stk img{width:100%;height:100%;display:block;pointer-events:none}
+.el.stk.noimg{min-height:1em}
 .el.sticker{line-height:1;text-align:center;filter:drop-shadow(0 .08em .12em rgba(0,0,0,.25))}
 .el.washi{opacity:.82;box-shadow:0 .05em .2em rgba(0,0,0,.12);clip-path:polygon(0 8%,3% 0,6% 10%,9% 0,12% 8%,15% 0,100% 0,100% 100%,97% 92%,94% 100%,91% 90%,88% 100%,0 100%,3% 50%)}
 .el.text{line-height:1.25;white-space:pre-wrap;word-break:break-word}
@@ -416,7 +421,9 @@ async function blobURL(key){ if(!key) return null; if(urlCache[key]) return urlC
 function dropURL(key){ if(urlCache[key]){ URL.revokeObjectURL(urlCache[key]); delete urlCache[key]; } }
 async function delFile(key){ dropURL(key); try{ await fileOp('del',key); }catch(e){} }
 function hydrate(root){ (root||document).querySelectorAll('[data-k]').forEach(async el=>{ const u=await blobURL(el.dataset.k);
-  if(!u){ if(el.dataset.k2){ const u2=await blobURL(el.dataset.k2); if(u2){ setImg(el,u2); return; } } el.classList.add('noimg'); return; } setImg(el,u); }); }
+  if(!u){ if(el.dataset.k2){ const u2=await blobURL(el.dataset.k2); if(u2){ setImg(el,u2); return; } } el.classList.add('noimg'); return; }
+  if(el.dataset.fijo){ try{ if(!quietos[el.dataset.k]) quietos[el.dataset.k]=URL.createObjectURL(await Stk.congelar(await fileOp('get',el.dataset.k))); setImg(el,quietos[el.dataset.k]); return; }catch(e){} }
+  setImg(el,u); }); }
 function setImg(el,u){ if(el.tagName==='IMG') el.src=u; else el.style.backgroundImage=`url("${u}")`; }
 
 /* ---------- imágenes (se comprimen al subirlas) ---------- */
@@ -910,15 +917,18 @@ TABF.docs=(t,b)=>{
    Coordenadas en «unidades de página»: 100 = ancho de la página.
    ========================================================= */
 let sbSel=null, sbRO=null;
-const SBDEF={photo:{w:40,fs:3.2},sticker:{w:16,fs:13},washi:{w:34,fs:3},text:{w:40,fs:4},label:{w:0,fs:3.4},postage:{w:18,fs:2.4},pmk:{w:34,fs:3},tk:{w:38,fs:4}};
+const stkSrc=e=>StkArt.url(e.ref,Math.round(e.w*10),Math.round(e.w*10*e.a));
+const SBDEF={photo:{w:40,fs:3.2},sticker:{w:16,fs:13},stk:{w:18,fs:4},washi:{w:34,fs:3},text:{w:40,fs:4},label:{w:0,fs:3.4},postage:{w:18,fs:2.4},pmk:{w:34,fs:3},tk:{w:38,fs:4}};
 function curPage(t){ if(!t.pages.length) t.pages.push({id:uid(),bg:'antiguo',els:[]}); if(V.page>=t.pages.length) V.page=t.pages.length-1; if(V.page<0) V.page=0; return t.pages[V.page]; }
 function elStyle(e){ let s=`left:calc(var(--u)*${e.cx});top:calc(var(--u)*${e.cy});font-size:calc(var(--u)*${e.fs});transform:translate(-50%,-50%) rotate(${e.r||0}deg);z-index:${e.z||1};`;
   if(e.w) s+=`width:calc(var(--u)*${e.w});`; if(e.k==='washi') s+=`height:calc(var(--u)*${e.w*.2});background:${(WASHI.find(x=>x[0]===e.v)||WASHI[0])[1]};`;
+  if(e.k==='stk') s+=`height:calc(var(--u)*${Math.round(e.w*e.a*10)/10});opacity:${e.op||1};`;
   if(e.col) s+=`color:${e.col};`; return s; }
 function elInner(e,id){
   switch(e.k){
     case 'photo': return `<img data-k="o:${e.pid}" data-k2="t:${e.pid}" alt=""><div class="pc" style="font-size:1.5em">${esc(e.cap||'')}</div>`;
     case 'sticker': return esc(e.v);
+    case 'stk': return e.ref?`<img src="${esc(stkSrc(e))}" alt="">`:`<img data-k="${esc(e.f)}"${e.fix?' data-fijo="1"':''} alt="">`;
     case 'washi': return '';
     case 'text': return esc(e.v);
     case 'label': return esc(e.v);
@@ -936,7 +946,7 @@ TABF.album=(t,b)=>{
    <div class="sbbar"><button class="btn ic" data-act="sbPrev" ${V.page?'':'disabled'}>◀</button><span class="type" style="align-self:center">Página ${V.page+1} / ${t.pages.length}</span><button class="btn ic" data-act="sbNext" ${V.page<t.pages.length-1?'':'disabled'}>▶</button>
     <button class="btn sm" data-act="sbNewPage">+ Página</button><select id="sbBg" style="width:auto">${[['antiguo','Papel antiguo'],['kraft','Kraft'],['cuadricula','Cuadrícula'],['rayas','Rayas'],['azul','Azul postal'],['negro','Negro']].map(([k,n])=>`<option value="${k}" ${pg.bg===k?'selected':''}>${n}</option>`).join('')}</select>
     <button class="btn sm danger" data-act="sbDelPage">🗑️ Página</button></div>
-   <div class="sbbar"><button class="btn" data-act="sbAdd" data-id="photo">📷 Foto</button><button class="btn" data-act="sbAdd" data-id="sticker">🌸 Pegatina</button><button class="btn" data-act="sbAdd" data-id="pmk">📮 Matasellos</button><button class="btn" data-act="sbAdd" data-id="postage">🖼️ Sello</button>
+   <div class="sbbar"><button class="btn" data-act="sbAdd" data-id="stk" style="background:#e9cfc9">🎀 Stickers y GIFs</button><button class="btn" data-act="sbAdd" data-id="photo">📷 Foto</button><button class="btn" data-act="sbAdd" data-id="sticker">🌸 Pegatina</button><button class="btn" data-act="sbAdd" data-id="pmk">📮 Matasellos</button><button class="btn" data-act="sbAdd" data-id="postage">🖼️ Sello</button>
     <button class="btn" data-act="sbAdd" data-id="washi">🎀 Washi</button><button class="btn" data-act="sbAdd" data-id="text">✍️ Texto</button><button class="btn" data-act="sbAdd" data-id="label">🏷️ Etiqueta</button><button class="btn" data-act="sbAdd" data-id="tk">🎫 Ticket</button></div>
    <div class="sbtool" id="sbTool"><span class="muted" style="align-self:center">Toca un elemento para moverlo · ⤡ gira y cambia el tamaño</span></div>
    <div class="page bg-${pg.bg}" id="pg">${pageHTML(pg)}</div></div>`;
@@ -949,7 +959,7 @@ TABF.album=(t,b)=>{
 function sbToolbar(t,pg){
   const tb=$('#sbTool'); if(!tb) return; const e=pg.els.find(x=>x.id===sbSel);
   if(!e){ tb.innerHTML='<span class="muted" style="align-self:center">Toca un elemento para moverlo · ⤡ gira y cambia el tamaño</span>'; return; }
-  tb.innerHTML=`${['photo','text','label','postage','pmk','tk','washi','sticker'].includes(e.k)?'<button class="btn sm" data-act="sbEdit">✏️ Editar</button>':''}<button class="btn sm" data-act="sbDup">⧉ Duplicar</button><button class="btn sm" data-act="sbUp">⬆️ Delante</button><button class="btn sm" data-act="sbDown">⬇️ Detrás</button><button class="btn sm" data-act="sbStraight">⟲ Recto</button><button class="btn sm danger" data-act="sbDel">🗑️</button><button class="btn sm dark" data-act="sbDone">✓</button>`;
+  tb.innerHTML=`${['photo','text','label','postage','pmk','tk','washi','sticker','stk'].includes(e.k)?'<button class="btn sm" data-act="sbEdit">✏️ Editar</button>':''}<button class="btn sm" data-act="sbDup">⧉ Duplicar</button><button class="btn sm" data-act="sbUp">⬆️ Delante</button><button class="btn sm" data-act="sbDown">⬇️ Detrás</button><button class="btn sm" data-act="sbStraight">⟲ Recto</button><button class="btn sm danger" data-act="sbDel">🗑️</button><button class="btn sm dark" data-act="sbDone">✓</button>`;
 }
 function bindPage(t,pg,P){
   let mode=null, st=null; const pts=new Map();
@@ -986,7 +996,26 @@ function bindPage(t,pg,P){
 function sbRedraw(t){ const pg=curPage(t), P=$('#pg'); if(!P) return; P.innerHTML=pageHTML(pg); P.querySelectorAll('.el').forEach(x=>x.classList.toggle('sel',x.dataset.el===sbSel)); hydrate(P); sbToolbar(t,pg); }
 function sbPush(t,e){ const pg=curPage(t); const d=SBDEF[e.k]; const z=pg.els.reduce((m,x)=>Math.max(m,x.z||1),0)+1;
   const o=Object.assign({id:uid(),cx:22+Math.random()*56,cy:22+Math.random()*90,r:Math.round(Math.random()*10-5),w:d.w,fs:d.fs,z},e); pg.els.push(o); sbSel=o.id; save(); sbRedraw(t); return o; }
+/* シール帳: tu colección común */
+const quietos={};
+async function sbStickers(t){ Stk.abrir({aviso:x=>toast(x),alElegir:async r=>{
+  const o={k:'stk',w:Math.round(r.w)/10,a:Math.round(r.h/r.w*1000)/1000,r:r.ref&&r.ref.k==='se'?-6:0,cx:50,cy:55+Math.random()*16};
+  if(r.mio){ o.f='m:'+r.mio.id; if(r.mio.gif) o.gif=1; try{ if(!await fileOp('get',o.f)) await fileOp('put',o.f,r.mio.blob); }catch(e){ toast('No se pudo guardar: puede que falte espacio'); return; } } else o.ref=r.ref;
+  sbPush(t,o); }}); }
+function sbStkForm(t,e){ const T=Stk.tonos(), largo=e.ref&&['w','no'].includes(e.ref.k); const h0=e.w*e.a;
+  openModal(`<h3>🎀 Sticker</h3>${e.ref&&e.ref.k!=='em'?`<label class="f">COLOR</label><div class="swatches" id="skC" style="flex-wrap:wrap"><button data-i="-1" class="btn sm" style="width:auto;border-radius:12px">Original</button>${T.map((x,i)=>`<button data-i="${i}" title="${esc(x.n)}" style="background:linear-gradient(135deg,${x.c[0]} 0 38%,${x.c[1]} 38% 70%,${x.c[2]} 70%)"></button>`).join('')}</div>`:''}
+   ${e.ref&&e.ref.k==='s'?`<label class="f">ESTILO</label><div class="chips" id="skE">${StkArt.ESTILOS.map(([k,n])=>`<button class="chip ${(e.ref.e||'plano')===k?'on':''}" data-v="${k}">${n}</button>`).join('')}</div>`:''}
+   ${largo?`<label class="f">LARGO</label><input type="range" id="skL" min="8" max="110" value="${Math.round(e.w)}">`:''}
+   ${e.gif?`<label class="f"><input type="checkbox" id="skF" ${e.fix?'checked':''} style="width:18px;height:18px;vertical-align:middle"> Dejar el GIF fijo</label>`:''}
+   <label class="f">TRANSPARENCIA</label><input type="range" id="skO" min="15" max="100" value="${Math.round((e.op||1)*100)}">
+   <div class="acts"><button class="btn pri" id="eOk">Listo</button></div>`,r=>{ const ya=()=>{ save(); sbRedraw(t); };
+    const c=r.querySelector('#skC'); if(c) c.onclick=ev=>{ const b=ev.target.closest('[data-i]'); if(b){ e.ref=Stk.recolorear(e.ref,b.dataset.i==='-1'?null:T[+b.dataset.i].c); ya(); } };
+    const s=r.querySelector('#skE'); if(s) s.onclick=ev=>{ const b=ev.target.closest('[data-v]'); if(b){ e.ref=Object.assign({},e.ref,{e:b.dataset.v}); s.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); ya(); } };
+    const l=r.querySelector('#skL'); if(l) l.oninput=()=>{ e.w=+l.value; e.a=Math.round(h0/e.w*1000)/1000; ya(); };
+    const f=r.querySelector('#skF'); if(f) f.onchange=()=>{ e.fix=f.checked?1:0; ya(); };
+    const o=r.querySelector('#skO'); o.oninput=()=>{ e.op=+o.value/100; ya(); }; r.querySelector('#eOk').onclick=closeModal; }); }
 function sbAddPicker(t,kind){
+  if(kind==='stk') return sbStickers(t);
   if(kind==='photo'){
     const chosen=new Set();
     openModal(`<h3>📷 Fotos para la página</h3>${t.photos.length?`<div class="pickgrid">${t.photos.map(p=>`<img data-k="t:${p.id}" data-p="${p.id}" alt="">`).join('')}</div>`:'<p class="muted">Este viaje aún no tiene fotos.</p>'}
@@ -1017,6 +1046,7 @@ function sbAddPicker(t,kind){
   if(kind==='tk') return sbPush(t,{k:'tk',kk:'ADMIT ONE',v:t.name,r1:fmtRange(t.start,t.end)});
 }
 function sbEditForm(t,e,isNew){
+  if(e.k==='stk') return sbStkForm(t,e);
   const colors=`<label class="f">COLOR / TINTA</label><div class="swatches" id="eCol">${INKS.concat(['#ffffff']).map(c=>`<button data-c="${c}" style="background:${c}" class="${c===e.col?'on':''}"></button>`).join('')}</div>`;
   let body='';
   if(e.k==='photo') body=`<label class="f">PIE DE FOTO</label><input id="eV" class="hand" style="font-size:22px" value="${esc(e.cap||'')}"><label class="f"><input type="checkbox" id="ePl" ${e.plain?'checked':''} style="width:18px;height:18px;vertical-align:middle"> Sin marco Polaroid</label>`;
@@ -1185,6 +1215,7 @@ async function renderMore(app){
 async function backupOut(){
   toast('Preparando la copia…',60000); const files={}; const keys=[];
   S.trips.forEach(t=>{ t.photos.forEach(p=>keys.push('o:'+p.id,'t:'+p.id)); t.tickets.forEach(k=>{ if(k.file) keys.push(...(k.file.img?['o:'+k.id,'t:'+k.id]:['f:'+k.id])); }); });
+  S.trips.forEach(t=>t.pages.forEach(p=>p.els.forEach(e=>{ if(e.k==='stk'&&e.f&&!keys.includes(e.f)) keys.push(e.f); })));
   S.wishes.forEach(w=>{ if(w.img) keys.push('o:'+w.img,'t:'+w.img); });
   for(const k of keys){ const b=await fileOp('get',k); if(b) files[k]=await new Promise(r=>{ const fr=new FileReader(); fr.onload=()=>r(fr.result); fr.readAsDataURL(b); }); }
   const blob=new Blob([JSON.stringify({app:'mis-viajes',ver:1,date:Date.now(),state:S,files})],{type:'application/json'});
