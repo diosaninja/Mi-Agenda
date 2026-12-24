@@ -194,7 +194,8 @@ input[type=text]{width:100%;font-size:16px;padding:11px 12px;border-radius:10px;
 #ppStage{position:absolute;left:0;top:0;transform-origin:0 0;background:#fff;box-shadow:0 2px 18px rgba(0,0,0,.14)}
 #ppStage canvas{position:absolute;left:0;top:0;width:100%;height:100%}
 .tools{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;padding:8px max(env(safe-area-inset-right),12px) 4px max(env(safe-area-inset-left),12px);background:var(--bg);border-top:1px solid var(--line)}
-.tools .seg{flex:0 1 300px}
+.tools .seg{flex:0 1 380px}
+.tools .sz b{font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;display:inline-block;min-width:2.2em}
 .tools .sz{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);flex:1 1 160px;max-width:260px}
 .tools .sz input{flex:1}
 .tog{min-height:38px;padding:0 14px;border-radius:19px;background:var(--seg);font-size:14px;font-weight:600;color:var(--muted)}
@@ -219,6 +220,8 @@ input[type=text]{width:100%;font-size:16px;padding:11px 12px;border-radius:10px;
       <label class="pick"><input type="file" id="iFile" accept="image/*,application/pdf,.pdf" hidden>
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
         <span id="iPickTxt">Elegir lámina (imagen o PDF)</span></label>
+      <div class="grp"><div class="lbl">Resolución</div><div class="seg" id="iRes"><button data-v="0" class="on">Normal</button><button data-v="1">Alta (detalles finos)</button></div>
+        <div class="hint">«Alta» para cuadrículas, diagonales y aspas: el pincel fino queda más nítido. Ocupa más memoria.</div></div>
       <div class="grp"><div class="lbl">Tipo de imagen</div><div class="seg" id="iSrc"><button data-v="0" class="on">Descarga o captura</button><button data-v="1">Foto de papel</button></div>
         <div class="hint">«Foto de papel» quita las sombras y el tono del papel.</div></div>
       <div class="grp"><label for="iThr">Líneas <span id="iThrV"></span></label><input type="range" id="iThr" min="80" max="240" value="215">
@@ -249,9 +252,10 @@ input[type=text]{width:100%;font-size:16px;padding:11px 12px;border-radius:10px;
   <div class="prog"><i id="ppProg"></i></div>
   <div id="ppView"><div id="ppStage"><canvas id="ppColor"></canvas><canvas id="ppHl"></canvas><canvas id="ppStroke"></canvas><canvas id="ppLine"></canvas><canvas id="ppLeg"></canvas></div></div>
   <div class="tools">
-    <div class="seg" id="ppTool"><button data-v="fill" class="on">Rellenar</button><button data-v="brush">Lápiz</button><button data-v="erase">Goma</button></div>
-    <label class="sz" id="ppSz"><span>Grosor</span><input type="range" id="ppSize" min="2" max="70" value="16"></label>
+    <div class="seg" id="ppTool"><button data-v="fill" class="on">Rellenar</button><button data-v="brush">Lápiz</button><button data-v="line">Línea</button><button data-v="erase">Goma</button></div>
+    <label class="sz" id="ppSz"><span>Grosor <b id="ppSzV"></b></span><input type="range" id="ppSize" min="0" max="100" step="1" value="50"></label>
     <button class="tog on" id="ppClip" title="El lápiz y la goma no se salen de la zona donde empiezas">No salirme</button>
+    <button class="tog on" id="ppSnap" title="La línea se ajusta a horizontal, vertical y diagonal (45°)">Ajustar 45°</button>
     <button class="tog on" id="ppCheck" title="Avisar si el color no es el número de la zona">Comprobar números</button>
   </div>
   <div class="palette" id="ppPal"></div>
@@ -697,8 +701,8 @@ async function printThumb(cv,e){const m=LS.get('pxn_p_'+e.id,null);if(!m)return;
   cv.width=320;cv.height=240;const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,320,240);const s=Math.min(310/m.w,230/m.h);g.drawImage(c,(320-m.w*s)/2,(240-m.h*s)/2,m.w*s,m.h*s)}
 
 /* ---------- procesar la lámina ---------- */
-function processPrint(img,paper,thr,crop){
-  const iw=img.naturalWidth,ih=img.naturalHeight,L0=Math.max(iw,ih),s=Math.min(1600,Math.max(1200,L0))/L0,w=Math.max(8,Math.round(iw*s)),h=Math.max(8,Math.round(ih*s)),N=w*h;
+function processPrint(img,paper,thr,crop,hi){
+  const iw=img.naturalWidth,ih=img.naturalHeight,L0=Math.max(iw,ih),s=(hi?2600:Math.min(1600,Math.max(1200,L0)))/L0,w=Math.max(8,Math.round(iw*s)),h=Math.max(8,Math.round(ih*s)),N=w*h;
   const d=downscale(img,w,h),g=new Float32Array(N),col=new Uint8Array(N);
   for(let i=0;i<N;i++){const o=i*4;g[i]=.299*d[o]+.587*d[o+1]+.114*d[o+2]}
   if(paper){const BS=Math.max(16,Math.round(Math.max(w,h)/24)),bw=Math.ceil(w/BS),bh=Math.ceil(h/BS),B=new Float32Array(bw*bh);
@@ -795,7 +799,7 @@ async function pdfToUrl(f){$('#iInfo').textContent='Abriendo el PDF…';let lib;
   return URL.createObjectURL(await new Promise(r=>cv.toBlob(r,'image/png')))}
 
 /* ---------- pantalla de importar ---------- */
-let iBoxes=[],iImg=null,iPaper=0,iData=null,iLeg=[],iNames=[],iTimer=null,iEdit=-1;
+let iHi=0,iBoxes=[],iImg=null,iPaper=0,iData=null,iLeg=[],iNames=[],iTimer=null,iEdit=-1;
 function openImport(){show('imp');iImg=null;iData=null;iLeg=[];iNames=[];$('#iGo').disabled=true;$('#iPh').style.display='';$('#iPrev').style.display='none';$('#iInfo').textContent='';$('#iPickTxt').textContent='Elegir lámina (imagen o PDF)';
   $('#iName').value='Lámina · '+new Date().toLocaleDateString('es-ES',{day:'numeric',month:'short'});$('#iThrV').textContent=$('#iThr').value;renderLeg();fillPalSel()}
 function fillPalSel(){const s=$('#iPalSel');if(!HASPAL){s.hidden=true;return}const l=Paletas.list().filter(p=>p.colors.length);s.hidden=!l.length;
@@ -811,6 +815,7 @@ $('#iLeg').onclick=e=>{const t=e.target.closest('button');if(!t)return;
 $('#iColor').addEventListener('change',e=>{if(iEdit<0)return;if(iEdit>=iLeg.length){iLeg.push(e.target.value);iNames.push('');iBoxes.push(null)}else{iLeg[iEdit]=e.target.value;iNames[iEdit]=''}iEdit=-1;renderLeg()});
 $('#iSavePal').onclick=()=>savePalette($('#iName').value.trim()||'Leyenda',iLeg,iNames);
 $$('#iSrc button').forEach(b=>b.onclick=()=>{iPaper=+b.dataset.v;$$('#iSrc button').forEach(x=>x.classList.toggle('on',x===b));$('#iThr').value=iPaper?195:215;$('#iThrV').textContent=$('#iThr').value;iRegen(false)});
+$$('#iRes button').forEach(b=>b.onclick=()=>{iHi=+b.dataset.v;$$('#iRes button').forEach(x=>x.classList.toggle('on',x===b));iRegen(false)});
 $('#iThr').oninput=e=>{$('#iThrV').textContent=e.target.value;iRegen(false)};
 $('#iCrop').onchange=()=>iRegen(false);
 $('#iGap').oninput=e=>{$('#iGapV').textContent=e.target.value;iRegen(false)};
@@ -819,16 +824,16 @@ $('#iFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f
     if(nm&&!/^(IMG|image|DSC|PXL)[-_ ]?\d/i.test(nm)&&nm.length<40)$('#iName').value=nm.replace(/[_-]+/g,' ');iRegen(true)}
   catch(err){$('#iInfo').textContent=err&&err.pdf?err.message:'No he podido abrir esa imagen. Prueba con otra (JPG, PNG o PDF).'}};
 function iRegen(newImg){if(!iImg)return;clearTimeout(iTimer);$('#iInfo').textContent='Buscando zonas y colores…';
-  iTimer=setTimeout(()=>{const thr=+$('#iThr').value;iData=processPrint(iImg,iPaper,thr,!$('#iCrop').checked);iData.thr=thr;
+  iTimer=setTimeout(()=>{const thr=+$('#iThr').value;iData=processPrint(iImg,iPaper,thr,!$('#iCrop').checked,iHi);iData.thr=thr;
     if(newImg||iBoxes.length!==iData.boxes.length&&iLeg.length===iData.legend.length){if(newImg){iLeg=iData.legend.slice();iNames=iLeg.map(()=>'');renderLeg()}iBoxes=iData.boxes.slice()}
     else if(!iData.boxes.length)iBoxes=iBoxes.map(()=>null);else iBoxes=iLeg.map((_,i)=>iData.boxes[i]||null);
     let ink=new Uint8Array(iData.w*iData.h);for(let i=0;i<ink.length;i++)ink[i]=iData.lv[i]<thr?1:0;ink=dilate(ink,iData.w,iData.h,gapIt(+$('#iGap').value,iData.w,iData.h));
     const L=label(ink,iData.w,iData.h);let zones=0;const seen=new Uint8Array(L.n);for(let i=0;i<ink.length;i++)if(!ink[i]&&!seen[L.labels[i]]){seen[L.labels[i]]=1;if(L.sizes[L.labels[i]]>=40)zones++}
     const cv=$('#iPrev');cv.width=iData.w;cv.height=iData.h;const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.drawImage(lineCanvasFrom(iData.lv,iData.w,iData.h),0,0);
     drawLegPrev();cv.style.imageRendering='auto';$('#iPh').style.display='none';cv.style.display='block';fitPrev(cv,iData.w,iData.h);
-    $('#iInfo').textContent=`${zones.toLocaleString('es-ES')} zonas · ${iData.legend.length?iData.legend.length+' colores encontrados en la leyenda':'no he encontrado la leyenda: añade los colores a mano'}`;$('#iGo').disabled=false},newImg?30:250)}
+    $('#iInfo').textContent=`${zones.toLocaleString('es-ES')} zonas · ${iData.legend.length?iData.legend.length+' colores encontrados en la leyenda':'no he encontrado leyenda de colores: se usará negro (o añade colores con ＋)'}`;$('#iGo').disabled=false},newImg?30:250)}
 $('#iBack').onclick=()=>{show('lib');renderLib()};
-$('#iGo').onclick=async()=>{if(!iData)return;if(!iLeg.length){toast('Añade al menos un color a la leyenda');return}$('#iGo').disabled=true;
+$('#iGo').onclick=async()=>{if(!iData)return;if(!iLeg.length){iLeg=['#111111'];iNames=['Negro'];iBoxes=[null];renderLeg();toast('Sin leyenda de colores: empiezo con negro (puedes añadir más con ＋)')}$('#iGo').disabled=true;
   const now=Date.now(),id=now.toString(36)+Math.random().toString(36).slice(2,6);
   const m={id,name:$('#iName').value.trim()||'Lámina',mode:'print',w:iData.w,h:iData.h,thr:iData.thr,gap:+$('#iGap').value,palette:iLeg.slice(),names:iNames.some(Boolean)?iNames.slice():null,boxes:iBoxes.slice(),time:0,created:now,updated:now,done:false,doneRegs:[]};
   const btn=$('#iGo');btn.textContent='Leyendo los números…';
@@ -859,7 +864,7 @@ async function openPrint(m){M=m;REC=await IDB.get(m.id);if(!REC){toast('No encue
   ptot=new Int32Array(m.palette.length+2);pcnt=new Int32Array(m.palette.length+2);if(PN)for(let r=0;r<n;r++)if(PN[r]>0){ptot[PN[r]]++;if(regDone[r])pcnt[PN[r]]++}
   undoS=[];qsel=Math.min(m.sel||0,m.palette.length-1);if(PN&&pcnt[qsel+1]>=ptot[qsel+1]){const k=nextLeft(qsel);if(k>=0)qsel=k}
   $('#ppName').textContent=m.name;buildPPal();setTool(PN?'fill':tool);drawHl();drawLeg();pProg();
-  $('#ppSize').value=prefs.bsize||16;$('#ppClip').classList.toggle('on',clipOn);show('pp');requestAnimationFrame(()=>qfit(false));qt0=Date.now()}
+  $('#ppSize').value=vFromSz(prefs.bsize||8);showSz();$('#ppClip').classList.toggle('on',clipOn);show('pp');requestAnimationFrame(()=>qfit(false));qt0=Date.now()}
 function buildPPal(){const el=$('#ppPal');el.innerHTML='';M.palette.forEach((hx,i)=>{const b=document.createElement('button');b.className='chip';b.setAttribute('aria-label','Color '+(i+1));
     b.innerHTML=`<span class="dot" style="background:${hx};color:${lum(hex2rgb(hx))>150?'#1d1d1f':'#fff'}"></span><span class="num">${numTxt(i+1)}</span>`;
     let lt=null,lp=false;b.addEventListener('pointerdown',()=>{lp=false;lt=setTimeout(()=>{lp=true;pEdit=i;$('#ppColorIn').value=M.palette[i];$('#ppColorIn').click()},550)});
@@ -884,9 +889,13 @@ function pProg(){if(!PN){$('#ppSub').textContent='Lámina impresa · pintura lib
   let t=0,c=0;for(let v=1;v<ptot.length;v++){t+=ptot[v];c+=pcnt[v]}const pct=t?Math.floor(c/t*100):0;M.pct=pct;$('#ppSub').textContent=`${pct}% · ${c} de ${t} zonas`;$('#ppProg').style.width=pct+'%';return t&&c===t}
 function revertGroup(g){g.slice().reverse().forEach(e=>{cctx.putImageData(e.im,e.x,e.y);if(e.r==null||!PN)return;const r=e.r;if(regDone[r]){regDone[r]=0;pcnt[PN[r]]--}
     if(e.pn!=null){ptot[PN[r]]--;PN[r]=e.pn;ptot[e.pn]++}if(e.wd){regDone[r]=1;pcnt[PN[r]]++}});if(g.some(e=>e.r!=null)){drawHl();M.palette.forEach((_,i)=>pChip(i))}pProg()}
-function setTool(t){tool=t;$('#ppCheck').classList.toggle('on',checkOn);$('#ppCheck').style.display=PN?'':'none';$$('#ppTool button').forEach(b=>b.classList.toggle('on',b.dataset.v===t));$('#ppSz').style.visibility=t==='fill'?'hidden':'';$('#ppClip').style.visibility=t==='fill'?'hidden':''}
+function setTool(t){tool=t;$('#ppSnap').style.display=t==='line'?'':'none';$('#ppSnap').classList.toggle('on',snapLine);$('#ppCheck').classList.toggle('on',checkOn);$('#ppCheck').style.display=PN?'':'none';$$('#ppTool button').forEach(b=>b.classList.toggle('on',b.dataset.v===t));$('#ppSz').style.visibility=t==='fill'?'hidden':'';$('#ppClip').style.visibility=t==='fill'?'hidden':''}
 $$('#ppTool button').forEach(b=>b.onclick=()=>setTool(b.dataset.v));
-$('#ppSize').oninput=e=>{prefs.bsize=+e.target.value;LS.set('pxn_prefs',prefs)};
+const szFromV=v=>Math.round(.3*Math.pow(70/.3,v/100)*10)/10,vFromSz=z=>Math.round(Math.log(Math.max(.3,z)/.3)/Math.log(70/.3)*100);
+function brushSize(){return szFromV(+$('#ppSize').value)}
+function showSz(){$('#ppSzV').textContent=String(brushSize()).replace('.',',')}
+$('#ppSize').oninput=e=>{prefs.bsize=brushSize();LS.set('pxn_prefs',prefs);showSz()};
+$('#ppSnap').onclick=()=>{snapLine=!snapLine;prefs.snap=snapLine;LS.set('pxn_prefs',prefs);$('#ppSnap').classList.toggle('on',snapLine);toast(snapLine?'La línea se ajusta a 45°':'Línea libre')};
 $('#ppCheck').onclick=()=>{checkOn=!checkOn;prefs.check=checkOn;LS.set('pxn_prefs',prefs);$('#ppCheck').classList.toggle('on',checkOn);toast(checkOn?'Te aviso si el color no coincide con el número':'Sin comprobar: pintas cada zona del color que quieras')};
 $('#ppClip').onclick=()=>{clipOn=!clipOn;$('#ppClip').classList.toggle('on',clipOn);toast(clipOn?'El lápiz no se sale de la zona':'Lápiz libre')};
 function pickRegion(ix,iy){const w=M.w,h=M.h;ix=Math.floor(ix);iy=Math.floor(iy);if(ix<0||iy<0||ix>=w||iy>=h)return-1;let i=iy*w+ix;if(!ink[i])return PRG.lab[i];
@@ -898,7 +907,7 @@ function regionPixels(r,cb){const w=M.w,h=M.h,L=PRG.list,id=++stampN;let q=[];
 function rbox(r,pad){pad=GROW+1;const w=M.w,h=M.h,x=Math.max(0,PRG.bx0[r]-pad),y=Math.max(0,PRG.by0[r]-pad);return[x,y,Math.min(w,PRG.bx1[r]+pad+1)-x,Math.min(h,PRG.by1[r]+pad+1)-y]}
 function snap(x,y,w,h){x=Math.max(0,Math.floor(x));y=Math.max(0,Math.floor(y));w=Math.min(M.w-x,Math.ceil(w));h=Math.min(M.h-y,Math.ceil(h));if(w<=0||h<=0)return null;return{x,y,im:cctx.getImageData(x,y,w,h)}}
 function pushUndo(e){if(!e)return;if(group)group.push(e);else{undoS.push([e]);if(undoS.length>25)undoS.shift()}}
-let lastWrongP=0,lastWrongR=-1,checkOn=prefs.check!==false;
+let snapLine=prefs.snap!==false,lastWrongP=0,lastWrongR=-1,checkOn=prefs.check!==false;
 function fillAt(ix,iy,tap){const r=pickRegion(ix,iy);if(r<0||ink[PRG.list[PRG.start[r]]]||(group&&group.done&&group.done.has(r)))return;
   let pn=null;
   if(PN&&PN[r]>0&&checkOn){if(regDone[r])return;if(PN[r]!==qsel+1){if(!tap)return;const now=Date.now();
@@ -916,8 +925,8 @@ function fillAt(ix,iy,tap){const r=pickRegion(ix,iy);if(r<0||ink[PRG.list[PRG.st
 function buildMask(r){mctx.clearRect(0,0,M.w,M.h);if(r<0)return null;const[bx,by,bw,bh]=rbox(r,2),im=mctx.createImageData(bw,bh),w=M.w;
   regionPixels(r,p=>{im.data[(((p/w)|0)-by)*bw*4+(p%w-bx)*4+3]=255});mctx.putImageData(im,bx,by);return[bx,by,bw,bh]}
 function strokeStart(p,pr){const r=clipOn?pickRegion(p.x,p.y):-1;const mb=clipOn&&r>=0?buildMask(r):null;
-  stroke={mb,last:p,box:[p.x,p.y,p.x,p.y],erase:tool==='erase',col:tool==='erase'?'#ffffff':M.palette[qsel],t:Date.now()};strokeSeg(p,p,pr)}
-function strokeSeg(a,b,pr){if(!stroke)return;const lw=(+$('#ppSize').value)*(qPen&&pr?(.35+pr*1.1):1)*(stroke.erase?1.4:1);
+  stroke={mb,last:p,start:p,line:tool==='line',box:[p.x,p.y,p.x,p.y],erase:tool==='erase',col:tool==='erase'?'#ffffff':M.palette[qsel],t:Date.now()};strokeSeg(p,p,stroke.line?null:pr)}
+function strokeSeg(a,b,pr){if(!stroke)return;const bs=brushSize(),lw=Math.max(.3,bs*(qPen&&pr&&bs>2?(.35+pr*1.1):1)*(stroke.erase?1.4:1));
   let x0=Math.min(a.x,b.x)-lw,y0=Math.min(a.y,b.y)-lw,x1=Math.max(a.x,b.x)+lw,y1=Math.max(a.y,b.y)+lw;
   if(stroke.mb){const[mx,my,mw,mh]=stroke.mb;x0=Math.max(x0,mx);y0=Math.max(y0,my);x1=Math.min(x1,mx+mw);y1=Math.min(y1,my+mh);if(x1<=x0||y1<=y0)return}
   x0=Math.floor(x0);y0=Math.floor(y0);x1=Math.ceil(x1);y1=Math.ceil(y1);const B=stroke.box;B[0]=Math.min(B[0],x0);B[1]=Math.min(B[1],y0);B[2]=Math.max(B[2],x1);B[3]=Math.max(B[3],y1);
@@ -933,7 +942,7 @@ async function pSave(){if(!M)return;clearTimeout(qSaveT);if(PN)M.num=rle(Array.f
   try{REC.color=await toBlob($('#ppColor'));await IDB.put(REC)}catch(e){toast('No he podido guardar')}saveMeta(M)}
 /* zoom y gestos */
 function qapply(anim){ppStage.style.transition=anim?'transform .35s ease':'none';ppStage.style.transform=`translate(${qx}px,${qy}px) scale(${qz})`}
-function qfit(anim){const vw=ppView.clientWidth,vh=ppView.clientHeight;qz=Math.min(vw/M.w,vh/M.h)*.95;qx=(vw-M.w*qz)/2;qy=(vh-M.h*qz)/2;qmin=qz*.6;qmax=Math.max(qz*4,10);qapply(anim)}
+function qfit(anim){const vw=ppView.clientWidth,vh=ppView.clientHeight;qz=Math.min(vw/M.w,vh/M.h)*.95;qx=(vw-M.w*qz)/2;qy=(vh-M.h*qz)/2;qmin=qz*.6;qmax=Math.max(qz*10,14);qapply(anim)}
 function qclamp(){const vw=ppView.clientWidth,vh=ppView.clientHeight,m=80;qx=Math.min(vw-m,Math.max(m-M.w*qz,qx));qy=Math.min(vh-m,Math.max(m-M.h*qz,qy))}
 const qp=new Map();let qg=null,qpinch=null,qlast=null,qtwo=null,qT=0;
 const qpos=e=>{const r=ppView.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
@@ -947,6 +956,7 @@ ppView.addEventListener('pointerdown',e=>{if(e.pointerType==='pen')qPen=true;try
     else if(qg==='stroke')strokeEnd(Date.now()-qT<350);qg='pinch';qStartPinch();qtwo={t:Date.now(),moved:0}}});
 ppView.addEventListener('pointermove',e=>{if(!qp.has(e.pointerId))return;const p=qpos(e),prev=qp.get(e.pointerId);qp.set(e.pointerId,p);
   if(qg==='fill'){const a=qimg(qlast),b=qimg(p),n=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/3));for(let i=1;i<=n;i++)fillAt(a.x+(b.x-a.x)*i/n,a.y+(b.y-a.y)*i/n);qlast=p}
+  else if(qg==='stroke'&&stroke&&stroke.line){sctx.clearRect(0,0,M.w,M.h);let b=qimg(p);if(e.shiftKey||snapLine){const dx=b.x-stroke.start.x,dy=b.y-stroke.start.y,a=Math.round(Math.atan2(dy,dx)/(Math.PI/4))*(Math.PI/4),L=Math.hypot(dx,dy);b={x:stroke.start.x+Math.cos(a)*L,y:stroke.start.y+Math.sin(a)*L}}strokeSeg(stroke.start,b,null);qlast=p}
   else if(qg==='stroke'){const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];let a=qlast;for(const ev of evs){const q=qpos(ev);strokeSeg(qimg(a),qimg(q),ev.pressure);a=q}qlast=p}
   else if(qg==='pan'){qx+=p.x-qlast.x;qy+=p.y-qlast.y;qlast=p;qclamp();qapply()}
   else if(qg==='pinch'&&qp.size===2){if(qtwo)qtwo.moved+=Math.hypot(p.x-prev.x,p.y-prev.y);const[a,b]=[...qp.values()],mx=(a.x+b.x)/2,my=(a.y+b.y)/2,d=Math.hypot(a.x-b.x,a.y-b.y);
