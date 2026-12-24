@@ -252,6 +252,7 @@ input[type=text]{width:100%;font-size:16px;padding:11px 12px;border-radius:10px;
     <div class="seg" id="ppTool"><button data-v="fill" class="on">Rellenar</button><button data-v="brush">Lápiz</button><button data-v="erase">Goma</button></div>
     <label class="sz" id="ppSz"><span>Grosor</span><input type="range" id="ppSize" min="2" max="70" value="16"></label>
     <button class="tog on" id="ppClip" title="El lápiz y la goma no se salen de la zona donde empiezas">No salirme</button>
+    <button class="tog on" id="ppCheck" title="Avisar si el color no es el número de la zona">Comprobar números</button>
   </div>
   <div class="palette" id="ppPal"></div>
   <input type="color" id="ppColorIn" hidden>
@@ -861,9 +862,12 @@ async function openPrint(m){M=m;REC=await IDB.get(m.id);if(!REC){toast('No encue
   $('#ppSize').value=prefs.bsize||16;$('#ppClip').classList.toggle('on',clipOn);show('pp');requestAnimationFrame(()=>qfit(false));qt0=Date.now()}
 function buildPPal(){const el=$('#ppPal');el.innerHTML='';M.palette.forEach((hx,i)=>{const b=document.createElement('button');b.className='chip';b.setAttribute('aria-label','Color '+(i+1));
     b.innerHTML=`<span class="dot" style="background:${hx};color:${lum(hex2rgb(hx))>150?'#1d1d1f':'#fff'}"></span><span class="num">${numTxt(i+1)}</span>`;
-    b.onclick=()=>pickColor(i,true);el.appendChild(b);pChip(i)});
-  const add=document.createElement('button');add.className='chip addc';add.innerHTML='<span class="dot">＋</span><span class="cnt">otro</span>';add.onclick=()=>{$('#ppColorIn').value=M.palette[qsel]||'#e05a47';$('#ppColorIn').click()};el.appendChild(add)}
-$('#ppColorIn').addEventListener('change',e=>{M.palette.push(e.target.value);if(M.names)M.names.push('');const t=ptot,c=pcnt;ptot=new Int32Array(M.palette.length+2);pcnt=new Int32Array(M.palette.length+2);ptot.set(t.subarray(0,Math.min(t.length,ptot.length)));pcnt.set(c.subarray(0,Math.min(c.length,pcnt.length)));buildPPal();pickColor(M.palette.length-1,false);qSave()});
+    let lt=null,lp=false;b.addEventListener('pointerdown',()=>{lp=false;lt=setTimeout(()=>{lp=true;pEdit=i;$('#ppColorIn').value=M.palette[i];$('#ppColorIn').click()},550)});
+    ['pointerup','pointerleave','pointercancel'].forEach(t=>b.addEventListener(t,()=>clearTimeout(lt)));b.addEventListener('contextmenu',e=>e.preventDefault());
+    b.onclick=()=>{if(lp)return;pickColor(i,true)};el.appendChild(b);pChip(i)});
+  const add=document.createElement('button');add.className='chip addc';add.innerHTML='<span class="dot">＋</span><span class="cnt">otro</span>';add.onclick=()=>{pEdit=-1;$('#ppColorIn').value=M.palette[qsel]||'#e05a47';$('#ppColorIn').click()};el.appendChild(add)}
+let pEdit=-1;
+$('#ppColorIn').addEventListener('change',e=>{if(pEdit>=0){M.palette[pEdit]=e.target.value;if(M.names)M.names[pEdit]='';const i=pEdit;pEdit=-1;buildPPal();pickColor(i,false);drawLeg();qSave();toast('Color '+numTxt(i+1)+' cambiado');return}M.palette.push(e.target.value);if(M.names)M.names.push('');const t=ptot,c=pcnt;ptot=new Int32Array(M.palette.length+2);pcnt=new Int32Array(M.palette.length+2);ptot.set(t.subarray(0,Math.min(t.length,ptot.length)));pcnt.set(c.subarray(0,Math.min(c.length,pcnt.length)));buildPPal();pickColor(M.palette.length-1,false);qSave()});
 function pChip(i){const b=$('#ppPal').children[i];if(!b)return;const left=PN?ptot[i+1]-pcnt[i+1]:0,done=PN&&ptot[i+1]>0&&left===0;
   b.classList.toggle('sel',i===qsel);b.classList.toggle('done',!!done);b.querySelector('.dot').textContent=done?'✓':left?left:''}
 function pickColor(i,say){const prev=qsel;qsel=i;pChip(prev);pChip(i);if(tool==='erase')setTool('fill');drawHl();drawLeg();
@@ -878,10 +882,12 @@ function drawLeg(){gctx.clearRect(0,0,M.w,M.h);(M.boxes||[]).forEach((b,i)=>{if(
 function hitLeg(p){const B=M.boxes||[];for(let i=0;i<B.length;i++){const b=B[i];if(b&&M.palette[i]&&p.x>=b[0]-4&&p.x<=b[2]+4&&p.y>=b[1]-4&&p.y<=b[3]+4)return i}return-1}
 function pProg(){if(!PN){$('#ppSub').textContent='Lámina impresa · pintura libre';$('#ppProg').style.width='0';return}
   let t=0,c=0;for(let v=1;v<ptot.length;v++){t+=ptot[v];c+=pcnt[v]}const pct=t?Math.floor(c/t*100):0;M.pct=pct;$('#ppSub').textContent=`${pct}% · ${c} de ${t} zonas`;$('#ppProg').style.width=pct+'%';return t&&c===t}
-function revertGroup(g){g.slice().reverse().forEach(e=>{cctx.putImageData(e.im,e.x,e.y);if(e.r!=null&&PN&&!e.wd&&regDone[e.r]){regDone[e.r]=0;pcnt[PN[e.r]]--;pChip(PN[e.r]-1)}});if(g.some(e=>e.r!=null))drawHl();pProg()}
-function setTool(t){tool=t;$$('#ppTool button').forEach(b=>b.classList.toggle('on',b.dataset.v===t));$('#ppSz').style.visibility=t==='fill'?'hidden':'';$('#ppClip').style.visibility=t==='fill'?'hidden':''}
+function revertGroup(g){g.slice().reverse().forEach(e=>{cctx.putImageData(e.im,e.x,e.y);if(e.r==null||!PN)return;const r=e.r;if(regDone[r]){regDone[r]=0;pcnt[PN[r]]--}
+    if(e.pn!=null){ptot[PN[r]]--;PN[r]=e.pn;ptot[e.pn]++}if(e.wd){regDone[r]=1;pcnt[PN[r]]++}});if(g.some(e=>e.r!=null)){drawHl();M.palette.forEach((_,i)=>pChip(i))}pProg()}
+function setTool(t){tool=t;$('#ppCheck').classList.toggle('on',checkOn);$('#ppCheck').style.display=PN?'':'none';$$('#ppTool button').forEach(b=>b.classList.toggle('on',b.dataset.v===t));$('#ppSz').style.visibility=t==='fill'?'hidden':'';$('#ppClip').style.visibility=t==='fill'?'hidden':''}
 $$('#ppTool button').forEach(b=>b.onclick=()=>setTool(b.dataset.v));
 $('#ppSize').oninput=e=>{prefs.bsize=+e.target.value;LS.set('pxn_prefs',prefs)};
+$('#ppCheck').onclick=()=>{checkOn=!checkOn;prefs.check=checkOn;LS.set('pxn_prefs',prefs);$('#ppCheck').classList.toggle('on',checkOn);toast(checkOn?'Te aviso si el color no coincide con el número':'Sin comprobar: pintas cada zona del color que quieras')};
 $('#ppClip').onclick=()=>{clipOn=!clipOn;$('#ppClip').classList.toggle('on',clipOn);toast(clipOn?'El lápiz no se sale de la zona':'Lápiz libre')};
 function pickRegion(ix,iy){const w=M.w,h=M.h;ix=Math.floor(ix);iy=Math.floor(iy);if(ix<0||iy<0||ix>=w||iy>=h)return-1;let i=iy*w+ix;if(!ink[i])return PRG.lab[i];
   for(let rr=1;rr<=9+GROW;rr++)for(let dy=-rr;dy<=rr;dy++)for(let dx=-rr;dx<=rr;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==rr)continue;const x=ix+dx,y=iy+dy;if(x<0||y<0||x>=w||y>=h)continue;const j=y*w+x;if(!ink[j])return PRG.lab[j]}return-1}
@@ -892,15 +898,19 @@ function regionPixels(r,cb){const w=M.w,h=M.h,L=PRG.list,id=++stampN;let q=[];
 function rbox(r,pad){pad=GROW+1;const w=M.w,h=M.h,x=Math.max(0,PRG.bx0[r]-pad),y=Math.max(0,PRG.by0[r]-pad);return[x,y,Math.min(w,PRG.bx1[r]+pad+1)-x,Math.min(h,PRG.by1[r]+pad+1)-y]}
 function snap(x,y,w,h){x=Math.max(0,Math.floor(x));y=Math.max(0,Math.floor(y));w=Math.min(M.w-x,Math.ceil(w));h=Math.min(M.h-y,Math.ceil(h));if(w<=0||h<=0)return null;return{x,y,im:cctx.getImageData(x,y,w,h)}}
 function pushUndo(e){if(!e)return;if(group)group.push(e);else{undoS.push([e]);if(undoS.length>25)undoS.shift()}}
-let lastWrongP=0;
+let lastWrongP=0,lastWrongR=-1,checkOn=prefs.check!==false;
 function fillAt(ix,iy,tap){const r=pickRegion(ix,iy);if(r<0||ink[PRG.list[PRG.start[r]]]||(group&&group.done&&group.done.has(r)))return;
-  if(PN&&PN[r]>0){if(regDone[r])return;if(PN[r]!==qsel+1){if(tap&&Date.now()-lastWrongP>500){lastWrongP=Date.now();const k=PN[r]-1;toast('Esta zona es el color '+numTxt(PN[r]));
-      const b=$('#ppPal').children[k];if(b){b.classList.remove('flash');void b.offsetWidth;b.classList.add('flash');b.scrollIntoView({inline:'nearest',block:'nearest',behavior:'smooth'})}}return}}
+  let pn=null;
+  if(PN&&PN[r]>0&&checkOn){if(regDone[r])return;if(PN[r]!==qsel+1){if(!tap)return;const now=Date.now();
+      if(lastWrongR===r&&now-lastWrongP<5000){pn=PN[r];ptot[pn]--;PN[r]=qsel+1;ptot[qsel+1]++;pChip(pn-1);lastWrongR=-1;toast('Corregido: esta zona ahora es el '+numTxt(qsel+1))}
+      else{if(now-lastWrongP<400)return;lastWrongP=now;lastWrongR=r;const k=PN[r]-1;toast('Esta zona es el '+numTxt(PN[r])+' · toca otra vez si es el '+numTxt(qsel+1));
+        const b=$('#ppPal').children[k];if(b){b.classList.remove('flash');void b.offsetWidth;b.classList.add('flash');b.scrollIntoView({inline:'nearest',block:'nearest',behavior:'smooth'})}return}}}
   if(group){group.done=group.done||new Set();group.done.add(r)}
   const[bx,by,bw,bh]=rbox(r,2),im=cctx.getImageData(bx,by,bw,bh),before=new ImageData(new Uint8ClampedArray(im.data),bw,bh),c=hex2rgb(M.palette[qsel]),d=im.data,w=M.w;
   regionPixels(r,p=>{const o=(((p/w)|0)-by)*bw*4+(p%w-bx)*4;d[o]=c[0];d[o+1]=c[1];d[o+2]=c[2];d[o+3]=255});cctx.putImageData(im,bx,by);
-  pushUndo({x:bx,y:by,im:before,r,wd:regDone[r]});
-  if(PN&&PN[r]>0){regDone[r]=1;const v=PN[r];pcnt[v]++;hlClear(r);pChip(v-1);const all=pProg();
+  pushUndo({x:bx,y:by,im:before,r,wd:regDone[r],pn});
+  if(PN&&PN[r]>0&&PN[r]!==qsel+1){if(regDone[r]){regDone[r]=0;pcnt[PN[r]]--;pChip(PN[r]-1);pProg()}return}
+  if(PN&&PN[r]>0&&!regDone[r]){regDone[r]=1;const v=PN[r];pcnt[v]++;hlClear(r);pChip(v-1);const all=pProg();
     if(all)setTimeout(()=>{toast('¡Lámina completada! 完成');M.done=true;pSave().then(()=>{const m=M;M=null;showDonePrint(m,false)})},400);
     else if(pcnt[v]>=ptot[v])setTimeout(()=>{if(!M||qsel!==v-1)return;const k=nextLeft(v-1);toast('¡Color '+numTxt(v)+' completado!');if(k>=0)pickColor(k,false)},150)}}
 function buildMask(r){mctx.clearRect(0,0,M.w,M.h);if(r<0)return null;const[bx,by,bw,bh]=rbox(r,2),im=mctx.createImageData(bw,bh),w=M.w;
@@ -919,7 +929,7 @@ function strokeEnd(cancel){if(!stroke)return;const[x0,y0,x1,y1]=stroke.box,s=sna
   sctx.clearRect(0,0,M.w,M.h);stroke=null;if(!cancel)qSave()}
 function pUndo(){const g=undoS.pop();if(!g){toast('Nada que deshacer');return}revertGroup(g);qSave()}
 function qSave(){clearTimeout(qSaveT);qSaveT=setTimeout(pSave,1200)}
-async function pSave(){if(!M)return;clearTimeout(qSaveT);if(regDone){const a=[];for(let r=0;r<regDone.length;r++)if(regDone[r])a.push(r);M.doneRegs=a}const now=Date.now();M.time=(M.time||0)+(qt0?now-qt0:0);qt0=now;M.updated=now;M.sel=qsel;
+async function pSave(){if(!M)return;clearTimeout(qSaveT);if(PN)M.num=rle(Array.from(PN));if(regDone){const a=[];for(let r=0;r<regDone.length;r++)if(regDone[r])a.push(r);M.doneRegs=a}const now=Date.now();M.time=(M.time||0)+(qt0?now-qt0:0);qt0=now;M.updated=now;M.sel=qsel;
   try{REC.color=await toBlob($('#ppColor'));await IDB.put(REC)}catch(e){toast('No he podido guardar')}saveMeta(M)}
 /* zoom y gestos */
 function qapply(anim){ppStage.style.transition=anim?'transform .35s ease':'none';ppStage.style.transform=`translate(${qx}px,${qy}px) scale(${qz})`}
