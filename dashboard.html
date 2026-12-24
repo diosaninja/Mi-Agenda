@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <script src="sync.js" data-boton="si"></script>
 <script src="reproductor.js" data-boton="si" data-abajo="96"></script>
+<script src="stickers-dibujos.js"></script>
+<script src="stickers.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Mi Dashboard · Mi Agenda</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -654,6 +656,14 @@ function musicaInfo(){
   const dia=pool.length?pool[dayIndex(todayStr(),pool.length)]:null;
   return{items:it,lists,favs,dia};
 }
+/* シール帳: sticker del día y notas flotantes ancladas */
+function stickersCard(){
+  if(!window.Stk)return'';const r=Stk.delDia(fromYmd(todayStr())),m=StkArt.MOT[r.id],l=(readJSON('stk.notas')||[]).filter(n=>n&&n.p);
+  const osc=c=>/^#[0-9a-f]{6}$/i.test(c||'')?c:'#fbe7a1';
+  const nota=n=>{const tx=n.lista?String(n.t||'').split('\n').filter(Boolean).slice(0,7).map((x,i)=>`<div${(n.ok||[]).includes(i)?' style="text-decoration:line-through;opacity:.55"':''}>${(n.ok||[]).includes(i)?'☑':'☐'} ${esc(x)}</div>`).join(''):esc(String(n.t||'').slice(0,180)).replace(/\n/g,'<br>');
+    return`<a href="stickers.html#h=${encodeURIComponent(n.p)}" title="${esc(n.al||'')}" style="flex:1 1 150px;max-width:260px;min-height:96px;background:${osc(n.c)};color:${StkArt.lum(osc(n.c))<.5?'#fff':'#3b322c'};border-radius:4px 4px 18px 4px;padding:12px 14px;text-decoration:none;font-family:var(--jp);line-height:1.4;box-shadow:0 4px 10px rgba(60,45,30,.12);overflow:hidden;word-break:break-word">${tx||'<span style="opacity:.6">Nota vacía</span>'}</a>`;};
+  return`<section class="card c12"><div class="row wrap" style="gap:14px"><img src="${StkArt.url(r)}" alt="${esc(m?m.n:'')}" style="width:72px;height:72px"><div style="flex:1;min-width:170px"><h3 style="margin:0">Mis Stickers <span class="jp">シール帳</span></h3><div class="small muted">Sticker del día: <b>${esc(m?m.n:'')}</b>${l.length?'':' · Ancla aquí tus notas con 📌'}</div></div><a class="btn small" href="stickers.html" style="text-decoration:none">Abrir ›</a></div>${l.length?`<div class="row wrap" style="gap:12px;margin-top:14px;align-items:stretch">${l.slice(0,8).map(nota).join('')}</div>`:''}</section>`;
+}
 function musicaCard(){
   const m=musicaInfo();
   if(!m.items.length)return`<section class="card c12"><div class="row wrap" style="gap:12px"><span style="font-size:28px">🎵</span><div style="flex:1;min-width:200px"><h3 style="margin:0">Mi Música <span class="jp">音楽</span></h3>
@@ -773,7 +783,7 @@ const CALI=['Calentamiento: óvalos y bucles, 3 filas','Trazos básicos: vertica
 'Escribe la fecha de hoy en japonés: '+'今日'];
 const dayIndex=(ds,n)=>{const d=fromYmd(ds);const s=Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5;return((Math.floor(s)%n)+n)%n;};
 const APPS=[['calendario.html','📅','Calendario'],['paginas.html','頁','Páginas'],['plantillas.html','🧾','Plantillas'],['kanji.html','漢','Kanji'],['silabarios.html','あ','Silabarios'],['memoriza.html','暗','Memoriza'],['libreta-japones.html','練','Libreta japonés'],['caligrafia.html','✒️','Caligrafía'],['imprenta.html','✏️','Letra clara'],
-['lettering.html','🖌️','Lettering'],['libreta.html','📝','Mi Libreta'],['ocio.html','📚','Estantería'],['lector.html','📖','Mi Lector'],['../colorear/?v=13','🎨','Colorear'],['patrones.html','🧵','Patrones'],['pintar.html','🔢','Pintar por números'],['cuentas.html','💶','Cuentas'],['documentos.html','📂','Documentos'],['enlaces.html','🔗','Enlaces'],['viajes.html','✈️','Viajes'],['pasatiempos.html','🧩','Pasatiempos'],['musica.html','🎵','Música'],['index.html?biblioteca','🗂️','Biblioteca']];
+['lettering.html','🖌️','Lettering'],['libreta.html','📝','Mi Libreta'],['stickers.html','🎀','Stickers'],['ocio.html','📚','Estantería'],['lector.html','📖','Mi Lector'],['../colorear/?v=13','🎨','Colorear'],['patrones.html','🧵','Patrones'],['pintar.html','🔢','Pintar por números'],['cuentas.html','💶','Cuentas'],['documentos.html','📂','Documentos'],['enlaces.html','🔗','Enlaces'],['viajes.html','✈️','Viajes'],['pasatiempos.html','🧩','Pasatiempos'],['musica.html','🎵','Música'],['index.html?biblioteca','🗂️','Biblioteca']];
 </script>
 <script>
 /* ---------- navegación ---------- */
@@ -901,6 +911,7 @@ VIEWS.hoy=()=>{
     <p class="small muted" style="margin:10px 0 0">${(j.grat||[]).filter(Boolean).length?`🙏 ${(j.grat||[]).filter(Boolean).length} agradecimientos hoy`:'Apunta 3 cosas por las que estás agradecida.'}</p></section>
 
   ${pasaCard()}
+  ${stickersCard()}
   ${musicaCard()}
   <section class="card c12"><div class="row wrap" style="gap:14px"><span style="font-size:26px">🎋</span><div style="flex:1;min-width:200px"><div class="prov">${pv[0]}</div><div class="small muted" style="font-family:var(--jp)">${pv[1]}</div><div style="margin-top:4px">${esc(pv[2])}</div></div></div></section>
   <section class="card c12"><h3>Mis apps</h3><div class="apps">${APPS.map(([h,e,n])=>`<a class="app" href="${h}"><span class="e">${e}</span>${n}</a>`).join('')}</div></section>

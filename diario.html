@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <script src="paletas.js"></script>
+<script src="stickers-dibujos.js"></script>
+<script src="stickers.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -140,6 +142,9 @@ canvas.tinta{position:absolute;left:0;top:0;width:1000px;height:1414px;z-index:4
 .hoja[data-modo=mover] .item.sticker{pointer-events:auto}
 .item.sello{border:5px solid #c8475b;border-radius:50%;color:#c8475b;font-family:'Klee One',serif;font-weight:600;background:rgba(255,255,255,.35);transform-origin:center}
 .item.fechasello{border:4px solid #3e6aa8;border-radius:12px;color:#3e6aa8;font-weight:700;font-family:'Zen Maru Gothic'}
+.item.pega img{width:100%;height:100%;display:block;pointer-events:none}
+.item.foto.pegada{background:transparent;box-shadow:none}.item.foto.pegada img{object-fit:contain;border-radius:0}
+.item .irlink{position:absolute;right:-14px;top:-14px;width:44px;height:44px;border-radius:50%;background:#fff;border:2px solid var(--acento);font-size:20px;pointer-events:auto;z-index:6}
 .item.sel{outline:3px dashed var(--acento);outline-offset:4px}
 .asa{position:absolute;width:44px;height:44px;border-radius:50%;background:var(--acento);color:#fff;font-size:24px;display:none;align-items:center;justify-content:center;z-index:5}
 .item.sel .asa{display:flex}
@@ -255,7 +260,7 @@ mark{background:#fde7ee;border-radius:3px}
 <header class="top" id="top">
   <div class="top-fila">
     <a class="volver" href="index.html?biblioteca">← Mi Agenda</a>
-    <div class="titulo"><span>日記</span>Mi Diario <small style="font-size:11px;color:var(--suave);font-weight:400">v1.2</small></div>
+    <div class="titulo"><span>日記</span>Mi Diario <small style="font-size:11px;color:var(--suave);font-weight:400">v1.3</small></div>
     <span class="estado-sync" id="estadoSync" title="Sincronización"></span>
     <button class="btn-icono" id="btnBloquear" title="Bloquear">🔒</button>
   </div>
@@ -345,6 +350,10 @@ mark{background:#fde7ee;border-radius:3px}
     <div class="barra-item oculto" id="barraItem">
       <button class="chip" data-a="marco">🖼️ Marco polaroid</button>
       <button class="chip" data-a="pie">✍️ Pie de foto</button>
+      <button class="chip oculto" data-a="gif">⏸ Dejar fijo</button>
+      <button class="chip oculto" data-a="color">🎨 Color</button>
+      <button class="chip oculto" data-a="estilo">✨ Estilo</button>
+      <button class="chip oculto" data-a="enlace">🔗 Enlace</button>
       <button class="chip" data-a="delante">⬆️ Delante</button>
       <button class="chip" data-a="atras">⬇️ Atrás</button>
       <button class="chip" data-a="borrar" style="color:#b03a3a">🗑️ Quitar</button>
@@ -646,7 +655,7 @@ function tieneContenido(e){
  return !!(e.animo||(e.cancion&&e.cancion.url)||(e.enlaces&&e.enlaces.length)||e.paginas.some(p=>p.texto.trim()||p.trazos.length||p.items.length));
 }
 function textoDe(e){return e.paginas.map(p=>p.texto).join('\n').trim()}
-function primeraFoto(e){for(const p of e.paginas)for(const it of p.items)if(it.tipo==='foto')return it.foto;return null}
+function primeraFoto(e){for(const p of e.paginas)for(const it of p.items)if(it.tipo==='foto'&&!it.pega)return it.foto;return null}
 
 async function guardarEntrada(e){entradas.set(e.fecha,e);await BD.poner('entradas',e)}
 async function guardarAjustes(){ajustes.updatedAt=Date.now();await BD.poner('meta',{k:'ajustes',v:ajustes});Sync.programar()}
@@ -666,6 +675,7 @@ const Cand={
  pintar(){$$('#puntosPin i').forEach((i,n)=>i.classList.toggle('ll',n<this.buf.length))},
  msg(t){$('#candMsg').textContent=t},
  mostrar(modo){
+  if(window.Stk)Stk.cerrar();
   this.modo=modo;this.buf='';this.pintar();
   $('#candado').classList.remove('oculto');
   const bio=!!(this.seg&&this.seg.credId);
@@ -1099,13 +1109,17 @@ document.addEventListener('keydown',e=>{if(seccion!=='escribir'||document.active
 
 /* --- fotos, stickers, washi --- */
 function estiloItem(el,it){el.style.left=it.x+'px';el.style.top=it.y+'px';el.style.width=it.w+'px';el.style.height=it.h+'px';el.style.transform=`rotate(${it.rot||0}deg)`;el.style.zIndex=it.z||1;if(it.tipo==='sticker')el.style.fontSize=(it.estilo==='emoji'?it.h*.85:it.h*(it.txt.length>3?.2:it.txt.length>2?.26:it.txt.length>1?.34:.55))+'px'}
+const fotosFijas=new Map();
+async function fotoFija(id){if(fotosFijas.has(id))return fotosFijas.get(id);const u=await cargarFoto(id);if(!u)return null;const f=URL.createObjectURL(await Stk.congelar(await(await fetch(u)).blob()));fotosFijas.set(id,f);return f}
 function pintarItems(){
  capa.innerHTML='';
  const its=[...pag().items].sort((a,b)=>(a.z||1)-(b.z||1));
  for(const it of its){
   const el=document.createElement('div');el.className='item '+it.tipo;el.dataset.id=it.id;
-  if(it.tipo==='foto'){el.classList.add(it.marco?'marco':'sinmarco');const im=document.createElement('img');im.alt='';el.appendChild(im);
-   cargarFoto(it.foto).then(u=>{if(u)im.src=u;else im.alt='📷 cargando…'});
+  if(it.tipo==='pega'){const im=document.createElement('img');im.alt='';im.src=StkArt.url(it.ref,it.w,it.h);el.appendChild(im)}
+  if((it.tipo==='pega'||it.pega)&&it.url){const b=document.createElement('button');b.className='irlink';b.textContent='🔗';b.setAttribute('aria-label','Abrir enlace');b.onpointerdown=e=>e.stopPropagation();b.onclick=e=>{e.stopPropagation();if(/^https?:/i.test(it.url))window.open(it.url,'_blank','noopener')};el.appendChild(b)}
+  if(it.tipo==='foto'){el.classList.add(it.pega?'pegada':it.marco?'marco':'sinmarco');const im=document.createElement('img');im.alt='';el.appendChild(im);
+   (it.fijo?fotoFija(it.foto):cargarFoto(it.foto)).then(u=>{if(u)im.src=u;else im.alt='📷 cargando…'});
    if(it.marco&&it.pie){const pe=document.createElement('div');pe.className='pie';pe.textContent=it.pie;el.appendChild(pe)}}
   if(it.tipo==='washi'){const w=WASHIS.find(x=>x.id===it.washi)||WASHIS[0];el.style.background=washiCss(w)}
   if(it.tipo==='sticker'){el.textContent=it.txt;if(it.estilo==='sello')el.classList.add('sello');if(it.estilo==='fecha')el.classList.add('fechasello')}
@@ -1116,7 +1130,9 @@ function pintarItems(){
 }
 function seleccionar(id){seleccion=id;$$('.item',capa).forEach(e=>e.classList.toggle('sel',e.dataset.id===id));
  const it=id&&pag().items.find(i=>i.id===id);
- $$('#barraItem [data-a=marco],#barraItem [data-a=pie]').forEach(b=>b.classList.toggle('oculto',!(it&&it.tipo==='foto')));
+ $$('#barraItem [data-a=marco],#barraItem [data-a=pie]').forEach(b=>b.classList.toggle('oculto',!(it&&it.tipo==='foto'&&!it.pega)));
+ const ver={color:it&&it.tipo==='pega'&&it.ref.k!=='em',estilo:it&&it.tipo==='pega'&&it.ref.k==='s',gif:it&&it.gif,enlace:it&&(it.tipo==='pega'||it.pega)};
+ for(const k in ver){const b=$('#barraItem [data-a='+k+']');b.classList.toggle('oculto',!ver[k])}if(it&&it.gif)$('#barraItem [data-a=gif]').textContent=it.fijo?'▶️ Animar GIF':'⏸ Dejar fijo';
 }
 let arr=null;
 capa.addEventListener('pointerdown',e=>{
@@ -1134,17 +1150,22 @@ capa.addEventListener('pointermove',e=>{
  if(arr.tipo==='mover'){it.x=Math.round(o.x+dx);it.y=Math.round(o.y+dy)}
  else if(arr.tipo==='tam'){const a=-(o.rot||0)*Math.PI/180;const rx=dx*Math.cos(a)-dy*Math.sin(a),ry=dx*Math.sin(a)+dy*Math.cos(a);
   it.w=Math.round(Math.max(50,o.w+rx));
-  it.h=it.tipo==='washi'?Math.round(Math.max(24,o.h+ry)):Math.round(it.w*o.h/o.w)}
+  it.h=it.tipo==='washi'||(it.tipo==='pega'&&['w','no'].includes(it.ref.k))?Math.round(Math.max(24,o.h+ry)):Math.round(it.w*o.h/o.w)}
  else{it.rot=Math.round(Math.atan2(e.clientY-arr.cy,e.clientX-arr.cx)*180/Math.PI+90)}
  estiloItem(arr.el,it);
+ if(it.tipo==='pega'&&arr.tipo==='tam'&&['w','no'].includes(it.ref.k)){const im=arr.el.querySelector('img');if(im)im.src=StkArt.url(it.ref,it.w,it.h)}
 });
 const finArr=()=>{if(!arr)return;if(arr.movido)tocar();else hist.des.pop();arr=null};
 capa.addEventListener('pointerup',finArr);capa.addEventListener('pointercancel',finArr);
 $('#barraItem').addEventListener('click',e=>{
  const a=e.target.closest('button')?.dataset.a;if(!a)return;
  const it=seleccion&&pag().items.find(i=>i.id===seleccion);if(!it){aviso('Toca primero una foto o sticker');return}
+ if(a==='color'){colorPega(it);return}
  apilar();
  const zs=pag().items.map(i=>i.z||1);
+ if(a==='gif')it.fijo=!it.fijo;
+ if(a==='estilo'){const l=StkArt.ESTILOS.map(x=>x[0]);it.ref=Object.assign({},it.ref,{e:l[(l.indexOf(it.ref.e||'plano')+1)%l.length]})}
+ if(a==='enlace'){const t=prompt('Enlace de esta pegatina (vacío para quitarlo)',it.url||'https://');if(t===null){hist.des.pop();return}const v=t.trim();if(!v||v==='https://')delete it.url;else it.url=/^https?:/i.test(v)?v:'https://'+v}
  if(a==='marco'){it.marco=!it.marco;it.h=it.marco?Math.round(it.h*1.12):Math.round(it.h/1.12)}
  if(a==='pie'){const t=prompt('Pie de foto',it.pie||'');if(t===null){hist.des.pop();return}it.pie=t.trim();it.marco=true}
  if(a==='delante')it.z=Math.max(...zs)+1;
@@ -1173,25 +1194,21 @@ $('#inFotos').onchange=async e=>{
  setPendientes(pend);tocar();pintarItems();setModo('mover');aviso('Mueve las fotos con el dedo ✋');
 };
 function abrirStickers(){
- const m=document.createElement('div');m.className='modal';
- const dHoy=deClave(act.fecha);const fs=dHoy.getDate()+' '+dHoy.toLocaleDateString('es-ES',{month:'short'}).replace('.','').toUpperCase();
- m.innerHTML=`<div class="caja"><h3>🎀 Stickers</h3><div class="rejilla-st">${STICKERS.map(s=>`<button data-e="${s}">${s}</button>`).join('')}</div>
- <h3>🈷️ Sellos japoneses</h3><div class="rejilla-st">${SELLOS.map(s=>`<button class="k" data-s="${s}">${s}</button>`).join('')}<button class="k" data-f="${fs}" style="color:#3e6aa8">${fs}</button></div>
- <h3>🩹 Washi tape</h3><div class="rejilla-st">${WASHIS.map(w=>`<button class="washi-op" data-w="${w.id}" style="background:${washiCss(w)}"></button>`).join('')}</div>
- <button class="btn sec" data-cerrar style="width:100%">Cerrar</button></div>`;
- document.body.appendChild(m);
- m.onclick=e=>{
-  if(e.target===m||e.target.dataset.cerrar!==undefined){m.remove();return}
-  const b=e.target.closest('button');if(!b)return;
-  const z=Math.max(1,...pag().items.map(x=>x.z||1))+1;const y=Math.round((window.scrollY+innerHeight/3-$('#hojaExt').getBoundingClientRect().top-window.scrollY)/escala);
-  const yy=Math.min(PH-250,Math.max(150,y));
-  apilar();
-  if(b.dataset.e)pag().items.push({id:uid(),tipo:'sticker',estilo:'emoji',txt:b.dataset.e,x:420,y:yy,w:140,h:140,rot:0,z});
-  if(b.dataset.s)pag().items.push({id:uid(),tipo:'sticker',estilo:'sello',txt:b.dataset.s,x:400,y:yy,w:170,h:170,rot:-8,z});
-  if(b.dataset.f)pag().items.push({id:uid(),tipo:'sticker',estilo:'fecha',txt:b.dataset.f,x:380,y:yy,w:220,h:90,rot:-4,z});
-  if(b.dataset.w)pag().items.push({id:uid(),tipo:'washi',washi:b.dataset.w,x:330,y:yy,w:340,h:60,rot:-6,z});
-  tocar();pintarItems();m.remove();setModo('mover');
- };
+ Stk.abrir({aviso,alElegir:async r=>{
+  const y=Math.round((innerHeight/2-$('#hojaExt').getBoundingClientRect().top)/escala-r.h/2),z=Math.max(1,...pag().items.map(x=>x.z||1))+1;
+  const base={id:uid(),x:Math.round((PW-r.w)/2),y:Math.min(PH-r.h-20,Math.max(130,y)),w:r.w,h:r.h,rot:r.ref&&r.ref.k==='se'?-8:0,z};
+  if(r.mio){const id='s'+r.mio.id;
+   if(!await BD.leer('fotos',id)){const data=await new Promise((ok,mal)=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.onerror=mal;fr.readAsDataURL(r.mio.blob)});await BD.poner('fotos',{id,data});fotosCache.set(id,data);setPendientes([...pendientesFotos(),id])}
+   apilar();pag().items.push({...base,tipo:'foto',foto:id,pega:true,marco:false,...(r.mio.gif?{gif:true}:{})})}
+  else{apilar();pag().items.push({...base,tipo:'pega',ref:r.ref})}
+  tocar();setModo('mover');pintarItems();seleccionar(base.id);
+ }});
+}
+function colorPega(it){
+ const t=Stk.tonos(),m=document.createElement('div');m.className='modal';
+ m.innerHTML=`<div class="caja"><h3>🎨 Color</h3><div class="fila" style="margin-bottom:14px"><button class="chip" data-o="1">Original</button>${t.map((x,i)=>`<button data-i="${i}" title="${esc(x.n)}" aria-label="${esc(x.n)}" style="width:44px;height:44px;border-radius:50%;border:1px solid var(--linea);background:linear-gradient(135deg,${x.c[0]} 0 38%,${x.c[1]} 38% 70%,${x.c[2]} 70%)"></button>`).join('')}</div><button class="btn sec" data-cerrar style="width:100%">Listo</button></div>`;
+ document.body.appendChild(m);apilar();
+ m.onclick=e=>{if(e.target===m||e.target.dataset.cerrar!==undefined){m.remove();return}const b=e.target.closest('button');if(!b)return;it.ref=Stk.recolorear(it.ref,b.dataset.o?null:t[+b.dataset.i].c);tocar();pintarItems()};
 }
 
 /* --- canción y enlaces --- */
@@ -1350,6 +1367,7 @@ async function dibujarItem(c,it){
   if(it.marco){c.shadowColor='rgba(0,0,0,.18)';c.shadowBlur=16;c.shadowOffsetY=5;c.fillStyle='#fff';c.fillRect(x,y,it.w,it.h);c.shadowColor='transparent';ix=x+it.w*.04;iy=y+it.w*.04;iw=it.w*.92;ih=it.h-it.w*.04-it.h*.15}
   if(im){const k=Math.max(iw/im.width,ih/im.height),sw=iw/k,sh=ih/k;c.drawImage(im,(im.width-sw)/2,(im.height-sh)/2,sw,sh,ix,iy,iw,ih)}
   if(it.marco&&it.pie){c.fillStyle='#4a3f4d';c.font='38px Caveat';c.textAlign='center';c.fillText(it.pie,0,y+it.h-it.h*.04)}}
+ if(it.tipo==='pega')await Stk.dibujar(c,it.ref,x,y,it.w,it.h).catch(()=>{});
  if(it.tipo==='washi'){const w=WASHIS.find(z=>z.id===it.washi)||WASHIS[0];c.globalAlpha=.85;c.fillStyle=w.c1;c.fillRect(x,y,it.w,it.h);c.fillStyle=w.c2;
   c.beginPath();c.rect(x,y,it.w,it.h);c.clip();
   if(w.tipo==='rayas'){for(let s=-it.h;s<it.w+it.h;s+=28){c.beginPath();c.moveTo(x+s,y+it.h);c.lineTo(x+s+it.h,y);c.lineTo(x+s+it.h+14,y);c.lineTo(x+s+14,y+it.h);c.fill()}}
@@ -1509,7 +1527,7 @@ const Sync={
   let n=0;
   for(const id of ids){if(fotosCache.has(id))continue;const f=await BD.leer('fotos',id);if(f){fotosCache.set(id,f.data);continue}
    const r=await this.api(CARP_FOTOS+id+'.jpg',{},'application/vnd.github.raw');if(!r.ok)continue;
-   const b=await r.blob();const data=await new Promise(ok=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.readAsDataURL(new Blob([b],{type:'image/jpeg'}))});
+   const b=await r.blob();const h4=new Uint8Array(await b.slice(0,12).arrayBuffer());const tipoImg=h4[0]===0x47&&h4[1]===0x49?'image/gif':h4[0]===0x89&&h4[1]===0x50?'image/png':h4[0]===0x52&&h4[8]===0x57?'image/webp':'image/jpeg';const data=await new Promise(ok=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.readAsDataURL(new Blob([b],{type:tipoImg}))});
    await BD.poner('fotos',{id,data});fotosCache.set(id,data);n++}
   return n;
  },
