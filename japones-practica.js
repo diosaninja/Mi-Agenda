@@ -9,17 +9,16 @@ const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(
 const say=t=>{try{const u=new SpeechSynthesisUtterance(t);u.lang='ja-JP';u.rate=.8;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}};
 const SPK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg>';
 const spk=t=>`<button class="say" data-say="${t}" aria-label="Escuchar ${t}">${SPK}</button>`;
-const R={};'あa いi うu えe おo かka きki くku けke こko さsa しshi すsu せse そso たta ちchi つtsu てte とto なna にni ぬnu ねne のno はha ひhi ふfu へhe ほho まma みmi むmu めme もmo やya ゆyu よyo らra りri るru れre ろro わwa をwo んn がga ずzu だda でde どdo べbe'.split(' ').forEach(x=>{R[x[0]]=x.slice(1)});
+const R={};'あa いi うu えe おo かka きki くku けke こko さsa しshi すsu せse そso たta ちchi つtsu てte とto なna にni ぬnu ねne のno はha ひhi ふfu へhe ほho まma みmi むmu めme もmo やya ゆyu よyo らra りri るru れre ろro わwa をwo んn がga ぎgi ぐgu げge ごgo ざza じji ずzu ぜze ぞzo だda でde どdo ばba びbi ぶbu べbe ぼbo ぱpa ぴpi ぷpu ぺpe ぽpo'.split(' ').forEach(x=>{R[x[0]]=x.slice(1)});
 const rom=s=>{let o='',d=0;for(const c of s){if(c==='っ'){d=1;continue}const r=R[c]||c;o+=d?r[0]+r:r;d=0}return o};
 const K=c=>String.fromCharCode(c.charCodeAt(0)+96);
 
 /* ---------- palabra y silabarios ---------- */
 const W=[['猫','ねこ','gato'],['犬','いぬ','perro'],['水','みず','agua'],['花','はな','flor'],['山','やま','montaña'],['本','ほん','libro'],['桜','さくら','cerezo'],['車','くるま','coche'],['魚','さかな','pez, pescado'],['手紙','てがみ','carta'],['友達','ともだち','amigo, amiga'],['先生','せんせい','profesor, profesora']];
 const COLS=['あいうえお','かきくけこ','さしすせそ','たちつてと','なにぬねの','はひふへほ','まみむめも','や ゆ よ','らりるれろ','わ をん '];
-const BASE={が:'か',ず:'す',だ:'た'};
 /* s.n: aciertos por palabra y signo (2 = dominado); s.d: palabras dominadas */
 const s=Object.assign({w:0,n:{},d:[]},get('pr-silabas',{}));
-if(!W[s.w])s.w=0;
+const sw=s.w;if(!W[s.w])s.w=0;
 let mode='ver',act=null,kata=false;
 const word=()=>W[s.w],cnt=c=>(s.n[word()[1]]||{})[c]||0;
 const signs=()=>[...new Set(word()[1])].flatMap(c=>[c,K(c)]);
@@ -36,7 +35,7 @@ function drawWord(){
  drawTable();
 }
 function drawTable(){
- const inW=new Set([...word()[1]].map(c=>BASE[c]||c));
+ const inW=new Set([...word()[1]].map(c=>c.normalize('NFD')[0]));
  $('sbG').innerHTML=COLS.map(co=>[...co].map(c=>c===' '?'<span></span>':`<button class="jp${kanaOk(c)?' hecho':inW.has(c)?' esta':''}" data-sbk="${c}">${kata?K(c):c}</button>`).join('')).join('');
 }
 function look(){
@@ -48,7 +47,7 @@ function ask(){
  mode='q';const o=p.filter(c=>!act||hir(c)!==hir(act));act=shuf(o.length?o:p)[0];drawWord();
  const ok=R[hir(act)];
  $('sbGo').hidden=true;$('sbF').textContent='';$('sbQ').textContent=`¿Cómo suena esta sílaba en ${act>='ァ'?'katakana':'hiragana'}?`;$('sbS').textContent=act;
- $('sbO').innerHTML=shuf([ok,...shuf(Object.values(R).filter(x=>x!==ok)).slice(0,3)]).map(x=>`<button data-sbo="${x}">${x}</button>`).join('');
+ $('sbO').innerHTML=shuf([ok,...shuf([...new Set(Object.values(R))].filter(x=>x!==ok)).slice(0,3)]).map(x=>`<button data-sbo="${x}">${x}</button>`).join('');
 }
 function answer(b){
  if(mode!=='q')return;mode='r';const h=hir(act),ok=R[h],good=b.dataset.sbo===ok;
@@ -84,7 +83,7 @@ const V=[
 ['待','つ','ま','esperar',1,[['彳','camino'],['寺','templo']],'Vas por el camino (彳) hasta el templo (寺) y allí esperas.'],
 ['行','く','い','ir',1,[['彳','calle'],['亍','calle']],'Es el dibujo de un cruce de calles: elige una y ve.'],
 ['来','る','く','venir',3,[['一','línea'],['米','arroz']],'El arroz (米) con una línea encima (一): viene la cosecha.']];
-const G={う:'わいって',く:'かきいて',す:'さしして',つ:'たちって',む:'まみんで'};
+const G={う:'わいって',く:'かきいて',す:'さしして',つ:'たちって',む:'まみんで',ぐ:'がぎいで',ぶ:'ばびんで',ぬ:'なにんで',る:'らりって'};
 const f=Object.assign({k:{}},get('pr-verbos',{}));/* f.k[verbo]=[formas sabidas] */
 let vi=0,test=false,seen=new Set();
 const known=i=>f.k[V[i][0]]||[];
@@ -128,4 +127,12 @@ document.addEventListener('click',e=>{
 });
 window.__JPR={forms,V,rom,W};
 look();drawVerb();
+/* un verbo y una palabra nuevos cada mañana (los añade la tarea «Japonés diario») */
+fetch('japones-extra.json').then(r=>r.ok?r.json():null).then(x=>{
+ if(!x)return;
+ (x.palabras||[]).forEach(p=>{if([...p.r].every(c=>R[c])&&!W.some(w=>w[1]===p.r))W.push([p.w,p.r,p.es])});
+ (x.verbos||[]).forEach(v=>{if((v.g===2||G[v.o.slice(-1)])&&!V.some(y=>y[0]===v.k))V.push([v.k,v.o,v.r,v.es,v.g,v.p,v.t])});
+ if(mode==='ver'){if(W[sw])s.w=sw;look()}else drawWord();
+ drawForms();
+}).catch(()=>{});
 })();
