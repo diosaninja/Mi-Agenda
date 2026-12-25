@@ -132,6 +132,34 @@ input.good{border-color:var(--ok);box-shadow:inset 0 0 0 1px var(--ok)}input.bad
 #sumt{font-family:"Zen Kaku Gothic New",var(--jp);font-size:15px;min-height:260px}
 @media(max-width:700px){.kanarows{grid-template-columns:minmax(0,1fr)}.item{grid-template-columns:minmax(0,1fr) auto}.item input{grid-column:1/-1;order:3}.kj{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+/* prácticas fijas (japones-practica.js) */
+.sbk{font-size:44px;line-height:1.2;font-weight:600}.sbes{font-size:19px;color:var(--soft)}
+#sbT{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}
+.sbt{flex:1 1 72px;max-width:120px;text-align:center;border:2px solid var(--line);border-radius:14px;padding:8px 6px;background:var(--card)}
+.sbt .h{font-size:40px;line-height:1.25;font-weight:600}.sbt .k{font-size:25px;line-height:1.3;color:var(--soft)}.sbt b{display:block;color:var(--red)}.sbt small{display:block;font-size:12px;line-height:1.35;color:var(--soft)}
+.sbq{text-align:center;margin:14px 0}.sbq p{margin:0}
+#sbS{font:600 76px/1.25 var(--jp)}#sbS:empty{display:none}
+#sbO{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:8px 0}#sbO:empty{display:none}
+#sbO button{font-size:20px;min-height:54px;padding:4px}#sbO button:disabled{opacity:1}
+#sbO .right{background:var(--ok);border-color:var(--ok);color:#fff}#sbO .wrong{background:var(--bad);border-color:var(--bad);color:#fff}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) :is(#sbO .right,#sbO .wrong){color:#10152a}}
+#sbF{min-height:48px;padding-top:8px}
+#sbG{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;max-width:420px}
+#sbG button{font-size:22px;padding:0;border-color:var(--line);color:var(--ink)}
+#sbG .esta{background:var(--zone);border-color:var(--ind);color:var(--ind)}
+.hecho,#sbG .hecho{border-color:var(--ok)!important;color:var(--ok)}
+@media(min-width:700px){#sbG{grid-template-columns:none;grid-template-rows:repeat(5,44px);grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);max-width:none}}
+#vfL{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}#vfL button{font-size:20px;padding:4px 12px}
+#vfL [aria-pressed=true]{background:var(--zone);box-shadow:inset 0 0 0 2px var(--ind)}
+#vfC{display:flex;flex-wrap:wrap;gap:14px 20px;align-items:center}
+.vfk{font:600 88px/1 var(--jp);width:116px;aspect-ratio:1;display:grid;place-items:center;border:2px solid var(--red);background:var(--card)}
+.vfi{flex:1 1 150px}.vfr{font-size:26px;font-weight:600}.vfg{font-size:14px;color:var(--soft)}
+.vfz{display:flex;gap:8px}.vfz div{background:var(--card);border-radius:12px;padding:6px 12px;text-align:center;font-size:13px;color:var(--soft)}.vfz span{display:block;font-size:28px;line-height:1.3;color:var(--ink)}
+.vft{flex:1 1 100%;margin:0;padding-top:10px;border-top:1px dashed var(--line)}
+#vfF{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:10px;margin-top:14px}
+.vff{display:block;text-align:left;border:1.5px solid var(--line);border-radius:14px;background:var(--card);padding:10px 14px;color:var(--ink)}
+.vff.tapada{border-style:dashed;border-color:var(--ind)}.vff>small{display:block;font-size:13px;color:var(--soft);overflow-wrap:anywhere}.vff>b{display:block;font-size:23px;line-height:1.45;color:var(--ink)}
+.vfa{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.vfa button{font-size:14px;padding:4px 10px;min-height:44px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -150,7 +178,7 @@ input.good{border-color:var(--ok);box-shadow:inset 0 0 0 1px var(--ok)}input.bad
 </div></header>
 
 <nav class="scroll" aria-label="Secciones">
- <a href="#kana">Kana del día</a><a href="#flash">Tarjetas flash</a><a href="#repaso">Repaso de kana</a><a href="#vocab">Vocabulario</a><a href="#dictado">Dictado</a><a href="#frases">Frases</a><a href="#part">Partículas</a><a href="#verbos">Verbos</a><a href="#lectura">Lectura</a><a href="#kanji">Kanji</a><a href="#anime">Japonés de anime</a><a href="#semana">Repaso de la semana</a><a href="#resumen">Resumen para Mi Agenda</a><a href="#hist">Historial</a>
+ <a href="#kana">Kana del día</a><a href="#flash">Tarjetas flash</a><a href="#repaso">Repaso de kana</a><a href="#silabas">Palabra y silabarios</a><a href="#vocab">Vocabulario</a><a href="#dictado">Dictado</a><a href="#frases">Frases</a><a href="#part">Partículas</a><a href="#formas">Verbos y sus formas</a><a href="#verbos">Verbos del día</a><a href="#lectura">Lectura</a><a href="#kanji">Kanji</a><a href="#anime">Japonés de anime</a><a href="#semana">Repaso de la semana</a><a href="#resumen">Resumen para Mi Agenda</a><a href="#hist">Historial</a>
 </nav>
 
 <section class="band" id="kana"><div class="wrap">
@@ -183,6 +211,20 @@ input.good{border-color:var(--ok);box-shadow:inset 0 0 0 1px var(--ok)}input.bad
  <div id="quiz"></div>
 </div></section>
 
+<section class="band" id="silabas"><div class="wrap">
+ <h2>Palabra y silabarios</h2>
+ <p class="lead">Mira la palabra y luego practica: cada sílaba vuelve hasta que la aciertas dos veces en hiragana y dos en katakana.</p>
+ <div id="sbW"></div>
+ <div id="sbT"></div>
+ <div class="bar"><i id="sbB"></i></div>
+ <p id="sbP" style="color:var(--soft);font-size:14px;margin:6px 0 0"></p>
+ <div class="box sbq"><p id="sbQ"></p><div id="sbS" lang="ja"></div><div id="sbO"></div><p id="sbF" class="fb" aria-live="polite" aria-atomic="true"></p><button class="pri" id="sbGo">Empezar a practicar</button></div>
+ <div class="row"><button id="sbLook">Volver a mirar la palabra</button><button id="sbNext">Otra palabra</button></div>
+ <div class="row" style="margin:22px 0 10px"><b>Silabario</b><button id="sbSw">Ver en katakana</button><span id="sbI" aria-live="polite">Toca una sílaba para escucharla.</span></div>
+ <div id="sbG" lang="ja"></div>
+ <p style="color:var(--soft);font-size:14px;margin:8px 0 0">Azul: está en esta palabra. Verde: ya la dominas.</p>
+</div></section>
+
 <section class="band" id="vocab"><div class="wrap">
  <h2>Vocabulario para traducir</h2>
  <p class="lead">Puedes responder en kana, en kanji o en rōmaji.</p>
@@ -206,6 +248,17 @@ input.good{border-color:var(--ok);box-shadow:inset 0 0 0 1px var(--ok)}input.bad
  <h2>Partículas</h2>
  <p class="lead">Elige la partícula que falta.</p>
  <div class="cards" id="plist"></div>
+</div></section>
+
+<section class="band" id="formas"><div class="wrap">
+ <h2>Verbos y sus formas</h2>
+ <p class="lead">Elige un verbo para ver el truco de su kanji y sus formas. Con «Ponerme a prueba» se tapan: destápalas y marca las que sabías.</p>
+ <div id="vfL" lang="ja"></div>
+ <div class="box" id="vfC"></div>
+ <div class="row"><button class="pri" id="vfTest">Ponerme a prueba</button><button id="vfNext">Siguiente verbo</button></div>
+ <p id="vfP" style="color:var(--soft);font-size:14px;margin:10px 0 0"></p>
+ <div id="vfF"></div>
+ <p id="vfR" style="margin:14px 0 0"></p>
 </div></section>
 
 <section class="band" id="verbos"><div class="wrap">
@@ -525,5 +578,6 @@ document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea'))re
 load(LESSONS.length-1);pub();
 }
 </script>
+<script src="japones-practica.js"></script>
 </body>
 </html>
