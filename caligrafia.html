@@ -1511,8 +1511,8 @@ let pdfLib=null;
 function loadPdfJs(){
   if(pdfLib)return Promise.resolve(pdfLib);
   return new Promise((res,rej)=>{const sc=document.createElement('script');
-    sc.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
-    sc.onload=()=>{pdfLib=window.pdfjsLib;pdfLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';res(pdfLib)};
+    sc.src='./pdf.min.js';
+    sc.onload=()=>{pdfLib=window.pdfjsLib;pdfLib.GlobalWorkerOptions.workerSrc='./pdf.worker.min.js';res(pdfLib)};
     sc.onerror=()=>rej(new Error('pdfjs'));document.head.append(sc)});
 }
 async function pdfPages(buf,name){

@@ -1041,7 +1041,7 @@ function libFileDialog(){const fl=FILES.filter(f=>['pdf','epub','video','yt'].in
   sh.onclick=e=>{const r=e.target.closest('[data-f]');if(!r)return;closeModal();const f=FILES.find(x=>x.id===r.dataset.f);addItem({type:'file',file:f.id,name:f.name});};}
 
 /* PDF -> páginas */
-const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+const PDFJS='./';
 async function loadPdf(){await loadScript(PDFJS+'pdf.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js';}
 async function pdfToPages(file){const m=$('#modal');const sh=openModal(`<h2>Preparando el PDF…</h2><p id="pP">Cargando</p><div class="prog"><i id="pB"></i></div><p style="font-size:13px">No cierres la libreta mientras tanto.</p>`);m._lock=true;
   try{await loadPdf();const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;const N=pdf.numPages,ids=[],name=file.name.replace(/\.pdf$/i,'');
@@ -1101,7 +1101,7 @@ async function epubViewer(box,f,opt){
   box.innerHTML=`<div class="viewer"><div class="vbar">${backBtn(opt)}<span class="vn">${esc(f.name)}</span><select class="toc"><option>Índice</option></select><button class="vb" data-fs="-10">A−</button><button class="vb" data-fs="10">A+</button>${opt.onPin?'<button class="vb pri" data-v="pin">📍 Apuntar</button>':''}</div>
     <div class="epw"><div class="eparea"></div><button class="epn prev">‹</button><button class="epn next">›</button></div></div>`;
   box.querySelector('[data-v=back]').onclick=opt.onBack;
-  await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');await loadScript('https://cdn.jsdelivr.net/npm/epubjs@0.3.93/dist/epub.min.js');
+  await loadScript('jszip.min.js');await loadScript('epub.min.js');
   const book=ePub(await f.blob.arrayBuffer());const rend=book.renderTo(box.querySelector('.eparea'),{width:'100%',height:'100%',spread:'none'});rend.themes.fontSize(S.epubFs+'%');
   let cfi=opt.cfi||POS[f.id];await rend.display(cfi||undefined);
   rend.on('relocated',l=>{cfi=l.start.cfi;POS[f.id]=cfi;savePos();});
@@ -1218,7 +1218,7 @@ async function pageCanvas(pg,k){const W=pg.w,H=pg.h,c=document.createElement('ca
       x.fillStyle='rgba(255,253,248,.96)';x.strokeStyle='rgba(56,51,46,.2)';x.lineWidth=2;x.beginPath();x.roundRect?x.roundRect(it.x,it.y,w,44,22):x.rect(it.x,it.y,w,44);x.fill();x.stroke();x.fillStyle='#38332E';x.textBaseline='middle';x.fillText(t,it.x+20,it.y+23);}}
   return c;}
 async function exportPDF(nb){if(cur.nb===nb)savePage.flush();const m=$('#modal');const sh=openModal(`<h2>Exportando «${esc(nb.title)}»</h2><p id="eP">Preparando…</p><div class="prog"><i id="eB"></i></div>`);m._lock=true;
-  try{await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');const{jsPDF}=window.jspdf;let doc=null;
+  try{await loadScript('jspdf.umd.min.js');const{jsPDF}=window.jspdf;let doc=null;
     for(let i=0;i<nb.pages.length;i++){$('#eP',sh).textContent='Página '+(i+1)+' de '+nb.pages.length;const pg=await loadPage(nb.pages[i]);const c=await pageCanvas(pg,1.6);const data=c.toDataURL('image/jpeg',.88);c.width=c.height=1;
       const w=595.28,h=w*pg.h/pg.w,o=h>=w?'p':'l';if(!doc)doc=new jsPDF({unit:'pt',format:[w,h],orientation:o});else doc.addPage([w,h],o);doc.addImage(data,'JPEG',0,0,w,h);$('#eB',sh).style.width=((i+1)/nb.pages.length*100)+'%';await sleep(0);}
     const blob=doc.output('blob');m._lock=false;closeModal();await shareOrDownload(blob,nb.title+'.pdf');}

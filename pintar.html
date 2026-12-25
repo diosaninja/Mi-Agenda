@@ -789,7 +789,7 @@ async function readNumbers(D,thr,gap,K,onp){const{w,h,lv}=D,N=w*h,{ti,dk,L}=prin
   return{n,num,found}}
 
 /* ---------- PDF: se abre la primera página con pdf.js (solo al subir la lámina) ---------- */
-const PJ='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';let pdfP=null;
+const PJ='./';let pdfP=null;
 function loadPdf(){return pdfP||(pdfP=new Promise((res,rej)=>{if(window.pdfjsLib)return res(window.pdfjsLib);const sc=document.createElement('script');sc.src=PJ+'pdf.min.js';
   sc.onload=()=>{window.pdfjsLib.GlobalWorkerOptions.workerSrc=PJ+'pdf.worker.min.js';res(window.pdfjsLib)};sc.onerror=()=>{pdfP=null;rej(new Error('sin conexión'))};document.head.appendChild(sc)}))}
 async function pdfToUrl(f){$('#iInfo').textContent='Abriendo el PDF…';let lib;try{lib=await loadPdf()}catch(e){const er=new Error('Para abrir un PDF hace falta conexión a internet.');er.pdf=1;throw er}

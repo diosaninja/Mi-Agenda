@@ -310,9 +310,9 @@ function b64d(s){const b=atob(s);const u=new Uint8Array(b.length);for(let i=0;i<
 const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
 const MAXSYNC=25*1024*1024;
 const IS_IPAD=/iPad/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
-const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
-const JSPDF='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
-const JSZIP='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
+const PDFJS='./';
+const JSPDF='jspdf.umd.min.js';
+const JSZIP='jszip.min.js';
 const scripts={};
 function loadScript(src){return scripts[src]||(scripts[src]=new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>{delete scripts[src];rej(new Error('Sin conexión'));};document.head.appendChild(s);}));}
 async function loadPdfJs(){await loadScript(PDFJS+'pdf.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js';}
