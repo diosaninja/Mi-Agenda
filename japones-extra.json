@@ -1,5 +1,7 @@
 {"verbos":[
-{"id":"2026-12-25","k":"会","o":"う","r":"あ","es":"encontrarse","g":1,"p":[["人","tejado"],["云","decir"]],"t":"Bajo un mismo tejado (人) se dicen cosas (云): dos personas se encuentran."}
+{"id":"2026-12-25","k":"会","o":"う","r":"あ","es":"encontrarse","g":1,"p":[["人","tejado"],["云","decir"]],"t":"Bajo un mismo tejado (人) se dicen cosas (云): dos personas se encuentran."},
+{"id":"2026-12-26","k":"引","o":"く","r":"ひ","es":"tirar","g":1,"p":[["弓","arco"],["丨","cuerda"]],"t":"Para disparar, tiras de la cuerda (丨) del arco (弓)."}
 ],"palabras":[
-{"id":"2026-12-25","w":"空","r":"そら","es":"cielo"}
+{"id":"2026-12-25","w":"空","r":"そら","es":"cielo"},
+{"id":"2026-12-26","w":"昼","r":"ひる","es":"mediodía"}
 ]}
