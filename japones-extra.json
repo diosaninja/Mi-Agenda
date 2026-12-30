@@ -3,11 +3,13 @@
 {"id":"2026-12-26","k":"引","o":"く","r":"ひ","es":"tirar","g":1,"p":[["弓","arco"],["丨","cuerda"]],"t":"Para disparar, tiras de la cuerda (丨) del arco (弓)."},
 {"id":"2026-12-27","k":"被","o":"る","r":"かぶ","es":"llevar gorro","g":1,"p":[["衤","ropa"],["皮","piel"]],"t":"Ropa (衤) que cubre la piel (皮) de la cabeza: te pones un gorro."},
 {"id":"2026-12-28","k":"焼","o":"く","r":"や","es":"asar","g":1,"p":[["火","fuego"],["尭","montón alto"]],"t":"Apilas un montón alto (尭) de leña junto al fuego (火) para asar."},
-{"id":"2026-12-29","k":"売","o":"る","r":"う","es":"vender","g":1,"p":[["士","guerrero"],["儿","piernas"]],"t":"Un guerrero (士) bajo techo (冖) se pone en pie (儿) para vender."}
+{"id":"2026-12-29","k":"売","o":"る","r":"う","es":"vender","g":1,"p":[["士","guerrero"],["儿","piernas"]],"t":"Un guerrero (士) bajo techo (冖) se pone en pie (儿) para vender."},
+{"id":"2026-12-30","k":"捨","o":"てる","r":"す","es":"tirar","g":2,"p":[["扌","mano"],["舎","casa"]],"t":"Con la mano (扌) sacas cosas de casa (舎) para tirarlas."}
 ],"palabras":[
 {"id":"2026-12-25","w":"空","r":"そら","es":"cielo"},
 {"id":"2026-12-26","w":"昼","r":"ひる","es":"mediodía"},
 {"id":"2026-12-27","w":"緑","r":"みどり","es":"verde"},
 {"id":"2026-12-28","w":"洋服","r":"ようふく","es":"ropa"},
-{"id":"2026-12-29","w":"鳥","r":"とり","es":"pájaro"}
+{"id":"2026-12-29","w":"鳥","r":"とり","es":"pájaro"},
+{"id":"2026-12-30","w":"靴","r":"くつ","es":"zapatos"}
 ]}
