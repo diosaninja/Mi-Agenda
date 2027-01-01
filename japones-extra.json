@@ -5,7 +5,8 @@
 {"id":"2026-12-28","k":"焼","o":"く","r":"や","es":"asar","g":1,"p":[["火","fuego"],["尭","montón alto"]],"t":"Apilas un montón alto (尭) de leña junto al fuego (火) para asar."},
 {"id":"2026-12-29","k":"売","o":"る","r":"う","es":"vender","g":1,"p":[["士","guerrero"],["儿","piernas"]],"t":"Un guerrero (士) bajo techo (冖) se pone en pie (儿) para vender."},
 {"id":"2026-12-30","k":"捨","o":"てる","r":"す","es":"tirar","g":2,"p":[["扌","mano"],["舎","casa"]],"t":"Con la mano (扌) sacas cosas de casa (舎) para tirarlas."},
-{"id":"2026-12-31","k":"急","o":"ぐ","r":"いそ","es":"darse prisa","g":1,"p":[["彐","mano"],["心","corazón"]],"t":"Corazón (心) a mil y una mano (彐) que te empuja: ¡date prisa!"}
+{"id":"2026-12-31","k":"急","o":"ぐ","r":"いそ","es":"darse prisa","g":1,"p":[["彐","mano"],["心","corazón"]],"t":"Corazón (心) a mil y una mano (彐) que te empuja: ¡date prisa!"},
+{"id":"2027-01-01","k":"登","o":"る","r":"のぼ","es":"subir","g":1,"p":[["癶","pies que avanzan"],["豆","pedestal alto"]],"t":"Dos pies (癶) suben a lo alto de un pedestal (豆): ¡a subir!"}
 ],"palabras":[
 {"id":"2026-12-25","w":"空","r":"そら","es":"cielo"},
 {"id":"2026-12-26","w":"昼","r":"ひる","es":"mediodía"},
@@ -13,5 +14,6 @@
 {"id":"2026-12-28","w":"洋服","r":"ようふく","es":"ropa"},
 {"id":"2026-12-29","w":"鳥","r":"とり","es":"pájaro"},
 {"id":"2026-12-30","w":"靴","r":"くつ","es":"zapatos"},
-{"id":"2026-12-31","w":"仕事","r":"しごと","es":"trabajo"}
+{"id":"2026-12-31","w":"仕事","r":"しごと","es":"trabajo"},
+{"id":"2027-01-01","w":"年","r":"とし","es":"año"}
 ]}
